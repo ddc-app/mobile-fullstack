@@ -1,27 +1,25 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
+  // The Figma prototype is a fixed light-mode design with custom in-screen headers.
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="lesson/[id]" options={{ title: 'Lesson' }} />
-        <Stack.Screen name="quiz/[moduleId]" options={{ title: 'Module Quiz' }} />
-        <Stack.Screen name="opportunity/[id]" options={{ title: 'Opportunity' }} />
-        <Stack.Screen
-          name="application-confirmation"
-          options={{ title: 'Application Submitted' }}
-        />
-        <Stack.Screen name="mentor-connect" options={{ title: 'Mentor Connect' }} />
-        <Stack.Screen name="shift-check-in" options={{ title: 'Shift Check-In' }} />
-        <Stack.Screen name="reflection" options={{ title: 'Reflection' }} />
-        <Stack.Screen name="admin" options={{ headerShown: false }} />
+    <>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="lesson/[id]" />
+        <Stack.Screen name="quiz/[moduleId]" />
+        <Stack.Screen name="quiz/results" />
+        <Stack.Screen name="opportunity/[id]" />
+        <Stack.Screen name="application-confirmation" />
+        <Stack.Screen name="mentor-connect" />
+        <Stack.Screen name="shift-check-in" />
+        <Stack.Screen name="reflection" />
+        <Stack.Screen name="admin" />
       </Stack>
-    </ThemeProvider>
+    </>
   );
 }
