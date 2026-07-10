@@ -1,4 +1,77 @@
 /** Shared mock data, mirroring the Figma prototype and the mobile app. */
+import {
+  BarChart3,
+  HeartPulse,
+  Microscope,
+  MonitorCog,
+  Stethoscope,
+  type LucideIcon,
+} from 'lucide-react';
+
+export type TrackId = 'doctor' | 'nurse' | 'technician' | 'it' | 'data';
+
+export interface Track {
+  id: TrackId;
+  name: string;
+  desc: string;
+  icon: LucideIcon;
+  /** Tailwind classes */
+  text: string;
+  bg: string;
+  solid: string;
+}
+
+export const TRACKS: Track[] = [
+  {
+    id: 'doctor',
+    name: 'Doctor',
+    desc: 'Physician & pre-med path',
+    icon: Stethoscope,
+    text: 'text-blue-600 dark:text-blue-400',
+    bg: 'bg-blue-50 dark:bg-blue-950/40',
+    solid: 'bg-blue-600',
+  },
+  {
+    id: 'nurse',
+    name: 'Nurse',
+    desc: 'RN, BSN & NP paths',
+    icon: HeartPulse,
+    text: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/40',
+    solid: 'bg-emerald-500',
+  },
+  {
+    id: 'technician',
+    name: 'Technician',
+    desc: 'Lab, imaging & EMT paths',
+    icon: Microscope,
+    text: 'text-amber-600 dark:text-amber-400',
+    bg: 'bg-orange-50 dark:bg-orange-950/40',
+    solid: 'bg-amber-500',
+  },
+  {
+    id: 'it',
+    name: 'Health IT',
+    desc: 'EHR systems, support & security',
+    icon: MonitorCog,
+    text: 'text-violet-600 dark:text-violet-400',
+    bg: 'bg-violet-50 dark:bg-violet-950/40',
+    solid: 'bg-violet-500',
+  },
+  {
+    id: 'data',
+    name: 'Health Data',
+    desc: 'Analytics, coding & informatics',
+    icon: BarChart3,
+    text: 'text-pink-600 dark:text-pink-400',
+    bg: 'bg-pink-50 dark:bg-pink-950/40',
+    solid: 'bg-pink-500',
+  },
+];
+
+export function trackById(id: TrackId): Track {
+  return TRACKS.find((t) => t.id === id)!;
+}
 
 export const MENTORS = [
   {
@@ -7,7 +80,7 @@ export const MENTORS = [
     role: 'Emergency Physician',
     initials: 'PS',
     color: 'bg-blue-600',
-    text: 'text-blue-600',
+    text: 'text-blue-600 dark:text-blue-400',
     org: "St. Mary's Medical Center",
     tags: ['Emergency', 'Trauma', 'Pre-Med Advising'],
     desc: "10+ years in emergency medicine at St. Mary's. Passionate about mentoring aspiring doctors.",
@@ -23,7 +96,7 @@ export const MENTORS = [
     role: 'Pediatric Nurse',
     initials: 'JO',
     color: 'bg-emerald-500',
-    text: 'text-emerald-600',
+    text: 'text-emerald-600 dark:text-emerald-400',
     org: "Children's Hospital",
     tags: ['Pediatrics', 'Nursing', 'Patient Care'],
     desc: 'Specialist in pediatric care, dedicated to nurturing the next generation of nurses.',
@@ -38,7 +111,7 @@ export const MENTORS = [
     role: 'Cardiothoracic Surgeon',
     initials: 'LC',
     color: 'bg-amber-500',
-    text: 'text-amber-600',
+    text: 'text-amber-600 dark:text-amber-400',
     org: 'University Hospital',
     tags: ['Surgery', 'Cardiology', 'Research'],
     desc: 'Focused on healthcare equity and active student mentorship across the city.',
@@ -49,14 +122,43 @@ export const MENTORS = [
   },
 ] as const;
 
-export const LESSONS = [
-  { id: 'module-1', title: 'Intro to Emergency Care', sub: 'Module 1', badge: 'New', tone: 'blue' },
-  { id: 'module-2', title: 'Vital Signs 101', sub: 'Module 2', badge: 'In Progress', tone: 'amber' },
-  { id: 'module-3', title: 'Patient Communication', sub: 'Module 3', badge: 'Locked', tone: 'gray' },
-  { id: 'module-4', title: 'Anatomy Basics', sub: 'Module 4', badge: 'Locked', tone: 'gray' },
-  { id: 'module-5', title: 'Medical Ethics', sub: 'Module 5', badge: 'Locked', tone: 'gray' },
-  { id: 'module-6', title: 'Healthcare Careers Map', sub: 'Module 6', badge: 'Locked', tone: 'gray' },
-] as const;
+export type LessonBadge = 'New' | 'In Progress' | 'Locked';
+
+export interface TrackLesson {
+  id: string;
+  title: string;
+  sub: string;
+  track: TrackId;
+  badge: LessonBadge;
+}
+
+export const LESSONS: TrackLesson[] = [
+  // Doctor
+  { id: 'doc-1', title: 'Intro to Emergency Care', sub: 'Module 1', track: 'doctor', badge: 'New' },
+  { id: 'doc-2', title: 'Vital Signs 101', sub: 'Module 2', track: 'doctor', badge: 'In Progress' },
+  { id: 'doc-3', title: 'Patient Communication', sub: 'Module 3', track: 'doctor', badge: 'Locked' },
+  { id: 'doc-4', title: 'Medical Ethics', sub: 'Module 4', track: 'doctor', badge: 'Locked' },
+  // Nurse
+  { id: 'nur-1', title: 'Fundamentals of Nursing Care', sub: 'Module 1', track: 'nurse', badge: 'New' },
+  { id: 'nur-2', title: 'Patient Safety & Hygiene', sub: 'Module 2', track: 'nurse', badge: 'Locked' },
+  { id: 'nur-3', title: 'Medication Basics', sub: 'Module 3', track: 'nurse', badge: 'Locked' },
+  { id: 'nur-4', title: 'Intro to Pediatric Nursing', sub: 'Module 4', track: 'nurse', badge: 'Locked' },
+  // Technician
+  { id: 'tec-1', title: 'Lab Safety Essentials', sub: 'Module 1', track: 'technician', badge: 'New' },
+  { id: 'tec-2', title: 'Specimen Collection Basics', sub: 'Module 2', track: 'technician', badge: 'Locked' },
+  { id: 'tec-3', title: 'Imaging & X-Ray Fundamentals', sub: 'Module 3', track: 'technician', badge: 'Locked' },
+  { id: 'tec-4', title: 'EKG Fundamentals', sub: 'Module 4', track: 'technician', badge: 'Locked' },
+  // Health IT
+  { id: 'it-1', title: 'Intro to Health IT', sub: 'Module 1', track: 'it', badge: 'New' },
+  { id: 'it-2', title: 'EHR Systems 101', sub: 'Module 2', track: 'it', badge: 'Locked' },
+  { id: 'it-3', title: 'HIPAA & Data Privacy', sub: 'Module 3', track: 'it', badge: 'Locked' },
+  { id: 'it-4', title: 'Healthcare Cybersecurity Basics', sub: 'Module 4', track: 'it', badge: 'Locked' },
+  // Health Data
+  { id: 'dat-1', title: 'Intro to Health Data', sub: 'Module 1', track: 'data', badge: 'New' },
+  { id: 'dat-2', title: 'Medical Coding Basics', sub: 'Module 2', track: 'data', badge: 'Locked' },
+  { id: 'dat-3', title: 'Spreadsheets for Health Data', sub: 'Module 3', track: 'data', badge: 'Locked' },
+  { id: 'dat-4', title: 'Intro to Clinical Analytics', sub: 'Module 4', track: 'data', badge: 'Locked' },
+];
 
 export const OPPORTUNITIES = [
   {

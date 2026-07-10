@@ -2,21 +2,26 @@ import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { ThemeToggle } from '../components/ThemeToggle';
 import { Btn, Field, Logo } from '../components/ui';
+import { TRACKS, type TrackId } from '../lib/data';
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
-      <header className="border-b border-gray-100 bg-white">
+    <div className="flex min-h-screen flex-col bg-gray-50 dark:bg-slate-950">
+      <header className="border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <Logo />
-          <Link to="/" className="text-sm font-semibold text-gray-500 hover:text-gray-900">
-            ← Back to site
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link to="/" className="text-sm font-semibold text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white">
+              ← Back to site
+            </Link>
+          </div>
         </div>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-3xl border border-gray-100 bg-white p-8 shadow-sm">
+        <div className="w-full max-w-md rounded-3xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 shadow-sm">
           {children}
         </div>
       </main>
@@ -28,19 +33,19 @@ export function Login() {
   const navigate = useNavigate();
   return (
     <AuthShell>
-      <h1 className="text-2xl font-extrabold text-gray-900">Log In</h1>
-      <p className="mt-1 text-sm text-gray-500">Welcome back!</p>
+      <h1 className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Log In</h1>
+      <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">Welcome back!</p>
       <div className="mt-6 flex flex-col gap-4">
         <Field label="Email" type="email" />
         <Field label="Password" type="password" />
-        <p className="-mt-1 cursor-pointer text-right text-sm font-semibold text-blue-600">
+        <p className="-mt-1 cursor-pointer text-right text-sm font-semibold text-blue-600 dark:text-blue-400">
           Forgot password?
         </p>
         <Btn label="Log In" onClick={() => navigate('/app')} />
       </div>
-      <p className="mt-6 text-center text-sm text-gray-500">
+      <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">
         No account?{' '}
-        <Link to="/signup" className="font-semibold text-blue-600">
+        <Link to="/signup" className="font-semibold text-blue-600 dark:text-blue-400">
           Sign Up
         </Link>
       </p>
@@ -53,7 +58,7 @@ export function SignUp() {
   const [agreed, setAgreed] = useState(false);
   return (
     <AuthShell>
-      <h1 className="text-2xl font-extrabold text-gray-900">Sign Up</h1>
+      <h1 className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Sign Up</h1>
       <div className="mt-6 flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
           <Field label="First Name" />
@@ -66,8 +71,8 @@ export function SignUp() {
         </div>
         <Field label="School Name" />
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold tracking-wider text-gray-500 uppercase">Grade</span>
-          <select className="rounded-xl bg-gray-100 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Grade</span>
+          <select className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500">
             <option value="">Select grade</option>
             {['9th Grade', '10th Grade', '11th Grade', '12th Grade'].map((g) => (
               <option key={g}>{g}</option>
@@ -86,31 +91,22 @@ export function SignUp() {
           >
             {agreed && <Check size={11} className="text-white" strokeWidth={3.5} />}
           </span>
-          <span className="text-sm text-gray-600">
-            I agree to the <span className="font-semibold text-blue-600">Terms of Service</span> and{' '}
-            <span className="font-semibold text-blue-600">Privacy Policy</span>
+          <span className="text-sm text-gray-600 dark:text-slate-400">
+            I agree to the <span className="font-semibold text-blue-600 dark:text-blue-400">Terms of Service</span> and{' '}
+            <span className="font-semibold text-blue-600 dark:text-blue-400">Privacy Policy</span>
           </span>
         </button>
         <Btn label="Create Account" onClick={() => navigate('/onboarding')} />
       </div>
-      <p className="mt-6 text-center text-sm text-gray-500">
+      <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-blue-600">
+        <Link to="/login" className="font-semibold text-blue-600 dark:text-blue-400">
           Log In
         </Link>
       </p>
     </AuthShell>
   );
 }
-
-const INTERESTS = [
-  'Emergency Medicine',
-  'Pediatrics',
-  'Surgery',
-  'Nursing',
-  'Mental Health',
-  'Research',
-];
 
 const FOCUS = [
   { label: 'I know exactly what I want', sub: 'Specific role in mind' },
@@ -119,23 +115,24 @@ const FOCUS = [
   { label: 'Open to anything', sub: 'Show me everything' },
 ];
 
+// One question per track: doctor, nurse, technician, IT, data.
 const QUIZ = [
-  'Have you shadowed a healthcare professional before?',
-  'Do you know what a stethoscope is used for?',
-  'Have you taken a biology or health class?',
-  'Are you comfortable in medical settings?',
+  'Have you shadowed a doctor or another healthcare professional before?',
   'Do you know the difference between an RN and MD?',
+  'Have you ever used lab or medical equipment in a class?',
+  'Are you comfortable working with computers and software?',
+  'Have you worked with spreadsheets or data tools before?',
 ];
 
 export function Onboarding() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
-  const [interests, setInterests] = useState<string[]>([]);
+  const [tracks, setTracks] = useState<TrackId[]>([]);
   const [focus, setFocus] = useState<number | null>(null);
   const [qi, setQi] = useState(0);
 
-  const toggle = (c: string) =>
-    setInterests((s) => (s.includes(c) ? s.filter((x) => x !== c) : [...s, c]));
+  const toggle = (id: TrackId) =>
+    setTracks((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   const nextQuiz = () => (qi < QUIZ.length - 1 ? setQi((q) => q + 1) : navigate('/app'));
 
@@ -145,35 +142,51 @@ export function Onboarding() {
         {[1, 2, 3].map((i) => (
           <span
             key={i}
-            className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-blue-600' : 'bg-gray-200'}`}
+            className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-blue-600' : 'bg-gray-200 dark:bg-slate-700'}`}
           />
         ))}
       </div>
-      <p className="mb-1 text-xs font-bold tracking-widest text-gray-400">
+      <p className="mb-1 text-xs font-bold tracking-widest text-gray-400 dark:text-slate-500">
         STEP {step} OF 3{step === 3 && ` · Q${qi + 1} OF ${QUIZ.length}`}
       </p>
 
       {step === 1 && (
         <>
-          <h2 className="text-xl font-extrabold text-gray-900">What interests you?</h2>
-          <p className="mt-1 mb-6 text-sm text-gray-500">
-            Pick areas you want to explore in healthcare.
+          <h2 className="text-xl font-extrabold text-gray-900 dark:text-slate-100">Choose your path</h2>
+          <p className="mt-1 mb-6 text-sm text-gray-500 dark:text-slate-400">
+            Pick the healthcare tracks you want to explore.
           </p>
-          <div className="grid grid-cols-2 gap-3">
-            {INTERESTS.map((c) => {
-              const on = interests.includes(c);
+          <div className="flex flex-col gap-3">
+            {TRACKS.map((t) => {
+              const on = tracks.includes(t.id);
+              const Icon = t.icon;
               return (
                 <button
-                  key={c}
+                  key={t.id}
                   type="button"
-                  onClick={() => toggle(c)}
-                  className={`cursor-pointer rounded-2xl border-2 px-4 py-3 text-sm font-semibold transition-colors ${
-                    on
-                      ? 'border-blue-600 bg-blue-50 text-blue-600'
-                      : 'border-gray-200 bg-gray-50 text-gray-700 hover:border-gray-300'
+                  onClick={() => toggle(t.id)}
+                  className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition-colors ${
+                    on ? `border-blue-600 ${t.bg}` : 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 hover:border-gray-300 dark:hover:border-slate-500'
                   }`}
                 >
-                  {c}
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                      on ? 'bg-white dark:bg-slate-900' : t.bg
+                    } ${t.text}`}
+                  >
+                    <Icon size={19} />
+                  </span>
+                  <span className="flex-1">
+                    <span className={`block text-sm font-bold ${on ? t.text : 'text-gray-900 dark:text-slate-100'}`}>
+                      {t.name}
+                    </span>
+                    <span className="block text-xs text-gray-500 dark:text-slate-400">{t.desc}</span>
+                  </span>
+                  {on && (
+                    <span className={`flex h-5 w-5 items-center justify-center rounded-full ${t.solid}`}>
+                      <Check size={11} className="text-white" strokeWidth={3.5} />
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -184,8 +197,8 @@ export function Onboarding() {
 
       {step === 2 && (
         <>
-          <h2 className="text-xl font-extrabold text-gray-900">How focused is your path?</h2>
-          <p className="mt-1 mb-6 text-sm text-gray-500">Helps us personalize your experience.</p>
+          <h2 className="text-xl font-extrabold text-gray-900 dark:text-slate-100">How focused is your path?</h2>
+          <p className="mt-1 mb-6 text-sm text-gray-500 dark:text-slate-400">Helps us personalize your experience.</p>
           <div className="flex flex-col gap-3">
             {FOCUS.map((o, i) => (
               <button
@@ -194,14 +207,14 @@ export function Onboarding() {
                 onClick={() => setFocus(i)}
                 className={`cursor-pointer rounded-2xl border-2 p-4 text-left transition-colors ${
                   focus === i
-                    ? 'border-blue-600 bg-blue-50'
-                    : 'border-gray-200 bg-gray-50 hover:border-gray-300'
+                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40'
+                    : 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 hover:border-gray-300 dark:hover:border-slate-500'
                 }`}
               >
-                <p className={`text-sm font-bold ${focus === i ? 'text-blue-600' : 'text-gray-900'}`}>
+                <p className={`text-sm font-bold ${focus === i ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-slate-100'}`}>
                   {o.label}
                 </p>
-                <p className="mt-0.5 text-xs text-gray-500">{o.sub}</p>
+                <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">{o.sub}</p>
               </button>
             ))}
           </div>
@@ -215,11 +228,11 @@ export function Onboarding() {
             {QUIZ.map((_, i) => (
               <span
                 key={i}
-                className={`h-1 flex-1 rounded-full ${i <= qi ? 'bg-blue-600' : 'bg-gray-200'}`}
+                className={`h-1 flex-1 rounded-full ${i <= qi ? 'bg-blue-600' : 'bg-gray-200 dark:bg-slate-700'}`}
               />
             ))}
           </div>
-          <h2 className="min-h-24 text-xl leading-snug font-extrabold text-gray-900">{QUIZ[qi]}</h2>
+          <h2 className="min-h-24 text-xl leading-snug font-extrabold text-gray-900 dark:text-slate-100">{QUIZ[qi]}</h2>
           <div className="mt-6 flex gap-3">
             <Btn label="Yes" variant="success" onClick={nextQuiz} className="flex-1" />
             <Btn label="No" variant="secondary" onClick={nextQuiz} className="flex-1" />

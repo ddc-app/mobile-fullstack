@@ -18,7 +18,14 @@ import { Landing } from './pages/Landing';
 import { Learn, Lesson, Quiz, QuizResults } from './pages/Learn';
 import { AskQuestion, MentorProfile, Mentors } from './pages/Mentors';
 import { EditProfile, Portfolio, Profile } from './pages/Profile';
-import { Applications, Reflection, Schedule, ShiftCheckIn } from './pages/Schedule';
+import {
+  Applications,
+  Reflection,
+  RequestLetter,
+  Schedule,
+  ShiftCheckIn,
+  ShiftComplete,
+} from './pages/Schedule';
 
 export default function App() {
   return (
@@ -44,6 +51,8 @@ export default function App() {
         <Route path="schedule" element={<Schedule />} />
         <Route path="check-in" element={<ShiftCheckIn />} />
         <Route path="reflection" element={<Reflection />} />
+        <Route path="shift-complete" element={<ShiftComplete />} />
+        <Route path="request-letter" element={<RequestLetter />} />
         <Route path="applications" element={<Applications />} />
         <Route path="profile" element={<Profile />} />
         <Route path="profile/edit" element={<EditProfile />} />

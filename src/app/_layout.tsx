@@ -44,6 +44,8 @@ export default function RootLayout() {
         <Stack.Screen name="schedule" />
         <Stack.Screen name="shift-check-in" />
         <Stack.Screen name="reflection" />
+        <Stack.Screen name="shift-complete" />
+        <Stack.Screen name="request-letter" />
         <Stack.Screen name="admin" />
       </Stack>
     </WebFrame>

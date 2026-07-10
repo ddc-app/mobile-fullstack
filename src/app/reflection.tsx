@@ -47,7 +47,7 @@ export default function ReflectionScreen() {
         </View>
       </View>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Btn label="Submit Reflection" onPress={() => router.dismissTo('/(tabs)/home')} />
+        <Btn label="Submit Reflection" onPress={() => router.replace('/shift-complete')} />
       </View>
     </KeyboardAvoidingView>
   );

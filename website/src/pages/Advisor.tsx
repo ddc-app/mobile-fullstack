@@ -44,13 +44,13 @@ export function Advisor() {
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-3xl flex-col rounded-3xl border border-gray-100 bg-white shadow-sm">
-      <div className="flex items-center gap-3 border-b border-gray-200 px-6 py-4">
+    <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-3xl flex-col rounded-3xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+      <div className="flex items-center gap-3 border-b border-gray-200 dark:border-slate-700 px-6 py-4">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600">
           <Star size={18} className="fill-white text-white" />
         </span>
         <div>
-          <p className="text-sm font-bold text-gray-900">AI Career Advisor</p>
+          <p className="text-sm font-bold text-gray-900 dark:text-slate-100">AI Career Advisor</p>
           <p className="text-xs font-semibold text-emerald-500">● Online</p>
         </div>
       </div>
@@ -62,7 +62,7 @@ export function Advisor() {
                 className={`max-w-[75%] px-4 py-2.5 text-sm leading-relaxed ${
                   m.from === 'user'
                     ? 'rounded-[18px_18px_4px_18px] bg-blue-600 text-white'
-                    : 'rounded-[18px_18px_18px_4px] bg-gray-100 text-gray-900'
+                    : 'rounded-[18px_18px_18px_4px] bg-gray-100 dark:bg-slate-800 text-gray-900 dark:text-slate-100'
                 }`}
               >
                 {m.text}
@@ -78,19 +78,19 @@ export function Advisor() {
             key={c}
             type="button"
             onClick={() => send(c)}
-            className="cursor-pointer rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-blue-600 hover:bg-blue-100"
+            className="cursor-pointer rounded-full bg-blue-50 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40"
           >
             {c}
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-2 border-t border-gray-200 px-4 py-3">
+      <div className="flex items-center gap-2 border-t border-gray-200 dark:border-slate-700 px-4 py-3">
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && send(input)}
           placeholder="Ask anything..."
-          className="flex-1 rounded-full bg-gray-100 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+          className="flex-1 rounded-full bg-gray-100 dark:bg-slate-800 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
         />
         <button
           type="button"

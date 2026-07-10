@@ -33,34 +33,34 @@ export function AdminDashboard() {
           { label: 'This Week', v: '3' },
         ].map((s) => (
           <Card key={s.label} className="flex flex-col items-center gap-1">
-            <span className="text-3xl font-extrabold text-blue-600">{s.v}</span>
-            <span className="text-xs font-medium text-gray-500">{s.label}</span>
+            <span className="text-3xl font-extrabold text-blue-600 dark:text-blue-400">{s.v}</span>
+            <span className="text-xs font-medium text-gray-500 dark:text-slate-400">{s.label}</span>
           </Card>
         ))}
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card className="!p-0">
-          <p className="border-b border-gray-200 px-5 py-4 text-sm font-bold text-gray-900">
+          <p className="border-b border-gray-200 dark:border-slate-700 px-5 py-4 text-sm font-bold text-gray-900 dark:text-slate-100">
             Action Needed
           </p>
           {ACTIONS.map((r, i) => (
             <Link
               key={r.title}
               to={r.to}
-              className={`flex items-center gap-3 px-5 py-4 hover:bg-gray-50 ${
-                i < ACTIONS.length - 1 ? 'border-b border-gray-100' : ''
+              className={`flex items-center gap-3 px-5 py-4 hover:bg-gray-50 dark:hover:bg-slate-800 ${
+                i < ACTIONS.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''
               }`}
             >
               <div className="flex-1">
-                <p className="text-sm font-bold text-gray-900">{r.title}</p>
-                <p className="text-xs text-gray-500">{r.sub}</p>
+                <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{r.title}</p>
+                <p className="text-xs text-gray-500 dark:text-slate-400">{r.sub}</p>
               </div>
-              <ChevronRight size={16} className="text-gray-300" />
+              <ChevronRight size={16} className="text-gray-300 dark:text-slate-600" />
             </Link>
           ))}
         </Card>
         <Card className="!p-0">
-          <p className="border-b border-gray-200 px-5 py-4 text-sm font-bold text-gray-900">
+          <p className="border-b border-gray-200 dark:border-slate-700 px-5 py-4 text-sm font-bold text-gray-900 dark:text-slate-100">
             Upcoming Shifts
           </p>
           {SHIFTS.map((r, i) => {
@@ -69,19 +69,19 @@ export function AdminDashboard() {
               <div
                 key={r.title}
                 className={`flex items-center justify-between px-5 py-4 ${
-                  i < SHIFTS.length - 1 ? 'border-b border-gray-100' : ''
+                  i < SHIFTS.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''
                 }`}
               >
                 <div>
-                  <p className="text-sm font-bold text-gray-900">{r.title}</p>
-                  <p className="text-xs text-gray-500">{r.info}</p>
+                  <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{r.title}</p>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">{r.info}</p>
                 </div>
                 <button
                   type="button"
                   disabled={done}
                   onClick={() => setConfirmed((c) => [...c, r.title])}
                   className={`flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
-                    done ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600 hover:bg-blue-100'
+                    done ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' : 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40'
                   }`}
                 >
                   {done && <Check size={12} strokeWidth={3} />}
@@ -112,8 +112,8 @@ export function PostSlot() {
           <Field label="Max Students" type="number" placeholder="e.g. 3" />
           {['Specialty', 'Location'].map((f) => (
             <label key={f} className="flex flex-col gap-1.5">
-              <span className="text-xs font-bold tracking-wider text-gray-500 uppercase">{f}</span>
-              <select className="rounded-xl bg-gray-100 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+              <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">{f}</span>
+              <select className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500">
                 <option>Select {f}</option>
               </select>
             </label>
@@ -121,11 +121,11 @@ export function PostSlot() {
         </div>
         {['Description', 'Student Requirements'].map((f) => (
           <label key={f} className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold tracking-wider text-gray-500 uppercase">{f}</span>
+            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">{f}</span>
             <textarea
               rows={3}
               placeholder={f}
-              className="resize-none rounded-xl bg-gray-100 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              className="resize-none rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
             />
           </label>
         ))}
@@ -159,11 +159,11 @@ export function ApplicantReview() {
     <div className="mx-auto max-w-2xl">
       <PageTitle title="Applicant Review" sub="ER Shadow Shift · Jul 15" />
       <Card className="!p-8">
-        <div className="flex items-center gap-4 rounded-2xl border border-gray-200 bg-gray-50 p-4">
+        <div className="flex items-center gap-4 rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 p-4">
           <Av initials="MT" color="bg-amber-500" size="lg" />
           <div className="flex-1">
-            <p className="font-bold text-gray-900">Maya Thompson</p>
-            <p className="text-xs font-medium text-gray-500">10th Grade · Westside High</p>
+            <p className="font-bold text-gray-900 dark:text-slate-100">Maya Thompson</p>
+            <p className="text-xs font-medium text-gray-500 dark:text-slate-400">10th Grade · Westside High</p>
           </div>
           <Tag label="Score: 87" tone="blue" />
         </div>
@@ -171,7 +171,7 @@ export function ApplicantReview() {
           {REVIEW_SECTIONS.map((s) => (
             <div key={s.label}>
               <SectionLabel>{s.label}</SectionLabel>
-              <p className="leading-relaxed text-gray-700">{s.text}</p>
+              <p className="leading-relaxed text-gray-700 dark:text-slate-300">{s.text}</p>
             </div>
           ))}
         </div>
@@ -193,17 +193,17 @@ export function Questions() {
           <Link
             key={q.id}
             to={`/admin/questions/${q.id}`}
-            className={`flex items-center gap-4 px-5 py-4 hover:bg-gray-50 ${
-              i < QUESTIONS.length - 1 ? 'border-b border-gray-100' : ''
+            className={`flex items-center gap-4 px-5 py-4 hover:bg-gray-50 dark:hover:bg-slate-800 ${
+              i < QUESTIONS.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''
             }`}
           >
             <Av initials={q.initials} color={q.color} size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-gray-900">{q.name}</p>
-              <p className="truncate text-xs text-gray-500">{q.preview}</p>
+              <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{q.name}</p>
+              <p className="truncate text-xs text-gray-500 dark:text-slate-400">{q.preview}</p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <span className="text-xs font-medium text-gray-400">{q.time}</span>
+              <span className="text-xs font-medium text-gray-400 dark:text-slate-500">{q.time}</span>
               <Tag label={q.status} tone={statusTone(q.status)} />
             </div>
           </Link>
@@ -229,17 +229,17 @@ export function QuestionThread() {
     <div className="mx-auto max-w-2xl">
       <PageTitle title="Question" />
       <Card className="!p-8">
-        <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-3">
+        <div className="flex items-center gap-3 rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/50 p-3">
           <Av initials={thread.initials} color={thread.color} />
           <div className="flex-1">
-            <p className="text-sm font-bold text-gray-900">{thread.name}</p>
-            <p className="text-xs text-gray-500">{thread.grade}</p>
+            <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{thread.name}</p>
+            <p className="text-xs text-gray-500 dark:text-slate-400">{thread.grade}</p>
           </div>
           <Tag label={replies.length ? 'Replied' : 'New'} tone={replies.length ? 'gray' : 'blue'} />
         </div>
         <div className="mt-6">
           <SectionLabel>Asked {thread.time}</SectionLabel>
-          <div className="inline-block max-w-[85%] rounded-[18px_18px_18px_4px] bg-gray-100 px-4 py-3 text-sm leading-relaxed text-gray-900">
+          <div className="inline-block max-w-[85%] rounded-[18px_18px_18px_4px] bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm leading-relaxed text-gray-900 dark:text-slate-100">
             {thread.preview}
           </div>
         </div>
@@ -252,13 +252,13 @@ export function QuestionThread() {
             </div>
           ))}
         </div>
-        <div className="mt-6 flex items-center gap-2 border-t border-gray-200 pt-4">
+        <div className="mt-6 flex items-center gap-2 border-t border-gray-200 dark:border-slate-700 pt-4">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && send()}
             placeholder="Write a reply..."
-            className="flex-1 rounded-full bg-gray-100 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 rounded-full bg-gray-100 dark:bg-slate-800 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
             type="button"
@@ -290,7 +290,7 @@ export function Pipeline() {
                 type="button"
                 onClick={() => setYear(y)}
                 className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold ${
-                  year === y ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  year === y ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-600'
                 }`}
               >
                 {y === 'All' ? 'All years' : `'${y.slice(2)}`}
@@ -302,7 +302,7 @@ export function Pipeline() {
       <Card className="!p-0">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-gray-200 text-xs font-extrabold tracking-widest text-gray-400 uppercase">
+            <tr className="border-b border-gray-200 dark:border-slate-700 text-xs font-extrabold tracking-widest text-gray-400 dark:text-slate-500 uppercase">
               <th className="px-5 py-4">Student</th>
               <th className="px-5 py-4">Class</th>
               <th className="px-5 py-4">Hours</th>
@@ -313,16 +313,16 @@ export function Pipeline() {
             {rows.map((s, i) => (
               <tr
                 key={s.name}
-                className={`${i < rows.length - 1 ? 'border-b border-gray-100' : ''} hover:bg-gray-50`}
+                className={`${i < rows.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''} hover:bg-gray-50 dark:hover:bg-slate-800`}
               >
                 <td className="px-5 py-3.5">
                   <span className="flex items-center gap-3">
                     <Av initials={s.initials} color={s.color} size="sm" />
-                    <span className="font-bold text-gray-900">{s.name}</span>
+                    <span className="font-bold text-gray-900 dark:text-slate-100">{s.name}</span>
                   </span>
                 </td>
-                <td className="px-5 py-3.5 font-semibold text-gray-400">&rsquo;{String(s.year).slice(2)}</td>
-                <td className="px-5 py-3.5 font-bold text-blue-600">{s.hours}h</td>
+                <td className="px-5 py-3.5 font-semibold text-gray-400 dark:text-slate-500">&rsquo;{String(s.year).slice(2)}</td>
+                <td className="px-5 py-3.5 font-bold text-blue-600 dark:text-blue-400">{s.hours}h</td>
                 <td className="hidden px-5 py-3.5 sm:table-cell">
                   <span className="flex flex-wrap gap-1.5">
                     {s.tags.map((t) => (

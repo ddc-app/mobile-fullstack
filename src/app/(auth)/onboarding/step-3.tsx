@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Palette as C } from '@/constants/design';
 
+// One question per track: doctor, nurse, technician, IT, data.
 const QUESTIONS = [
-  'Have you shadowed a healthcare professional before?',
-  'Do you know what a stethoscope is used for?',
-  'Have you taken a biology or health class?',
-  'Are you comfortable in medical settings?',
+  'Have you shadowed a doctor or another healthcare professional before?',
   'Do you know the difference between an RN and MD?',
+  'Have you ever used lab or medical equipment in a class?',
+  'Are you comfortable working with computers and software?',
+  'Have you worked with spreadsheets or data tools before?',
 ];
 
 export default function OnboardingStepThreeScreen() {

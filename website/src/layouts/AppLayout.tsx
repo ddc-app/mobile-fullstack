@@ -8,8 +8,9 @@ import {
   User,
   Users,
 } from 'lucide-react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
+import { ThemeToggle } from '../components/ThemeToggle';
 import { Av, Logo } from '../components/ui';
 import { STUDENT } from '../lib/data';
 
@@ -26,9 +27,10 @@ const NAV = [
 
 export function AppLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-gray-200 bg-white px-4 py-6 md:flex">
+    <div className="flex min-h-screen bg-gray-50 dark:bg-slate-950">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-6 md:flex">
         <div className="px-2">
           <Logo />
         </div>
@@ -39,8 +41,10 @@ export function AppLayout() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
-                  isActive ? 'bg-blue-50 text-blue-600' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200 ${
+                  isActive
+                    ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 shadow-sm shadow-blue-500/5'
+                    : 'text-gray-500 dark:text-slate-400 hover:translate-x-0.5 hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
                 }`
               }
             >
@@ -49,30 +53,34 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+        <div className="mb-2 flex justify-end">
+          <ThemeToggle />
+        </div>
         <button
           type="button"
           onClick={() => navigate('/app/profile')}
-          className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 p-3 text-left hover:bg-gray-100"
+          className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/50 p-3 text-left hover:bg-gray-100 dark:hover:bg-slate-700"
         >
           <Av initials={STUDENT.initials} size="sm" />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-bold text-gray-900">{STUDENT.name}</span>
-            <span className="block text-xs text-gray-500">{STUDENT.grade}</span>
+            <span className="block truncate text-sm font-bold text-gray-900 dark:text-slate-100">{STUDENT.name}</span>
+            <span className="block text-xs text-gray-500 dark:text-slate-400">{STUDENT.grade}</span>
           </span>
         </button>
       </aside>
 
       {/* Mobile top bar */}
-      <div className="fixed inset-x-0 top-0 z-20 flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 md:hidden">
+      <div className="fixed inset-x-0 top-0 z-20 flex items-center justify-between border-b border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 md:hidden">
         <Logo />
-        <nav className="flex gap-1">
+        <nav className="flex items-center gap-1">
+          <ThemeToggle />
           {NAV.slice(0, 4).map(({ to, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `rounded-lg p-2 ${isActive ? 'bg-blue-50 text-blue-600' : 'text-gray-400'}`
+                `rounded-lg p-2 ${isActive ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'}`
               }
             >
               <Icon size={20} />
@@ -82,7 +90,7 @@ export function AppLayout() {
       </div>
 
       <main className="min-w-0 flex-1 px-4 pt-20 pb-12 md:ml-64 md:px-10 md:pt-10">
-        <div className="mx-auto max-w-5xl">
+        <div key={location.pathname} className="animate-enter mx-auto max-w-5xl">
           <Outlet />
         </div>
       </main>

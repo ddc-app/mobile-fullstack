@@ -1,26 +1,24 @@
 import { useRouter } from 'expo-router';
-import { BookOpen } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Tag } from '@/components/ui-kit';
 import { Palette as C } from '@/constants/design';
+import { TRACKS, TRACK_LESSONS, trackById, type TrackId } from '@/constants/tracks';
 
-const FILTERS = ['All', 'Beginner', 'Intermediate', 'Advanced'];
-
-const LESSONS = [
-  { title: 'Intro to Emergency Care', sub: 'Module 1', badge: 'New', bc: C.primary, bg: C.primaryLight },
-  { title: 'Vital Signs 101', sub: 'Module 2', badge: 'In Progress', bc: C.amber, bg: C.amberLight },
-  { title: 'Patient Communication', sub: 'Module 3', badge: 'Locked', bc: C.gray400, bg: C.gray100 },
-  { title: 'Anatomy Basics', sub: 'Module 4', badge: 'Locked', bc: C.gray400, bg: C.gray100 },
-  { title: 'Medical Ethics', sub: 'Module 5', badge: 'Locked', bc: C.gray400, bg: C.gray100 },
-];
+const badgeStyle = {
+  New: { bg: C.primaryLight, color: C.primary },
+  'In Progress': { bg: C.amberLight, color: C.amber },
+  Locked: { bg: C.gray100, color: C.gray400 },
+} as const;
 
 export default function LearnScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [active, setActive] = useState('All');
+  const [active, setActive] = useState<TrackId | 'all'>('all');
+  const lessons =
+    active === 'all' ? TRACK_LESSONS : TRACK_LESSONS.filter((l) => l.track === active);
 
   return (
     <View style={styles.container}>
@@ -28,44 +26,61 @@ export default function LearnScreen() {
         <Text style={styles.title}>Learn</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={styles.filters}>
-            {FILTERS.map((f) => (
-              <Pressable
-                key={f}
-                onPress={() => setActive(f)}
-                style={[
-                  styles.filter,
-                  { backgroundColor: active === f ? C.primary : C.gray100 },
-                ]}
+            <Pressable
+              onPress={() => setActive('all')}
+              style={[
+                styles.filter,
+                { backgroundColor: active === 'all' ? C.primary : C.gray100 },
+              ]}
+            >
+              <Text
+                style={[styles.filterText, { color: active === 'all' ? C.white : C.gray700 }]}
               >
-                <Text
-                  style={[styles.filterText, { color: active === f ? C.white : C.gray700 }]}
+                All Paths
+              </Text>
+            </Pressable>
+            {TRACKS.map((t) => {
+              const on = active === t.id;
+              return (
+                <Pressable
+                  key={t.id}
+                  onPress={() => setActive(t.id)}
+                  style={[styles.filter, { backgroundColor: on ? t.color : C.gray100 }]}
                 >
-                  {f}
-                </Text>
-              </Pressable>
-            ))}
+                  <Text style={[styles.filterText, { color: on ? C.white : C.gray700 }]}>
+                    {t.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </ScrollView>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        {LESSONS.map((l, i) => (
-          <Pressable
-            key={l.title}
-            onPress={() => router.push(`/lesson/module-${i + 1}`)}
-            style={styles.card}
-          >
-            <View style={[styles.icon, { backgroundColor: l.bg }]}>
-              <BookOpen size={18} color={l.bc} />
-            </View>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {l.title}
-              </Text>
-              <Text style={styles.cardSub}>{l.sub}</Text>
-            </View>
-            <Tag label={l.badge} bg={l.bg} color={l.bc} />
-          </Pressable>
-        ))}
+        {lessons.map((l) => {
+          const track = trackById(l.track);
+          const b = badgeStyle[l.badge];
+          return (
+            <Pressable
+              key={l.id}
+              onPress={() => l.badge !== 'Locked' && router.push(`/lesson/${l.id}`)}
+              style={[styles.card, l.badge === 'Locked' && styles.cardLocked]}
+            >
+              <View style={[styles.icon, { backgroundColor: track.bg }]}>
+                <track.icon size={18} color={track.color} />
+              </View>
+              <View style={styles.cardBody}>
+                <Text style={styles.cardTitle} numberOfLines={1}>
+                  {l.title}
+                </Text>
+                <Text style={styles.cardSub}>
+                  {track.name} · {l.sub}
+                </Text>
+              </View>
+              <Tag label={l.badge} bg={b.bg} color={b.color} />
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </View>
   );
@@ -120,6 +135,9 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
+  },
+  cardLocked: {
+    opacity: 0.6,
   },
   icon: {
     width: 40,
