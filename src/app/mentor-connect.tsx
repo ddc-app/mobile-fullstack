@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +8,7 @@ import { Palette as C } from '@/constants/design';
 
 const MENTORS = [
   {
+    id: 'ps',
     name: 'Dr. Priya Sharma',
     role: 'Emergency Physician',
     desc: "10+ years in emergency medicine at St. Mary's. Passionate about mentoring aspiring doctors.",
@@ -14,6 +16,7 @@ const MENTORS = [
     color: C.primary,
   },
   {
+    id: 'jo',
     name: 'James Okafor, RN',
     role: 'Pediatric Nurse',
     desc: 'Specialist in pediatric care, dedicated to nurturing the next generation of nurses.',
@@ -21,6 +24,7 @@ const MENTORS = [
     color: C.green,
   },
   {
+    id: 'lc',
     name: 'Dr. Lisa Chen',
     role: 'Cardiothoracic Surgeon',
     desc: 'Focused on healthcare equity and active student mentorship across the city.',
@@ -30,13 +34,18 @@ const MENTORS = [
 ];
 
 export default function MentorConnectScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackHeader title="Mentor Connect" />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         {MENTORS.map((m) => (
-          <Pressable key={m.name} style={styles.card}>
+          <Pressable
+            key={m.name}
+            style={styles.card}
+            onPress={() => router.push(`/mentor/${m.id}`)}
+          >
             <Av size={54} initials={m.initials} color={m.color} />
             <View style={styles.cardBody}>
               <Text style={styles.name}>{m.name}</Text>

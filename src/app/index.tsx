@@ -16,7 +16,7 @@ export default function SplashScreen() {
           <Star size={44} color={C.white} fill={C.white} />
         </View>
         <View style={styles.titleWrap}>
-          <Text style={styles.title}>MentorConnect</Text>
+          <Text style={styles.title}>MediPropel</Text>
           <Text style={styles.subtitle}>Your path to a healthcare career{'\n'}starts here.</Text>
         </View>
       </View>

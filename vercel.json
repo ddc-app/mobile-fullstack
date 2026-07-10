@@ -1,0 +1,15 @@
+{
+  "buildCommand": "npm run build:web",
+  "outputDirectory": "dist",
+  "installCommand": "npm install",
+  "framework": null,
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/lesson/:id", "destination": "/lesson/_id_.html" },
+    { "source": "/quiz/:moduleId", "destination": "/quiz/_moduleId_.html" },
+    { "source": "/opportunity/:id", "destination": "/opportunity/_id_.html" },
+    { "source": "/mentor/:id", "destination": "/mentor/_id_.html" },
+    { "source": "/admin/question/:id", "destination": "/admin/question/_id_.html" }
+  ]
+}

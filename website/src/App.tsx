@@ -1,0 +1,63 @@
+import { Route, Routes } from 'react-router-dom';
+
+import { AdminLayout } from './layouts/AdminLayout';
+import { AppLayout } from './layouts/AppLayout';
+import {
+  AdminDashboard,
+  ApplicantReview,
+  Pipeline,
+  PostSlot,
+  QuestionThread,
+  Questions,
+} from './pages/Admin';
+import { Login, Onboarding, SignUp } from './pages/Auth';
+import { Advisor } from './pages/Advisor';
+import { Explore, OpportunityApplied, OpportunityDetail } from './pages/Explore';
+import { Home } from './pages/Home';
+import { Landing } from './pages/Landing';
+import { Learn, Lesson, Quiz, QuizResults } from './pages/Learn';
+import { AskQuestion, MentorProfile, Mentors } from './pages/Mentors';
+import { EditProfile, Portfolio, Profile } from './pages/Profile';
+import { Applications, Reflection, Schedule, ShiftCheckIn } from './pages/Schedule';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<SignUp />} />
+      <Route path="/onboarding" element={<Onboarding />} />
+
+      <Route path="/app" element={<AppLayout />}>
+        <Route index element={<Home />} />
+        <Route path="learn" element={<Learn />} />
+        <Route path="lesson/:id" element={<Lesson />} />
+        <Route path="quiz/:id" element={<Quiz />} />
+        <Route path="quiz-results" element={<QuizResults />} />
+        <Route path="explore" element={<Explore />} />
+        <Route path="opportunity/:id" element={<OpportunityDetail />} />
+        <Route path="applied" element={<OpportunityApplied />} />
+        <Route path="advisor" element={<Advisor />} />
+        <Route path="mentors" element={<Mentors />} />
+        <Route path="mentors/:id" element={<MentorProfile />} />
+        <Route path="ask/:id" element={<AskQuestion />} />
+        <Route path="schedule" element={<Schedule />} />
+        <Route path="check-in" element={<ShiftCheckIn />} />
+        <Route path="reflection" element={<Reflection />} />
+        <Route path="applications" element={<Applications />} />
+        <Route path="profile" element={<Profile />} />
+        <Route path="profile/edit" element={<EditProfile />} />
+        <Route path="portfolio" element={<Portfolio />} />
+      </Route>
+
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<AdminDashboard />} />
+        <Route path="post-slot" element={<PostSlot />} />
+        <Route path="applicants/:id" element={<ApplicantReview />} />
+        <Route path="questions" element={<Questions />} />
+        <Route path="questions/:id" element={<QuestionThread />} />
+        <Route path="pipeline" element={<Pipeline />} />
+      </Route>
+    </Routes>
+  );
+}

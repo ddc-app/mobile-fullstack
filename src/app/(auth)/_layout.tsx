@@ -5,6 +5,7 @@ export default function AuthLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="log-in" />
       <Stack.Screen name="sign-up" />
+      <Stack.Screen name="forgot-password" />
       <Stack.Screen name="onboarding/step-1" />
       <Stack.Screen name="onboarding/step-2" />
       <Stack.Screen name="onboarding/step-3" />

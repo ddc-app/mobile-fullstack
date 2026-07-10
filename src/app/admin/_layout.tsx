@@ -8,6 +8,7 @@ export default function AdminLayout() {
       <Stack.Screen name="applicant-review" />
       <Stack.Screen name="confirm-attendance" />
       <Stack.Screen name="mentor-questions" />
+      <Stack.Screen name="question/[id]" />
       <Stack.Screen name="talent-pipeline" />
     </Stack>
   );

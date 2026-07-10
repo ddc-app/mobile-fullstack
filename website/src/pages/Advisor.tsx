@@ -1,0 +1,105 @@
+import { Send, Star } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+
+import { STUDENT } from '../lib/data';
+
+type Msg = { from: 'ai' | 'user'; text: string };
+
+const INITIAL: Msg[] = [
+  {
+    from: 'ai',
+    text: `Hi ${STUDENT.name.split(' ')[0]}! I'm your AI Advisor. I'm here to help you navigate your healthcare career journey. What's on your mind?`,
+  },
+  { from: 'user', text: "I'm not sure if I should focus on emergency medicine or pediatrics." },
+  {
+    from: 'ai',
+    text: "Both are incredibly rewarding! Based on your interest profile, you've bookmarked both. Have you had a chance to shadow in either specialty yet?",
+  },
+];
+
+const CHIPS = ['What careers fit me?', 'How do I prepare?', 'Tell me about pediatrics'];
+
+export function Advisor() {
+  const [msgs, setMsgs] = useState<Msg[]>(INITIAL);
+  const [input, setInput] = useState('');
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [msgs]);
+
+  const send = (text: string) => {
+    if (!text.trim()) return;
+    setMsgs((m) => [...m, { from: 'user', text }]);
+    setInput('');
+    setTimeout(() => {
+      setMsgs((m) => [
+        ...m,
+        {
+          from: 'ai',
+          text: 'Great question! Let me help you think through that. Based on your profile, here are some things to consider...',
+        },
+      ]);
+    }, 600);
+  };
+
+  return (
+    <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-3xl flex-col rounded-3xl border border-gray-100 bg-white shadow-sm">
+      <div className="flex items-center gap-3 border-b border-gray-200 px-6 py-4">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600">
+          <Star size={18} className="fill-white text-white" />
+        </span>
+        <div>
+          <p className="text-sm font-bold text-gray-900">AI Career Advisor</p>
+          <p className="text-xs font-semibold text-emerald-500">● Online</p>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="flex flex-col gap-3">
+          {msgs.map((m, i) => (
+            <div key={i} className={`flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div
+                className={`max-w-[75%] px-4 py-2.5 text-sm leading-relaxed ${
+                  m.from === 'user'
+                    ? 'rounded-[18px_18px_4px_18px] bg-blue-600 text-white'
+                    : 'rounded-[18px_18px_18px_4px] bg-gray-100 text-gray-900'
+                }`}
+              >
+                {m.text}
+              </div>
+            </div>
+          ))}
+          <div ref={endRef} />
+        </div>
+      </div>
+      <div className="flex gap-2 overflow-x-auto px-6 py-2">
+        {CHIPS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => send(c)}
+            className="cursor-pointer rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-blue-600 hover:bg-blue-100"
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-2 border-t border-gray-200 px-4 py-3">
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && send(input)}
+          placeholder="Ask anything..."
+          className="flex-1 rounded-full bg-gray-100 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        <button
+          type="button"
+          onClick={() => send(input)}
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700"
+        >
+          <Send size={15} className="text-white" />
+        </button>
+      </div>
+    </div>
+  );
+}

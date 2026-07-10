@@ -15,7 +15,9 @@ export default function LogInScreen() {
       <View style={styles.fields}>
         <Field label="Email" keyboardType="email-address" autoCapitalize="none" />
         <Field label="Password" secureTextEntry />
-        <Text style={styles.forgot}>Forgot password?</Text>
+        <Text style={styles.forgot} onPress={() => router.push('/forgot-password')}>
+          Forgot password?
+        </Text>
       </View>
       <Btn label="Log In" onPress={() => router.replace('/(tabs)/home')} />
       <Text style={styles.footer}>

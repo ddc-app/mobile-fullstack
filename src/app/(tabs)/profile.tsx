@@ -72,11 +72,12 @@ export default function ProfileScreen() {
           <ProgressBar pct={60} />
         </View>
         <View style={styles.actions}>
-          <Btn label="Download Portfolio" />
-          <Btn label="Edit Profile" variant="secondary" />
+          <Btn label="Download Portfolio" onPress={() => router.push('/portfolio')} />
+          <Btn label="Edit Profile" variant="secondary" onPress={() => router.push('/edit-profile')} />
           {/* Entry points not present in the prototype (it used a debug drawer) */}
+          <Btn label="My Applications" variant="ghost" onPress={() => router.push('/applications')} />
+          <Btn label="My Schedule" variant="ghost" onPress={() => router.push('/schedule')} />
           <Btn label="Mentor Connect" variant="ghost" onPress={() => router.push('/mentor-connect')} />
-          <Btn label="Shift Check-In" variant="ghost" onPress={() => router.push('/shift-check-in')} />
           <Btn label="Admin Dashboard" variant="ghost" onPress={() => router.push('/admin')} />
         </View>
       </ScrollView>

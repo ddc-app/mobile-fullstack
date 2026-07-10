@@ -48,7 +48,12 @@ export default function HomeScreen() {
           ))}
         </View>
         <View>
-          <Text style={[styles.sectionTitle, { marginBottom: 12 }]}>Upcoming Opportunity</Text>
+          <View style={styles.sectionRow}>
+            <Text style={styles.sectionTitle}>Upcoming Opportunity</Text>
+            <Text style={styles.seeAll} onPress={() => router.push('/schedule')}>
+              See all →
+            </Text>
+          </View>
           <Pressable style={styles.oppCard} onPress={() => router.push('/opportunity/er-shadow-shift')}>
             <View style={styles.oppTop}>
               <View>
@@ -147,6 +152,17 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 14,
     color: C.gray900,
+  },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  seeAll: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: C.primary,
   },
   progressRow: {
     flexDirection: 'row',

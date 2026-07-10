@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,6 +7,7 @@ import { Palette as C } from '@/constants/design';
 
 const QUESTIONS = [
   {
+    id: 'jr',
     name: 'Jordan Rivera',
     preview: "What's a typical day like for an ER physician?",
     time: '2h ago',
@@ -13,6 +15,7 @@ const QUESTIONS = [
     color: C.primary,
   },
   {
+    id: 'cv',
     name: 'Carlos Vega',
     preview: 'Do I need research experience before applying to med school?',
     time: '5h ago',
@@ -20,6 +23,7 @@ const QUESTIONS = [
     color: C.green,
   },
   {
+    id: 'aw',
     name: 'Aisha Williams',
     preview: 'How do I decide between NP and MD?',
     time: '1d ago',
@@ -27,6 +31,7 @@ const QUESTIONS = [
     color: C.amber,
   },
   {
+    id: 'sp',
     name: 'Sam Park',
     preview: 'What specialties offer the best work-life balance?',
     time: '2d ago',
@@ -36,13 +41,18 @@ const QUESTIONS = [
 ];
 
 export default function MentorQuestionsScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackHeader title="Student Questions" />
       <ScrollView style={styles.scroll}>
         {QUESTIONS.map((q) => (
-          <Pressable key={q.name} style={styles.row}>
+          <Pressable
+            key={q.name}
+            style={styles.row}
+            onPress={() => router.push(`/admin/question/${q.id}`)}
+          >
             <Av
               size={42}
               initials={q.name

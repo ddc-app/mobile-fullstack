@@ -26,7 +26,7 @@ export default function QuizResultsScreen() {
       <View style={styles.spacer} />
       <View style={styles.actions}>
         <Btn label="Continue Learning" onPress={() => router.dismissTo('/(tabs)/learn')} />
-        <Btn label="Review Answers" variant="ghost" onPress={() => router.back()} />
+        <Btn label="Review Answers" variant="ghost" onPress={() => router.push('/quiz/review')} />
       </View>
     </View>
   );
