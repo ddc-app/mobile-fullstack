@@ -11,7 +11,7 @@ export function Logo({ dark }: { dark?: boolean }) {
       <span
         className={`font-display text-lg font-extrabold tracking-tight ${dark ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}
       >
-        MediPropel
+        shadow360
       </span>
     </Link>
   );

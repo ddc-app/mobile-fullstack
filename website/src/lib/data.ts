@@ -76,49 +76,49 @@ export function trackById(id: TrackId): Track {
 export const MENTORS = [
   {
     id: 'ps',
-    name: 'Dr. Priya Sharma',
-    role: 'Emergency Physician',
-    initials: 'PS',
+    name: 'Dr. Preeti Mehta',
+    role: 'Gastroenterologist',
+    initials: 'PM',
     color: 'bg-blue-600',
     text: 'text-blue-600 dark:text-blue-400',
-    org: "St. Mary's Medical Center",
-    tags: ['Emergency', 'Trauma', 'Pre-Med Advising'],
-    desc: "10+ years in emergency medicine at St. Mary's. Passionate about mentoring aspiring doctors.",
+    org: "DDC",
+    tags: ['Gastroenterology', 'Surgery', 'Pre-Med Advising'],
+    desc: "10+ years in gastroenterology at DDC. Passionate about mentoring aspiring doctors.",
     about:
-      "10+ years in emergency medicine at St. Mary's. Passionate about mentoring aspiring doctors and showing students what a career in acute care really looks like — the highs, the hard days, and everything in between.",
+      "10+ years in gastroenterology at St. Mary's. Passionate about mentoring aspiring doctors and showing students what a career in acute care really looks like — the highs, the hard days, and everything in between.",
     stats: { years: 12, mentees: 34, rating: 4.9 },
     quote:
-      'The best students are the curious ones. You don’t need to know everything — you need to want to know everything.',
+      'lorem ipsum dolor sit amet, consectetur adipiscing elit.',
   },
   {
     id: 'jo',
-    name: 'James Okafor, RN',
-    role: 'Pediatric Nurse',
-    initials: 'JO',
+    name: 'Uma Narayanan, RN',
+    role: 'Nurse Practitioner',
+    initials: 'UN',
     color: 'bg-emerald-500',
     text: 'text-emerald-600 dark:text-emerald-400',
-    org: "Children's Hospital",
-    tags: ['Pediatrics', 'Nursing', 'Patient Care'],
-    desc: 'Specialist in pediatric care, dedicated to nurturing the next generation of nurses.',
+    org: "DDC",
+    tags: ['Gastroenterology', 'Nursing', 'Patient Care'],
+    desc: 'Specialist in nursing, dedicated to nurturing the next generation of nurses.',
     about:
-      'Specialist in pediatric care, dedicated to nurturing the next generation of nurses. I help students understand the many paths into nursing — RN, BSN, NP — and which fits their goals.',
-    stats: { years: 9, mentees: 21, rating: 4.8 },
-    quote: 'Nursing is the art of noticing. Everything else can be taught.',
+      'Specialist in nursing, dedicated to nurturing the next generation of nurses. I help students understand the many paths into nursing — RN, BSN, NP — and which fits their goals.',
+    stats: { years: 9, mentees: 21, rating: 4.9 },
+    quote: 'lorem ipsum dolor sit amet, consectetur adipiscing elit.',
   },
   {
     id: 'lc',
-    name: 'Dr. Lisa Chen',
-    role: 'Cardiothoracic Surgeon',
-    initials: 'LC',
+    name: 'Anusha Seshadri',
+    role: 'Data Scientist',
+    initials: 'AS',
     color: 'bg-amber-500',
     text: 'text-amber-600 dark:text-amber-400',
-    org: 'University Hospital',
-    tags: ['Surgery', 'Cardiology', 'Research'],
-    desc: 'Focused on healthcare equity and active student mentorship across the city.',
+    org: 'NHPE',
+    tags: ['Data Science', 'AI', 'Software Development'],
+    desc: 'Focused on health-tech and automation.',
     about:
-      'Focused on healthcare equity and active student mentorship across the city. I mentor students interested in surgical careers and the long — but worth it — road through med school and residency.',
-    stats: { years: 15, mentees: 18, rating: 5.0 },
-    quote: 'Surgery rewards preparation. So does everything else in life.',
+      'Focused on health-tech and automation. I mentor students interested in data science and AI applications in healthcare.',
+    stats: { years: 1, mentees: 1, rating: 4.9 },
+    quote: 'lorem ipsum dolor sit amet, consectetur adipiscing elit.',
   },
 ] as const;
 
@@ -164,7 +164,7 @@ export const OPPORTUNITIES = [
   {
     id: 'er-shadow-shift',
     title: 'ER Shadow Shift',
-    org: "St. Mary's Medical Center",
+    org: "DDC",
     tags: ['Emergency', 'In-person'],
     match: 95,
     locked: false,
@@ -175,7 +175,7 @@ export const OPPORTUNITIES = [
   {
     id: 'pediatrics-observation',
     title: 'Pediatrics Observation',
-    org: "Children's Hospital",
+    org: "DDC",
     tags: ['Pediatrics', 'Beginner'],
     match: 88,
     locked: false,
@@ -186,7 +186,7 @@ export const OPPORTUNITIES = [
   {
     id: 'surgery-suite-tour',
     title: 'Surgery Suite Tour',
-    org: 'University Hospital',
+    org: 'DDC',
     tags: ['Surgery', 'Advanced'],
     match: 76,
     locked: false,
@@ -197,7 +197,7 @@ export const OPPORTUNITIES = [
   {
     id: 'nursing-practicum',
     title: 'Nursing Practicum',
-    org: 'Community Health Clinic',
+    org: 'DDC',
     tags: ['Nursing', 'Weekly'],
     match: 62,
     locked: true,
@@ -210,10 +210,10 @@ export const OPPORTUNITIES = [
 export const QUESTIONS = [
   {
     id: 'jr',
-    name: 'Jordan Rivera',
-    initials: 'JR',
+    name: 'Ananeah Dhanamjay',
+    initials: 'AD',
     color: 'bg-blue-600',
-    grade: '11th Grade · Lincoln High School',
+    grade: '11th Grade · Syosset High School',
     preview: "What's a typical day like for an ER physician?",
     time: '2h ago',
     status: 'New',
@@ -221,8 +221,8 @@ export const QUESTIONS = [
   },
   {
     id: 'cv',
-    name: 'Carlos Vega',
-    initials: 'CV',
+    name: 'Stella Cho',
+    initials: 'SC',
     color: 'bg-emerald-500',
     grade: '11th Grade · Westside High',
     preview: 'Do I need research experience before applying to med school?',
@@ -232,10 +232,10 @@ export const QUESTIONS = [
   },
   {
     id: 'aw',
-    name: 'Aisha Williams',
-    initials: 'AW',
+    name: 'Elvis Coy',
+    initials: 'EC',
     color: 'bg-amber-500',
-    grade: '12th Grade · Lincoln High School',
+    grade: '12th Grade · Syosset High School',
     preview: 'How do I decide between NP and MD?',
     time: '1d ago',
     status: 'Replied',
@@ -245,8 +245,8 @@ export const QUESTIONS = [
   },
   {
     id: 'sp',
-    name: 'Sam Park',
-    initials: 'SP',
+    name: 'Vincent Eloy',
+    initials: 'VE',
     color: 'bg-violet-500',
     grade: '10th Grade · Westside High',
     preview: 'What specialties offer the best work-life balance?',
@@ -259,11 +259,11 @@ export const QUESTIONS = [
 ];
 
 export const PIPELINE = [
-  { name: 'Jordan Rivera', initials: 'JR', color: 'bg-blue-600', year: 2027, hours: 12, tags: ['Emergency', 'Pediatrics'] },
-  { name: 'Maya Thompson', initials: 'MT', color: 'bg-amber-500', year: 2028, hours: 8, tags: ['Surgery'] },
-  { name: 'Carlos Vega', initials: 'CV', color: 'bg-emerald-500', year: 2027, hours: 15, tags: ['Research', 'Internal Med'] },
-  { name: 'Aisha Williams', initials: 'AW', color: 'bg-violet-500', year: 2026, hours: 20, tags: ['Nursing', 'Mental Health'] },
-  { name: 'Sam Park', initials: 'SP', color: 'bg-pink-500', year: 2028, hours: 5, tags: ['Pediatrics'] },
+  { name: 'Ananeah Dhanamjay', initials: 'AD', color: 'bg-blue-600', year: 2027, hours: 12, tags: ['Emergency', 'Pediatrics'] },
+  { name: 'Stella Cho', initials: 'SC', color: 'bg-amber-500', year: 2028, hours: 8, tags: ['Surgery'] },
+  { name: 'Elvis Coy', initials: 'EC', color: 'bg-emerald-500', year: 2027, hours: 15, tags: ['Research', 'Internal Med'] },
+  { name: 'Vincent Eloy', initials: 'VE', color: 'bg-violet-500', year: 2026, hours: 20, tags: ['Nursing', 'Mental Health'] },
+  { name: 'Emma Medina', initials: 'EM', color: 'bg-pink-500', year: 2028, hours: 5, tags: ['Data Science'] },
 ];
 
 export const APPLICATIONS = [
@@ -280,9 +280,9 @@ export const EXPERIENCE = [
 ] as const;
 
 export const STUDENT = {
-  name: 'Jordan Rivera',
-  initials: 'JR',
-  school: 'Lincoln High School',
+  name: 'Ananeah Dhanamjay',
+  initials: 'AD',
+  school: 'Syosset High School',
   grade: '11th Grade',
   hours: 12,
   shifts: 3,

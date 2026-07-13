@@ -109,11 +109,11 @@ export function EditProfile() {
         <div className="grid grid-cols-2 gap-4">
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">First Name</span>
-            <input defaultValue="Jordan" className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <input defaultValue="Ananeah" className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Last Name</span>
-            <input defaultValue="Rivera" className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <input defaultValue="Dhanamjay" className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
           </label>
         </div>
         <label className="flex flex-col gap-1.5">

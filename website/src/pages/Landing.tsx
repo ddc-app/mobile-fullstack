@@ -182,10 +182,9 @@ export function Landing() {
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 pt-20 pb-24 md:grid-cols-2 md:pt-24 md:pb-32">
           <div>
-            <p className="animate-enter mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-bold tracking-widest text-slate-200 backdrop-blur">
-              <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              NO SCRUBS REQUIRED (YET)
-            </p>
+            
+            
+
             <h1
               className="font-display animate-enter text-5xl leading-[1.08] font-extrabold tracking-tight md:text-6xl"
               style={{ animationDelay: '80ms' }}
@@ -279,7 +278,7 @@ export function Landing() {
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
-              Which future you?
+              Explore Your Path
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-center text-gray-500 dark:text-slate-400">
               Five paths into healthcare. Try one, switch anytime — exploring is the whole point.
@@ -411,7 +410,7 @@ export function Landing() {
                     <Sparkles size={13} /> GET THE APP
                   </p>
                   <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
-                    Take MediPropel with you
+                    Take shadow360 with you
                   </h2>
                   <p className="mt-4 leading-relaxed text-slate-300">
                     Check in to shifts on-site, chat with your AI advisor, and log reflections
@@ -458,7 +457,7 @@ export function Landing() {
             </Link>
           </div>
           <p className="text-xs text-gray-400 dark:text-slate-600">
-            © 2026 MediPropel · Made for future healthcare heroes
+            © 2026 shadow360 · Made for future healthcare heroes
           </p>
         </div>
       </footer>
