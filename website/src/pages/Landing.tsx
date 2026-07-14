@@ -183,7 +183,8 @@ export function Landing() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 pt-20 pb-24 md:grid-cols-2 md:pt-24 md:pb-32">
           <div>
             
-            
+            /* hero text and buttons - animated with delays for a staggered entrance effect based on index */
+            /* 
 
             <h1
               className="font-display animate-enter text-5xl leading-[1.08] font-extrabold tracking-tight md:text-6xl"
@@ -272,6 +273,8 @@ export function Landing() {
           ))}
         </div>
       </section>
+
+      /* 
 
       {/* Paths */}
       <section id="paths" className="bg-gray-50 py-24 dark:bg-slate-900/50">
