@@ -85,7 +85,7 @@ export const MENTORS = [
     tags: ['Gastroenterology', 'Surgery', 'Pre-Med Advising'],
     desc: "10+ years in gastroenterology at DDC. Passionate about mentoring aspiring doctors.",
     about:
-      "10+ years in gastroenterology at St. Mary's. Passionate about mentoring aspiring doctors and showing students what a career in acute care really looks like — the highs, the hard days, and everything in between.",
+      "10+ years in gastroenterology at DDC. Passionate about mentoring aspiring doctors and showing students what a career in acute care really looks like — the highs, the hard days, and everything in between.",
     stats: { years: 12, mentees: 34, rating: 4.9 },
     quote:
       'lorem ipsum dolor sit amet, consectetur adipiscing elit.',
@@ -99,7 +99,7 @@ export const MENTORS = [
     text: 'text-emerald-600 dark:text-emerald-400',
     org: "DDC",
     tags: ['Gastroenterology', 'Nursing', 'Patient Care'],
-    desc: 'Specialist in nursing, dedicated to nurturing the next generation of nurses.',
+    desc: 'Specialist in gastroenterology, dedicated to nurturing the next generation of nurses.',
     about:
       'Specialist in nursing, dedicated to nurturing the next generation of nurses. I help students understand the many paths into nursing — RN, BSN, NP — and which fits their goals.',
     stats: { years: 9, mentees: 21, rating: 4.9 },

@@ -8,55 +8,55 @@ import { Palette as C } from '@/constants/design';
 
 export const MENTORS = {
   ps: {
-    name: 'Dr. Priya Sharma',
-    role: 'Emergency Physician',
-    initials: 'PS',
+    name: 'Dr. Preeti Mehta',
+    role: 'Gastroenterologist',
+    initials: 'PM',
     color: C.primary,
-    org: "St. Mary's Medical Center",
-    tags: ['Emergency', 'Trauma', 'Pre-Med Advising'],
+    org: "DDC",
+    tags: ['Gastroenterology', 'Surgery', 'Pre-Med Advising'],
     about:
-      "10+ years in emergency medicine at St. Mary's. Passionate about mentoring aspiring doctors and showing students what a career in acute care really looks like — the highs, the hard days, and everything in between.",
+      "10+ years in gastroenterology at DDC. Passionate about mentoring aspiring doctors and showing students what a career in acute care really looks like — the highs, the hard days, and everything in between.",
     stats: [
       { icon: Clock, label: 'Years', value: '12' },
       { icon: Users, label: 'Mentees', value: '34' },
       { icon: Award, label: 'Rating', value: '4.9' },
     ],
     quote:
-      'The best students are the curious ones. You don’t need to know everything — you need to want to know everything.',
+      'lorem ipsum dolor sit amet, consectetur adipiscing elit.',
   },
   jo: {
-    name: 'James Okafor, RN',
-    role: 'Pediatric Nurse',
-    initials: 'JO',
+    name: 'Uma Narayanan, RN',
+    role: 'Nurse Practitioner',
+    initials: 'UN',
     color: C.green,
-    org: "Children's Hospital",
-    tags: ['Pediatrics', 'Nursing', 'Patient Care'],
+    org: "DDC",
+    tags: ['Gastroenterology', 'Nursing', 'Patient Care'],
     about:
-      'Specialist in pediatric care, dedicated to nurturing the next generation of nurses. I help students understand the many paths into nursing — RN, BSN, NP — and which fits their goals.',
+      'Specialist in gastroenterology, dedicated to nurturing the next generation of nurses. I help students understand the many paths into nursing — RN, BSN, NP — and which fits their goals.',
     stats: [
       { icon: Clock, label: 'Years', value: '9' },
       { icon: Users, label: 'Mentees', value: '21' },
       { icon: Award, label: 'Rating', value: '4.8' },
     ],
     quote:
-      'Nursing is the art of noticing. Everything else can be taught.',
+      'lorem ipsum dolor sit amet, consectetur adipiscing elit.',
   },
   lc: {
-    name: 'Dr. Lisa Chen',
-    role: 'Cardiothoracic Surgeon',
-    initials: 'LC',
+    name: 'Anusha Seshadri',
+    role: 'Data Scientist',
+    initials: 'AS',
     color: C.amber,
-    org: 'University Hospital',
-    tags: ['Surgery', 'Cardiology', 'Research'],
+    org: 'NHPE',
+    tags: ['Data Science', 'AI', 'Software Development'],
     about:
-      'Focused on healthcare equity and active student mentorship across the city. I mentor students interested in surgical careers and the long — but worth it — road through med school and residency.',
+      'Focused on health-tech and automation. I mentor students interested in data science and AI applications in healthcare.',
     stats: [
       { icon: Clock, label: 'Years', value: '15' },
       { icon: Users, label: 'Mentees', value: '18' },
       { icon: Award, label: 'Rating', value: '5.0' },
     ],
     quote:
-      'Surgery rewards preparation. So does everything else in life.',
+      'lorem ipsum dolor sit amet, consectetur adipiscing elit.',
   },
 } as const;
 

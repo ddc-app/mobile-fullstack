@@ -25,10 +25,10 @@ export default function PortfolioScreen() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.sheet}>
           <View style={styles.sheetHeader}>
-            <Av size={64} initials="JR" color={C.primary} />
+            <Av size={64} initials="AD" color={C.primary} />
             <View style={styles.sheetHeaderText}>
-              <Text style={styles.name}>Jordan Rivera</Text>
-              <Text style={styles.school}>11th Grade · Lincoln High School</Text>
+              <Text style={styles.name}>Ananeah Dhanamjay</Text>
+              <Text style={styles.school}>11th Grade · Syosset High School</Text>
               <View style={styles.trackRow}>
                 <Star size={12} color={C.amber} fill={C.amber} />
                 <Text style={styles.track}>Healthcare Track · 60% complete</Text>
