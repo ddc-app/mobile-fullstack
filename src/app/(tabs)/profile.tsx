@@ -24,9 +24,9 @@ export default function ProfileScreen() {
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Av size={76} initials="JR" color={C.primary} />
-        <Text style={styles.name}>Jordan Rivera</Text>
-        <Text style={styles.school}>11th Grade · Lincoln High School</Text>
+        <Av size={76} initials="AD" color={C.primary} />
+        <Text style={styles.name}>Ananeah Dhanamjay</Text>
+        <Text style={styles.school}>11th Grade · Syosset High School</Text>
         <View style={styles.statsRow}>
           {STATS.map((s) => (
             <View key={s.label} style={styles.stat}>

@@ -31,14 +31,14 @@ export default function EditProfileScreen() {
       <BackHeader title="Edit Profile" />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.avatarWrap}>
-          <Av size={76} initials="JR" color={C.primary} />
+          <Av size={76} initials="AD" color={C.primary} />
           <Pressable>
             <Text style={styles.changePhoto}>Change Photo</Text>
           </Pressable>
         </View>
-        <Field label="First Name" defaultValue="Jordan" />
-        <Field label="Last Name" defaultValue="Rivera" />
-        <Field label="School Name" defaultValue="Lincoln High School" />
+        <Field label="First Name" defaultValue="Ananeah" />
+        <Field label="Last Name" defaultValue="Dhanamjay" />
+        <Field label="School Name" defaultValue="Syosset High School" />
         <View style={styles.gradeWrap}>
           <FieldLabel label="Grade" />
           <Pressable style={styles.gradeSelect} onPress={() => setGradeOpen((o) => !o)}>

@@ -24,7 +24,7 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Text style={styles.greeting}>Good morning,</Text>
-        <Text style={styles.name}>Jordan Rivera 👋</Text>
+        <Text style={styles.name}>Ananeah Dhanamjay 👋</Text>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.statsRow}>

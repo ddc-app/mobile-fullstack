@@ -13,10 +13,10 @@ export default function Root({ children }: PropsWithChildren) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <title>MediPropel</title>
+        <title>shadow360</title>
         <meta
           name="description"
-          content="MediPropel — your path to a healthcare career starts here. Learn, shadow real professionals, and build your portfolio."
+          content="shadow360 — your path to a healthcare career starts here. Learn, shadow real professionals, and build your portfolio."
         />
         <meta name="theme-color" content="#1E3A8A" />
         <ScrollViewStyleReset />
