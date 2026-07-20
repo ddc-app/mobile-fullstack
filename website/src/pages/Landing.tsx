@@ -1,13 +1,11 @@
 import {
-  ArrowRight,
   BookOpen,
   Calendar,
-  ChevronRight,
   Download,
-  GraduationCap,
   HeartPulse,
   MessageCircle,
   Monitor,
+  Play,
   Sparkles,
   Star,
   Stethoscope,
@@ -16,10 +14,9 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { PublicFooter, PublicHeader } from '../components/PublicNav';
 import { Reveal } from '../components/Reveal';
-import { ThemeToggle } from '../components/ThemeToggle';
-import { Logo } from '../components/ui';
-import { TRACKS } from '../lib/data';
+import { CAREER_PATHS } from '../lib/careerPaths';
 
 // ─── Fun bits ────────────────────────────────────────────────────────────────
 
@@ -32,11 +29,20 @@ function CyclingWord() {
     return () => clearInterval(id);
   }, []);
   return (
-    <span
-      key={i}
-      className="text-gradient inline-block animate-[word-in_0.5s_cubic-bezier(0.22,1,0.36,1)]"
-    >
-      {WORDS[i]}
+    // Every word is stacked in the same grid cell so the box always reserves
+    // room for the widest one — swapping the active word never reflows the page.
+    <span className="text-gradient relative inline-grid align-bottom text-left" aria-label={WORDS[i]}>
+      {WORDS.map((w, idx) => (
+        <span
+          key={w}
+          aria-hidden
+          className={`col-start-1 row-start-1 transition-all duration-500 ${
+            idx === i ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}
+        >
+          {w}
+        </span>
+      ))}
     </span>
   );
 }
@@ -75,20 +81,13 @@ function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
 
 // ─── Content ─────────────────────────────────────────────────────────────────
 
-const TRACK_TAGLINES: Record<string, string> = {
-  doctor: 'For the ones who run toward the chaos.',
-  nurse: 'The heartbeat of every hospital.',
-  technician: 'Hands on the machines that save lives.',
-  it: 'Keep the hospital’s brain online.',
-  data: 'Find the story hiding in the stats.',
-};
-
 const TRACK_BORDERS: Record<string, string> = {
   doctor: 'hover:border-blue-300 hover:shadow-blue-500/15 dark:hover:border-blue-700',
   nurse: 'hover:border-emerald-300 hover:shadow-emerald-500/15 dark:hover:border-emerald-700',
+  pa: 'hover:border-cyan-300 hover:shadow-cyan-500/15 dark:hover:border-cyan-700',
+  ma: 'hover:border-rose-300 hover:shadow-rose-500/15 dark:hover:border-rose-700',
   technician: 'hover:border-amber-300 hover:shadow-amber-500/15 dark:hover:border-amber-700',
-  it: 'hover:border-violet-300 hover:shadow-violet-500/15 dark:hover:border-violet-700',
-  data: 'hover:border-pink-300 hover:shadow-pink-500/15 dark:hover:border-pink-700',
+  healthit: 'hover:border-violet-300 hover:shadow-violet-500/15 dark:hover:border-violet-700',
 };
 
 const FEATURES = [
@@ -122,7 +121,7 @@ const STEPS = [
   {
     n: '01',
     title: 'Pick your path',
-    text: 'Doctor, nurse, technician, health IT, or data. Not sure? That’s literally what we’re for.',
+    text: 'Doctor, nurse, PA, medical assistant, technician, or health IT/data. Not sure? That’s literally what we’re for.',
   },
   {
     n: '02',
@@ -139,38 +138,7 @@ const STEPS = [
 export function Landing() {
   return (
     <div>
-      {/* Nav */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1220]/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Logo dark />
-          <nav className="hidden items-center gap-8 text-sm font-semibold text-slate-300 md:flex">
-            <a href="#paths" className="transition-colors hover:text-white">
-              Paths
-            </a>
-            <a href="#how" className="transition-colors hover:text-white">
-              How it works
-            </a>
-            <a href="#download" className="transition-colors hover:text-white">
-              Get the app
-            </a>
-          </nav>
-          <div className="flex items-center gap-3">
-            <ThemeToggle onDark />
-            <Link
-              to="/login"
-              className="text-sm font-semibold text-slate-300 transition-colors hover:text-white"
-            >
-              Log in
-            </Link>
-            <Link
-              to="/signup"
-              className="rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-900 shadow-glow transition-all hover:-translate-y-0.5 hover:bg-blue-50"
-            >
-              Get Started
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader />
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-[#0B1220] text-white">
@@ -182,9 +150,12 @@ export function Landing() {
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 pt-20 pb-24 md:grid-cols-2 md:pt-24 md:pb-32">
           <div>
-            
-            /* hero text and buttons - animated with delays for a staggered entrance effect based on index */
-            /* 
+            <p
+              className="animate-enter mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-bold tracking-wide text-slate-200 backdrop-blur"
+            >
+              <Sparkles size={13} className="text-blue-400" />
+              From Curiosity to Clinical Experience—for Every Student.
+            </p>
 
             <h1
               className="font-display animate-enter text-5xl leading-[1.08] font-extrabold tracking-tight md:text-6xl"
@@ -274,7 +245,7 @@ export function Landing() {
         </div>
       </section>
 
-      /* 
+       
 
       {/* Paths */}
       <section id="paths" className="bg-gray-50 py-24 dark:bg-slate-900/50">
@@ -284,33 +255,34 @@ export function Landing() {
               Explore Your Path
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-center text-gray-500 dark:text-slate-400">
-              Five paths into healthcare. Try one, switch anytime — exploring is the whole point.
+              Six paths into healthcare. Tap one to see what the job actually looks like.
+              Exploring is the whole point.
             </p>
           </Reveal>
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
-            {TRACKS.map((t, i) => {
-              const Icon = t.icon;
+          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {CAREER_PATHS.map((p, i) => {
+              const Icon = p.icon;
               return (
-                <Reveal key={t.id} delay={i * 80}>
-                  <Link to="/signup" className="block h-full">
+                <Reveal key={p.id} delay={i * 80}>
+                  <Link to={`/careers/${p.id}`} className="block h-full">
                     <div
-                      className={`group h-full rounded-3xl border-2 border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 ${TRACK_BORDERS[t.id]}`}
+                      className={`group h-full rounded-3xl border-2 border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 ${TRACK_BORDERS[p.id]}`}
                     >
                       <span
-                        className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white ${t.solid}`}
+                        className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white ${p.solid}`}
                       >
                         <Icon size={22} />
                       </span>
                       <h3 className="font-display mt-4 font-bold text-gray-900 dark:text-white">
-                        {t.name}
+                        {p.shortName}
                       </h3>
                       <p className="mt-1.5 text-xs leading-relaxed font-medium text-gray-500 dark:text-slate-400">
-                        {TRACK_TAGLINES[t.id]}
+                        {p.tagline}
                       </p>
                       <p
-                        className={`mt-4 flex items-center gap-1 text-xs font-bold opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${t.text}`}
+                        className={`mt-4 text-xs font-bold opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${p.text}`}
                       >
-                        Start here <ArrowRight size={12} />
+                        See what it's like
                       </p>
                     </div>
                   </Link>
@@ -395,6 +367,24 @@ export function Landing() {
               — Maya T., Class of 2024
             </p>
           </Reveal>
+
+          <Reveal delay={100}>
+            <div className="mt-14 flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-md">
+                <Play size={22} className="ml-0.5" fill="currentColor" />
+              </span>
+              <p className="text-sm font-bold text-gray-700 dark:text-slate-300">
+                Why I chose shadow360: a student's story
+              </p>
+              <p className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</p>
+            </div>
+            <Link
+              to="/testimonials"
+              className="mt-4 inline-block text-sm font-semibold text-blue-600 underline decoration-blue-200 decoration-2 underline-offset-4 transition-colors hover:text-blue-700 dark:text-blue-400 dark:decoration-blue-900"
+            >
+              Check out student testimonials
+            </Link>
+          </Reveal>
         </div>
       </section>
 
@@ -435,35 +425,7 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-gray-100 bg-white dark:border-slate-800 dark:bg-slate-950">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 py-10 md:flex-row">
-          <Logo />
-          <div className="flex items-center gap-8 text-sm font-semibold text-gray-500 dark:text-slate-400">
-            <Link
-              to="/login"
-              className="flex items-center gap-1 transition-colors hover:text-gray-900 dark:hover:text-white"
-            >
-              <GraduationCap size={15} /> Log in
-            </Link>
-            <a
-              href="#download"
-              className="flex items-center gap-1 transition-colors hover:text-gray-900 dark:hover:text-white"
-            >
-              <Download size={15} /> Get the app
-            </a>
-            <Link
-              to="/signup"
-              className="flex items-center gap-1 transition-colors hover:text-gray-900 dark:hover:text-white"
-            >
-              Get started <ChevronRight size={14} />
-            </Link>
-          </div>
-          <p className="text-xs text-gray-400 dark:text-slate-600">
-            © 2026 shadow360 · Made for future healthcare heroes
-          </p>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

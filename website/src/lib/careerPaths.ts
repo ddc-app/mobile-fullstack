@@ -1,0 +1,171 @@
+/**
+ * Career pathways shown on the public marketing site ("Explore Your Path").
+ * Content sourced from the Shadow360 program docs (module list + career pathway list).
+ * Distinct from `TRACKS` in data.ts, which drives the in-app Learn/Onboarding flows.
+ */
+import {
+  Activity,
+  Cpu,
+  HeartPulse,
+  Microscope,
+  Stethoscope,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react';
+
+export type CareerPathId = 'doctor' | 'nurse' | 'pa' | 'ma' | 'technician' | 'healthit';
+
+export interface CareerPath {
+  id: CareerPathId;
+  name: string;
+  shortName: string;
+  tagline: string;
+  icon: LucideIcon;
+  text: string;
+  bg: string;
+  solid: string;
+  summary: string;
+  dayInLife: string[];
+  education: string;
+  roles: string[];
+  skills: string[];
+}
+
+export const CAREER_PATHS: CareerPath[] = [
+  {
+    id: 'doctor',
+    name: 'Doctor',
+    shortName: 'Doctor',
+    tagline: 'For the ones who run toward the chaos.',
+    icon: Stethoscope,
+    text: 'text-blue-600 dark:text-blue-400',
+    bg: 'bg-blue-50 dark:bg-blue-950/40',
+    solid: 'bg-blue-600',
+    summary:
+      'Physicians (MD/DO) diagnose, treat, and manage patient care across every specialty in medicine. Shadowing a doctor shows you what it actually takes to run a clinic day, make fast calls, and stay calm when it matters most.',
+    dayInLife: [
+      'Reviewing charts and patient history before each visit',
+      'Examining patients and discussing symptoms, tests, and treatment plans',
+      'Coordinating with nurses, PAs, and specialists on next steps',
+      'Documenting visits and following up on lab or imaging results',
+    ],
+    education:
+      '4 years undergrad, then 4 years of medical school (MD/DO), then 3 to 7 years of residency, plus an optional fellowship for subspecialties.',
+    roles: ['Primary Care Physician', 'Gastroenterologist', 'Emergency Physician', 'Surgeon', 'Pediatrician'],
+    skills: ['Clinical decision-making', 'Patient communication', 'Reading diagnostics', 'Working under pressure'],
+  },
+  {
+    id: 'nurse',
+    name: 'Nurse / Nurse Practitioner',
+    shortName: 'Nurse / NP',
+    tagline: 'The heartbeat of every hospital.',
+    icon: HeartPulse,
+    text: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/40',
+    solid: 'bg-emerald-500',
+    summary:
+      'Nurses (RNs) are the constant presence in patient care, administering treatment, monitoring vitals, and advocating for patients. Nurse Practitioners take it further, diagnosing and managing care with more independence.',
+    dayInLife: [
+      'Taking vitals and monitoring patients throughout their shift',
+      'Administering medications and treatments ordered by physicians',
+      'Educating patients and families on care plans',
+      'Charting patient status and flagging changes to the care team',
+    ],
+    education:
+      '2 to 4 year nursing degree (ADN or BSN), then the RN licensure exam (NCLEX). NPs go on to earn a Master’s or Doctorate (MSN/DNP) plus additional certification.',
+    roles: ['Registered Nurse (RN)', 'Nurse Practitioner (NP)', 'Pediatric Nurse', 'ICU Nurse'],
+    skills: ['Patient monitoring', 'Bedside manner', 'Multitasking under pressure', 'Care coordination'],
+  },
+  {
+    id: 'pa',
+    name: 'Physician Assistant',
+    shortName: 'Physician Assistant',
+    tagline: 'All the clinical impact, a different route in.',
+    icon: UserPlus,
+    text: 'text-cyan-600 dark:text-cyan-400',
+    bg: 'bg-cyan-50 dark:bg-cyan-950/40',
+    solid: 'bg-cyan-500',
+    summary:
+      'Physician Assistants practice medicine as part of a care team, examining patients, diagnosing illness, and creating treatment plans, often working closely alongside physicians and sometimes independently.',
+    dayInLife: [
+      'Conducting patient exams and taking histories',
+      'Ordering and interpreting tests',
+      'Diagnosing conditions and prescribing treatment',
+      'Assisting in minor procedures alongside physicians',
+    ],
+    education:
+      '4 years undergrad with clinical hours, then a 2 to 3 year PA program (Master’s level), then the national certification exam (PANCE).',
+    roles: ['Primary Care PA', 'Surgical PA', 'Emergency Medicine PA', 'Specialty PA'],
+    skills: ['Diagnostic reasoning', 'Procedural skills', 'Team-based care', 'Patient education'],
+  },
+  {
+    id: 'ma',
+    name: 'Medical Assistant',
+    shortName: 'Medical Assistant',
+    tagline: 'The person who keeps a clinic actually running.',
+    icon: Activity,
+    text: 'text-rose-600 dark:text-rose-400',
+    bg: 'bg-rose-50 dark:bg-rose-950/40',
+    solid: 'bg-rose-500',
+    summary:
+      'Medical Assistants are often a patient’s first and last touchpoint in a visit: rooming patients, taking vitals, and handling the clinical and administrative work that keeps a practice moving.',
+    dayInLife: [
+      'Rooming patients and recording vitals before the provider visit',
+      'Preparing exam rooms and assisting during exams',
+      'Scheduling, insurance verification, and basic patient records work',
+      'Drawing blood or prepping specimens depending on the practice',
+    ],
+    education:
+      'Certificate or diploma program, typically several months to 1 year, plus an optional certification exam (CMA/RMA).',
+    roles: ['Clinical Medical Assistant', 'Certified Nursing Assistant (CNA)', 'Patient Care Technician'],
+    skills: ['Vitals & basic clinical tasks', 'Organization', 'Patient-facing communication', 'Front-office operations'],
+  },
+  {
+    id: 'technician',
+    name: 'Technician',
+    shortName: 'Technician',
+    tagline: 'Hands on the machines that save lives.',
+    icon: Microscope,
+    text: 'text-amber-600 dark:text-amber-400',
+    bg: 'bg-amber-50 dark:bg-amber-950/40',
+    solid: 'bg-amber-500',
+    summary:
+      'This path covers the technical, hands-on side of healthcare: running labs, imaging equipment, and surgical instrumentation. It’s a wide field with fast, focused training and direct patient impact.',
+    dayInLife: [
+      'Collecting and processing specimens (bloodwork, cultures, samples)',
+      'Operating diagnostic or imaging equipment',
+      'Prepping instruments and assisting in procedures',
+      'Running and reading EKGs or other diagnostic tests',
+    ],
+    education:
+      'Varies by specialty. Phlebotomy certification takes a few months, surgical tech or EKG tech about a year, and sonography or lab science an associate degree, about 2 years.',
+    roles: ['Surgical Technologist', 'Phlebotomist', 'EKG Technician', 'Medical Laboratory Scientist', 'Sonographer'],
+    skills: ['Precision & attention to detail', 'Equipment operation', 'Sterile technique', 'Fast turnaround under pressure'],
+  },
+  {
+    id: 'healthit',
+    name: 'Health IT & Data',
+    shortName: 'Health IT / Data',
+    tagline: 'Keep the hospital’s brain online, and find the story in the stats.',
+    icon: Cpu,
+    text: 'text-violet-600 dark:text-violet-400',
+    bg: 'bg-violet-50 dark:bg-violet-950/40',
+    solid: 'bg-violet-500',
+    summary:
+      'Healthcare runs on data and systems as much as it runs on clinicians. This path covers electronic health records, healthcare cybersecurity, AI in medicine, and clinical data analysis: the tech side of patient care.',
+    dayInLife: [
+      'Maintaining and troubleshooting electronic health record (EHR) systems',
+      'Protecting patient data and monitoring for security risks',
+      'Analyzing clinical data to spot trends and improve outcomes',
+      'Building or evaluating tools that support clinicians and patients',
+    ],
+    education:
+      'Bachelor’s degree in health informatics, information technology, data science, or computer science. Certifications like CPHIMS or CHDA add credibility.',
+    roles: ['Health IT Specialist', 'Health Data Analyst', 'Clinical Informatics Coordinator', 'Healthcare Cybersecurity Analyst'],
+    skills: ['Data analysis', 'Systems thinking', 'HIPAA & data privacy', 'Cross-team problem solving'],
+  },
+];
+
+export function careerPathById(id: string | undefined): CareerPath {
+  return CAREER_PATHS.find((p) => p.id === id) ?? CAREER_PATHS[0];
+}

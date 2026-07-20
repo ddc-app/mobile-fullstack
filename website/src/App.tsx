@@ -12,10 +12,12 @@ import {
 } from './pages/Admin';
 import { Login, Onboarding, SignUp } from './pages/Auth';
 import { Advisor } from './pages/Advisor';
+import { Assessment } from './pages/Assessment';
+import { CareerPath } from './pages/CareerPath';
 import { Explore, OpportunityApplied, OpportunityDetail } from './pages/Explore';
 import { Home } from './pages/Home';
 import { Landing } from './pages/Landing';
-import { Learn, Lesson, Quiz, QuizResults } from './pages/Learn';
+import { Learn, Module } from './pages/Learn';
 import { AskQuestion, MentorProfile, Mentors } from './pages/Mentors';
 import { EditProfile, Portfolio, Profile } from './pages/Profile';
 import {
@@ -26,6 +28,7 @@ import {
   ShiftCheckIn,
   ShiftComplete,
 } from './pages/Schedule';
+import { Testimonials } from './pages/Testimonials';
 
 export default function App() {
   return (
@@ -34,13 +37,14 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<SignUp />} />
       <Route path="/onboarding" element={<Onboarding />} />
+      <Route path="/careers/:id" element={<CareerPath />} />
+      <Route path="/testimonials" element={<Testimonials />} />
 
       <Route path="/app" element={<AppLayout />}>
         <Route index element={<Home />} />
         <Route path="learn" element={<Learn />} />
-        <Route path="lesson/:id" element={<Lesson />} />
-        <Route path="quiz/:id" element={<Quiz />} />
-        <Route path="quiz-results" element={<QuizResults />} />
+        <Route path="module/:id" element={<Module />} />
+        <Route path="assessment" element={<Assessment />} />
         <Route path="explore" element={<Explore />} />
         <Route path="opportunity/:id" element={<OpportunityDetail />} />
         <Route path="applied" element={<OpportunityApplied />} />

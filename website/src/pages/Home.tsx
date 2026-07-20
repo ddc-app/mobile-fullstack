@@ -2,7 +2,8 @@ import { Calendar, ChevronRight, Clock, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { Card, ProgressBar, SectionLabel, Tag } from '../components/ui';
-import { OPPORTUNITIES, STUDENT } from '../lib/data';
+import { STUDENT } from '../lib/data';
+import { SHIFTS, timeBlockById } from '../lib/shifts';
 
 const PROGRESS = [
   { label: 'Emergency Medicine', pct: 72 },
@@ -10,7 +11,7 @@ const PROGRESS = [
 ];
 
 export function Home() {
-  const upcoming = OPPORTUNITIES[0];
+  const upcoming = SHIFTS[0];
   return (
     <div>
       <div className="mb-6">
@@ -75,19 +76,21 @@ export function Home() {
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{upcoming.title}</p>
-                    <p className="text-xs text-gray-500 dark:text-slate-400">{upcoming.org}</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400">
+                      {upcoming.practice} · {upcoming.location}
+                    </p>
                   </div>
                   <Tag label="Confirmed" tone="green" />
                 </div>
                 <div className="mt-3 flex gap-4 text-xs text-gray-400 dark:text-slate-500">
                   <span className="flex items-center gap-1">
-                    <Calendar size={11} /> {upcoming.date}
+                    <Calendar size={11} /> {upcoming.day} · {upcoming.date}
                   </span>
                   <span className="flex items-center gap-1">
-                    <Clock size={11} /> 9:00 AM
+                    <Clock size={11} /> {timeBlockById(upcoming.block).hours}
                   </span>
                   <span className="flex items-center gap-1">
-                    <Users size={11} /> {upcoming.spots} spots
+                    <Users size={11} /> {upcoming.spots} spot{upcoming.spots > 1 ? 's' : ''}
                   </span>
                 </div>
               </Card>
