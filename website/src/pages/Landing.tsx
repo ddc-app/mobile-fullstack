@@ -30,13 +30,16 @@ function CyclingWord() {
   }, []);
   return (
     // Every word is stacked in the same grid cell so the box always reserves
-    // room for the widest one — swapping the active word never reflows the page.
-    <span className="text-gradient relative inline-grid align-bottom text-left" aria-label={WORDS[i]}>
+    // room for the widest one, swapping the active word never reflows the page.
+    // The gradient lives on each word (not the parent): background-clip:text
+    // builds its mask from all descendant glyphs, so a parent gradient would
+    // clip to every word at once regardless of opacity.
+    <span className="relative inline-grid align-bottom text-left" aria-label={WORDS[i]}>
       {WORDS.map((w, idx) => (
         <span
           key={w}
           aria-hidden
-          className={`col-start-1 row-start-1 transition-all duration-500 ${
+          className={`text-gradient col-start-1 row-start-1 transition-opacity duration-500 ${
             idx === i ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
         >
@@ -154,7 +157,7 @@ export function Landing() {
               className="animate-enter mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-bold tracking-wide text-slate-200 backdrop-blur"
             >
               <Sparkles size={13} className="text-blue-400" />
-              From Curiosity to Clinical Experience—for Every Student.
+              From Curiosity to Clinical Experience, for Every Student.
             </p>
 
             <h1
@@ -169,7 +172,7 @@ export function Landing() {
               style={{ animationDelay: '160ms' }}
             >
               Learn the fundamentals, shadow real professionals at real hospitals, and build a
-              portfolio that opens doors — all before you graduate.
+              portfolio that opens doors, all before you graduate.
             </p>
             <div
               className="animate-enter mt-9 flex flex-wrap gap-4"
@@ -214,7 +217,7 @@ export function Landing() {
               </div>
               <div className="mt-4 rounded-2xl bg-white p-5 text-gray-900 shadow-2xl">
                 <p className="text-xs font-bold text-blue-600">🏆 Achievement Unlocked</p>
-                <p className="mt-1 text-sm font-semibold">Doctor Track — Module 1 Complete</p>
+                <p className="mt-1 text-sm font-semibold">Doctor Track, Module 1 Complete</p>
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100">
                   <div className="h-2 w-[72%] rounded-full bg-gradient-to-r from-blue-600 to-violet-500" />
                 </div>
@@ -248,7 +251,7 @@ export function Landing() {
        
 
       {/* Paths */}
-      <section id="paths" className="bg-gray-50 py-24 dark:bg-slate-900/50">
+      <section id="paths" className="bg-canvas py-24 dark:bg-slate-900/50">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -322,7 +325,7 @@ export function Landing() {
       </section>
 
       {/* How it works */}
-      <section id="how" className="bg-gray-50 py-24 dark:bg-slate-900/50">
+      <section id="how" className="bg-canvas py-24 dark:bg-slate-900/50">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -364,7 +367,7 @@ export function Landing() {
               be an ER physician after this shift.
             </blockquote>
             <p className="mt-5 text-sm font-bold text-gray-400 dark:text-slate-500">
-              — Maya T., Class of 2024
+              Maya T., Class of 2024
             </p>
           </Reveal>
 
@@ -407,16 +410,16 @@ export function Landing() {
                   </h2>
                   <p className="mt-4 leading-relaxed text-slate-300">
                     Check in to shifts on-site, chat with your AI advisor, and log reflections
-                    right after your shift — all from your phone. Coming soon to the App Store and
+                    right after your shift, all from your phone. Coming soon to the App Store and
                     Google Play.
                   </p>
                 </div>
                 <div className="flex flex-col gap-3">
                   <span className="inline-flex cursor-default items-center justify-center gap-2 rounded-2xl bg-white px-7 py-3.5 text-sm font-bold text-slate-900 shadow-glow">
-                     App Store — coming soon
+                     App Store, coming soon
                   </span>
                   <span className="inline-flex cursor-default items-center justify-center gap-2 rounded-2xl border border-white/25 px-7 py-3.5 text-sm font-bold text-white backdrop-blur">
-                    ▶ Google Play — coming soon
+                    ▶ Google Play, coming soon
                   </span>
                 </div>
               </div>

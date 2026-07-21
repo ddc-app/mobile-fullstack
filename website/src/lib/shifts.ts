@@ -3,7 +3,7 @@
  *
  * ── EDIT HERE ──
  * The shifts below are placeholders. When the real schedule arrives, edit the
- * `SHIFTS` array (and locations/mentors) — the Explore page, recommendations,
+ * `SHIFTS` array (and locations/mentors), the Explore page, recommendations,
  * and detail pages all render from this file.
  */
 import { useEffect, useState } from 'react';
@@ -73,7 +73,7 @@ export function experienceById(id: ExperienceId): Experience {
   return EXPERIENCES.find((e) => e.id === id)!;
 }
 
-// ── Shifts (placeholder data — edit freely) ─────────────────────────────────
+// ── Shifts (placeholder data, edit freely) ─────────────────────────────────
 
 export interface Shift {
   id: string;
@@ -210,7 +210,7 @@ export const SHIFTS: Shift[] = [
     date: 'Aug 14',
     spots: 1,
     about:
-      'A full day on the procedure schedule: pre-op prep, the procedure team at work, and recovery — the complete arc of a procedure visit.',
+      'A full day on the procedure schedule: pre-op prep, the procedure team at work, and recovery, the complete arc of a procedure visit.',
   },
   {
     id: 'longitudinal-gi-lake-success',
@@ -240,7 +240,7 @@ export const SHIFTS: Shift[] = [
     date: 'Starts Aug 12 · 3–5 visits',
     spots: 2,
     about:
-      'A recurring Wednesday-afternoon placement in primary care — the long view of medicine, from prevention to follow-up, with one mentor.',
+      'A recurring Wednesday-afternoon placement in primary care, the long view of medicine, from prevention to follow-up, with one mentor.',
   },
 ];
 

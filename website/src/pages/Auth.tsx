@@ -8,7 +8,7 @@ import { TRACKS, type TrackId } from '../lib/data';
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50 dark:bg-slate-950">
+    <div className="flex min-h-screen flex-col bg-canvas dark:bg-slate-950">
       <header className="border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <Logo />

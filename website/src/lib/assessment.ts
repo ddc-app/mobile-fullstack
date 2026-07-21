@@ -65,7 +65,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     module: 'm1',
     question: 'Which career can you typically start with under a year of training?',
     options: ['Medical Assistant', 'Physician', 'Physician Assistant', 'Pathologist'],
-    explanation: 'Medical assistant programs often take months to a year — one of the fastest doors into healthcare.',
+    explanation: 'Medical assistant programs often take months to a year, one of the fastest doors into healthcare.',
   },
 
   // ── Module 2 · HIPAA & Patient Privacy ────────────────────────────────────
@@ -87,7 +87,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     situation: 'After your shift, a classmate asks which patients you saw at the clinic.',
     question: 'What can you share?',
     options: [
-      'Nothing about who you saw — patient identity is protected too',
+      'Nothing about who you saw, patient identity is protected too',
       'First names only',
       'Only the interesting cases',
       'Anything, as long as you skip last names',
@@ -104,7 +104,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
       'Fine for educational notes',
       'Fine if the camera is silent',
     ],
-    explanation: 'No photos, videos, or recordings in clinical areas — write notes instead.',
+    explanation: 'No photos, videos, or recordings in clinical areas, write notes instead.',
   },
   {
     id: 'a2-4',
@@ -137,7 +137,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     situation: 'You want to post: "Incredible day shadowing! Saw a 12-year-old with a rare tumor at the clinic."',
     question: 'Is this post okay?',
     options: [
-      'No — age, condition, and location together could identify the patient',
+      'No, age, condition, and location together could identify the patient',
       'Yes, since there is no name',
       'Yes, if your account is private',
       'Yes, if you delete it within a day',
@@ -168,7 +168,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     options: [
       'Thank them and adjust',
       'Explain why you stood there',
-      'Feel free to keep your spot — you had a good view',
+      'Feel free to keep your spot, you had a good view',
       'Apologize repeatedly for the rest of the shift',
     ],
     explanation: 'Take feedback gracefully and apply it. That is what mentors remember.',
@@ -178,7 +178,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     module: 'm3',
     question: 'A good introduction on your first day sounds like:',
     options: [
-      '"Hi, I\'m Jordan, a Shadow360 student — thank you for letting me observe today."',
+      '"Hi, I\'m Jordan, a Shadow360 student, thank you for letting me observe today."',
       'Waiting silently until someone asks who you are',
       'Introducing yourself only to the physician',
       'A detailed story about your career plans',
@@ -193,7 +193,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     options: [
       'A prompt, polite confirmation with a greeting and your name',
       '"k"',
-      'No reply — you plan to just show up',
+      'No reply, you plan to just show up',
       'A reply the night before the shift',
     ],
     explanation: 'Clear, timely, polite email replies are part of professionalism.',
@@ -224,7 +224,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     module: 'm4',
     question: 'How long should you scrub when washing your hands?',
     options: ['At least 20 seconds', '5 seconds', 'Until the soap is rinsed off', 'At least 2 minutes'],
-    explanation: 'About 20 seconds — roughly two rounds of "Happy Birthday."',
+    explanation: 'About 20 seconds, roughly two rounds of "Happy Birthday."',
   },
   {
     id: 'a4-3',
@@ -236,7 +236,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
       'Stand near the patient',
       'Speak to staff',
     ],
-    explanation: 'Gloves pick up germs — touching your face or phone defeats their purpose.',
+    explanation: 'Gloves pick up germs, touching your face or phone defeats their purpose.',
   },
   {
     id: 'a4-4',
@@ -260,7 +260,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
       'Alert staff immediately and never touch it yourself',
       'Carefully move it to the sharps container',
       'Cover it with a paper towel',
-      'Ignore it — someone will handle it',
+      'Ignore it, someone will handle it',
     ],
     explanation: 'Sharps are handled only by trained staff. Your job is to speak up, not to touch.',
   },
@@ -297,7 +297,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     situation: 'A patient declines your handshake and avoids eye contact.',
     question: 'The empathetic read is:',
     options: [
-      'Their culture or comfort level may differ — respect it without judgment',
+      'Their culture or comfort level may differ, respect it without judgment',
       'They are being rude',
       'They want you to leave the room',
       'They must be hiding something',
@@ -327,7 +327,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
       'Leave the room abruptly',
       'Hug them',
     ],
-    explanation: 'A calm, kind presence — without inserting yourself — preserves the patient\'s dignity.',
+    explanation: 'A calm, kind presence, without inserting yourself, preserves the patient\'s dignity.',
   },
   {
     id: 'a5-5',
@@ -398,7 +398,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     situation: 'A patient refuses a treatment their doctor strongly recommends.',
     question: 'As an observer, the right mindset is:',
     options: [
-      'Respect their autonomy — the decision is theirs',
+      'Respect their autonomy, the decision is theirs',
       'Hope the doctor overrides them',
       'Privately tell the patient they are wrong',
       'Assume they misunderstood',
@@ -429,7 +429,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
       'Mention it to the patient on their way out',
       'Post about it anonymously',
     ],
-    explanation: 'Curiosity is welcome — in private, with your mentor. Never in front of the patient.',
+    explanation: 'Curiosity is welcome, in private, with your mentor. Never in front of the patient.',
   },
 
   // ── Module 7 · Healthcare Environment Basics ──────────────────────────────
@@ -513,7 +513,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
       'A trial shift for future employment',
       'Volunteering to help staff with tasks',
     ],
-    explanation: 'You watch and learn — you never perform care.',
+    explanation: 'You watch and learn, you never perform care.',
   },
   {
     id: 'a8-2',
@@ -535,7 +535,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
       'During a natural pause between patients',
       'The moment it occurs to you',
       'During a procedure, quietly',
-      'Never — questions are unprofessional',
+      'Never, questions are unprofessional',
     ],
     explanation: 'Thoughtful questions are welcome; timing them well shows respect for the workflow.',
   },
@@ -559,7 +559,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     question: 'What do you do?',
     options: [
       'Thank your mentor and leave on time unless they invite you to stay',
-      'Stay — they will not mind',
+      'Stay, they will not mind',
       'Slip out without saying goodbye',
       'Ask the patient if you can watch',
     ],
@@ -575,7 +575,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
       'Requesting a recommendation letter',
       'Reviewing patient charts one last time',
     ],
-    explanation: 'Reflection turns a day of watching into real insight — and it is part of logging hours.',
+    explanation: 'Reflection turns a day of watching into real insight, and it is part of logging hours.',
   },
 
   // ── Module 9 · Career Exploration ─────────────────────────────────────────
@@ -584,7 +584,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     module: 'm9',
     question: 'Which path typically has the shortest training timeline?',
     options: ['Medical Assistant', 'Physician', 'Physician Assistant', 'Nurse Practitioner'],
-    explanation: 'MA programs can take under a year — a fast door into clinical work.',
+    explanation: 'MA programs can take under a year, a fast door into clinical work.',
   },
   {
     id: 'a9-2',
@@ -640,7 +640,7 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
       'Ignore the timeline and hope for the best',
       'Pick a different field you have never observed',
     ],
-    explanation: 'Loving the OR does not mean only one job fits — adjacent roles share the environment on different timelines.',
+    explanation: 'Loving the OR does not mean only one job fits, adjacent roles share the environment on different timelines.',
   },
 ];
 

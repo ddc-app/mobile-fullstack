@@ -1,12 +1,11 @@
-import { Star } from 'lucide-react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 export function Logo({ dark }: { dark?: boolean }) {
   return (
     <Link to="/" className="flex items-center gap-2">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 shadow-sm">
-        <Star size={18} className="fill-white text-white" />
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white p-1">
+        <img src="/logo-mark.png" alt="shadow360" className="h-full w-full object-contain" />
       </span>
       <span
         className={`font-display text-lg font-extrabold tracking-tight ${dark ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}

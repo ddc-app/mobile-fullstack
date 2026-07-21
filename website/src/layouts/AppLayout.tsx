@@ -29,7 +29,7 @@ export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-slate-950">
+    <div className="flex min-h-screen bg-canvas dark:bg-slate-950">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-6 md:flex">
         <div className="px-2">
           <Logo />

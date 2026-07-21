@@ -146,7 +146,7 @@ const MODULE_1_LESSON: LessonBlock[] = [
   {
     kind: 'text',
     heading: 'Healthcare is bigger than you think',
-    body: "When most people picture a healthcare career, they picture a doctor in a white coat. But for every physician, there's a whole team making care possible — nurses, technicians, lab scientists, IT specialists, and more. In this module you'll meet seven big families of healthcare careers: what each one does, and how much school each one takes. The goal isn't to pick one today. It's to see just how many doors are open to you.",
+    body: "When most people picture a healthcare career, they picture a doctor in a white coat. But for every physician, there's a whole team making care possible, nurses, technicians, lab scientists, IT specialists, and more. In this module you'll meet seven big families of healthcare careers: what each one does, and how much school each one takes. The goal isn't to pick one today. It's to see just how many doors are open to you.",
   },
   {
     kind: 'facts',
@@ -160,7 +160,7 @@ const MODULE_1_LESSON: LessonBlock[] = [
     kind: 'callout',
     tone: 'blue',
     title: 'Why this matters for shadowing',
-    body: "Knowing who's who helps you make the most of your shift. When you can tell a medical assistant from a nurse from a PA, you'll actually understand what you're watching — and ask much sharper questions.",
+    body: "Knowing who's who helps you make the most of your shift. When you can tell a medical assistant from a nurse from a PA, you'll actually understand what you're watching, and ask much sharper questions.",
   },
   {
     kind: 'text',
@@ -396,7 +396,7 @@ const MODULE_1_LESSON: LessonBlock[] = [
   {
     kind: 'takeaways',
     items: [
-      'Healthcare is a team — dozens of careers work together around every patient.',
+      'Healthcare is a team, dozens of careers work together around every patient.',
       'Not every path runs through medical school; some start in under a year.',
       'Direct patient care is just one of seven big families of healthcare careers.',
       'Knowing who does what makes you a sharper, more prepared observer.',
@@ -421,13 +421,13 @@ const MODULE_2_LESSON: LessonBlock[] = [
   {
     kind: 'text',
     heading: 'So what is HIPAA?',
-    body: "HIPAA — the Health Insurance Portability and Accountability Act — is a federal law that protects patients' health information. It sets the rules for who can see a patient's information and how it must be kept private. In a clinic it applies to everyone in the building: doctors, nurses, front-desk staff, and yes, shadowing students. The moment you step into a clinical space, you're trusted with private information, and protecting it becomes your responsibility too.",
+    body: "HIPAA, the Health Insurance Portability and Accountability Act, is a federal law that protects patients' health information. It sets the rules for who can see a patient's information and how it must be kept private. In a clinic it applies to everyone in the building: doctors, nurses, front-desk staff, and yes, shadowing students. The moment you step into a clinical space, you're trusted with private information, and protecting it becomes your responsibility too.",
   },
   {
     kind: 'callout',
     tone: 'rose',
     title: 'The simple test for PHI',
-    body: "Protected Health Information (PHI) is any detail that could identify a patient — their name, birth date, address, photo, or medical condition. Rule of thumb: if it could point back to a specific person, treat it as private.",
+    body: "Protected Health Information (PHI) is any detail that could identify a patient, their name, birth date, address, photo, or medical condition. Rule of thumb: if it could point back to a specific person, treat it as private.",
   },
   {
     kind: 'text',
@@ -458,14 +458,14 @@ const MODULE_2_LESSON: LessonBlock[] = [
   {
     kind: 'scenarios',
     title: 'Clinical scenarios',
-    intro: 'There are no trick questions here — just think about what protects the patient.',
+    intro: 'There are no trick questions here, just think about what protects the patient.',
     tone: 'rose',
     items: [
       {
         situation: 'A week after your shift, a patient you observed recognizes you at the grocery store and waves hello.',
         question: 'Later, is it okay to tell your friends you saw them at their appointment?',
         options: [
-          'No — even the fact that they were a patient is private',
+          'No, even the fact that they were a patient is private',
           "Yes, since you wouldn't mention their condition",
           'Yes, they greeted you first',
         ],
@@ -487,7 +487,7 @@ const MODULE_2_LESSON: LessonBlock[] = [
         situation: "A physician is showing you a fascinating scan on the monitor and says it's a great teaching example.",
         question: 'Can you snap a quick photo for your own notes?',
         options: [
-          'No — no photos in clinical areas, period',
+          'No, no photos in clinical areas, period',
           "Yes, as long as the patient's name isn't on screen",
           "Yes, since it's just for learning",
         ],
@@ -499,7 +499,7 @@ const MODULE_2_LESSON: LessonBlock[] = [
   {
     kind: 'takeaways',
     items: [
-      "If a detail could identify a patient, it's protected — including the fact that they're a patient at all.",
+      "If a detail could identify a patient, it's protected, including the fact that they're a patient at all.",
       'No photos, no recordings, and no posting about patients online.',
       'When in doubt, ask a supervisor before you share or do anything.',
       'Report accidental exposures right away instead of ignoring them.',
@@ -511,7 +511,7 @@ const MODULE_3_LESSON: LessonBlock[] = [
   {
     kind: 'text',
     heading: 'Professionalism is how you earn trust',
-    body: "You don't need a medical degree to make a great impression — you need to be reliable, respectful, and easy to have around. Professionalism is the set of small habits that tell a busy care team, \"You can trust me near your patients.\" Get these right and doors open. This module walks through what that looks like from the moment you arrive.",
+    body: "You don't need a medical degree to make a great impression, you need to be reliable, respectful, and easy to have around. Professionalism is the set of small habits that tell a busy care team, \"You can trust me near your patients.\" Get these right and doors open. This module walks through what that looks like from the moment you arrive.",
   },
   {
     kind: 'facts',
@@ -539,7 +539,7 @@ const MODULE_3_LESSON: LessonBlock[] = [
     ],
     donts: [
       "Jeans, shorts, or graphic tees, unless you're told they're fine",
-      'Strong perfume or cologne — some patients are sensitive',
+      'Strong perfume or cologne, some patients are sensitive',
       'Flashy jewelry, long nails, or anything distracting',
       "Anything you'd wear to hang out with friends",
     ],
@@ -547,13 +547,13 @@ const MODULE_3_LESSON: LessonBlock[] = [
   {
     kind: 'text',
     heading: 'The first thirty seconds',
-    body: 'A quick, warm introduction sets the tone for your whole shift. You don\'t need a speech — just a friendly line that tells people who you are and why you\'re there.',
+    body: 'A quick, warm introduction sets the tone for your whole shift. You don\'t need a speech, just a friendly line that tells people who you are and why you\'re there.',
   },
   {
     kind: 'callout',
     tone: 'amber',
     title: 'An intro that always works',
-    body: '"Hi, I\'m [your name], a Shadow360 student — thank you for letting me observe today." Say it to the provider you\'re shadowing, and to patients when it feels appropriate. Warm, brief, done.',
+    body: '"Hi, I\'m [your name], a Shadow360 student, thank you for letting me observe today." Say it to the provider you\'re shadowing, and to patients when it feels appropriate. Warm, brief, done.',
   },
   {
     kind: 'compare',
@@ -562,7 +562,7 @@ const MODULE_3_LESSON: LessonBlock[] = [
     tone: 'amber',
     pairs: [
       { worse: 'Showing up right at the start time', better: 'Arriving 5–10 minutes early and ready to go' },
-      { worse: 'Glancing at your phone when things get slow', better: 'Phone away and silent — stay present and keep observing' },
+      { worse: 'Glancing at your phone when things get slow', better: 'Phone away and silent, stay present and keep observing' },
       { worse: 'Leaning in to get a better view', better: 'Hanging back and asking where you should stand' },
       { worse: 'Answering with "yeah" or "what?"', better: 'Answering with "yes," "thank you," or "could you repeat that?"' },
       { worse: 'Getting defensive when a mentor corrects you', better: 'Saying "thank you" and actually applying the feedback' },
@@ -596,7 +596,7 @@ const MODULE_3_LESSON: LessonBlock[] = [
         options: [
           'A prompt, polite reply that confirms, with a greeting and your name',
           'A quick "k"',
-          "Nothing — you'll just show up",
+          "Nothing, you'll just show up",
         ],
         correct: 0,
         explanation: 'Clear, timely, polite email replies are part of professionalism, and they make you easy to work with.',
@@ -617,7 +617,7 @@ const MODULE_3_LESSON: LessonBlock[] = [
   {
     kind: 'takeaways',
     items: [
-      'Professionalism is a set of small, learnable habits — not a personality type.',
+      'Professionalism is a set of small, learnable habits, not a personality type.',
       'Show up early, dressed right, phone away, and ready to observe.',
       'A warm introduction and polite communication build instant trust.',
       'Feedback is a gift: thank people for it and apply it.',
@@ -628,7 +628,7 @@ const MODULE_3_LESSON: LessonBlock[] = [
 const MODULE_4_LESSON: LessonBlock[] = [
   {
     kind: 'text',
-    heading: 'Safety first — for everyone in the room',
+    heading: 'Safety first, for everyone in the room',
     body: "Clinical spaces carry real risks: germs spread, sharp tools are everywhere, and blood and body fluids can pass on infection. The good news? A handful of simple habits protect you and every patient around you. This module covers the essentials so you can walk in confident, not nervous.",
   },
   {
@@ -652,7 +652,7 @@ const MODULE_4_LESSON: LessonBlock[] = [
     steps: [
       { label: 'Wet', art: 'wet', detail: 'Wet your hands with clean running water and apply soap.' },
       { label: 'Lather', art: 'lather', detail: 'Backs of hands, between fingers, and under the nails.' },
-      { label: 'Scrub', art: 'scrub', detail: 'Scrub for at least 20 seconds — about two "Happy Birthday"s.' },
+      { label: 'Scrub', art: 'scrub', detail: 'Scrub for at least 20 seconds, about two "Happy Birthday"s.' },
       { label: 'Rinse', art: 'rinse', detail: 'Rinse well under clean, running water.' },
       { label: 'Dry', art: 'dry', detail: 'Dry with a clean towel or air dry. No sink? Use sanitizer.' },
     ],
@@ -661,12 +661,12 @@ const MODULE_4_LESSON: LessonBlock[] = [
     kind: 'callout',
     tone: 'orange',
     title: 'Clean them at these moments',
-    body: 'Before and after any patient contact, before and after putting on gloves, and after touching anything in the room. When in doubt, wash — nobody has ever gotten in trouble for having clean hands.',
+    body: 'Before and after any patient contact, before and after putting on gloves, and after touching anything in the room. When in doubt, wash, nobody has ever gotten in trouble for having clean hands.',
   },
   {
     kind: 'text',
     heading: 'Your protective gear (PPE)',
-    body: "PPE stands for Personal Protective Equipment — the gear that puts a barrier between you and germs. As a shadowing student you'll mostly deal with gloves and masks, but here's the full kit.",
+    body: "PPE stands for Personal Protective Equipment, the gear that puts a barrier between you and germs. As a shadowing student you'll mostly deal with gloves and masks, but here's the full kit.",
   },
   {
     kind: 'visualgrid',
@@ -701,14 +701,14 @@ const MODULE_4_LESSON: LessonBlock[] = [
   {
     kind: 'text',
     heading: 'Standard vs. isolation precautions',
-    body: "Two phrases you'll hear a lot. Standard precautions are the baseline used with every single patient — everyone treats all blood and body fluids as if they could be infectious, no exceptions. Isolation precautions add extra steps for patients with certain contagious conditions, like special masks, gowns, or a private room.",
+    body: "Two phrases you'll hear a lot. Standard precautions are the baseline used with every single patient, everyone treats all blood and body fluids as if they could be infectious, no exceptions. Isolation precautions add extra steps for patients with certain contagious conditions, like special masks, gowns, or a private room.",
   },
   {
     kind: 'callout',
     tone: 'amber',
     title: 'A sign on the door means stop',
     art: 'isolation',
-    body: "If a patient's room has an isolation sign, don't walk in on your own. The sign lists the extra precautions required. Always check with staff about what you need to do first — or whether you should observe from outside.",
+    body: "If a patient's room has an isolation sign, don't walk in on your own. The sign lists the extra precautions required. Always check with staff about what you need to do first, or whether you should observe from outside.",
   },
   {
     kind: 'text',
@@ -720,13 +720,13 @@ const MODULE_4_LESSON: LessonBlock[] = [
     tone: 'rose',
     title: 'Never handle a sharp',
     art: 'sharps',
-    body: "Needles, scalpels, and other sharp tools are handled only by trained staff. Never pick one up or move it, even to be helpful. If you see one out of place, tell a staff member right away. And treat all blood and body fluids as if they carry infection — that habit is what \"bloodborne pathogen safety\" really means.",
+    body: "Needles, scalpels, and other sharp tools are handled only by trained staff. Never pick one up or move it, even to be helpful. If you see one out of place, tell a staff member right away. And treat all blood and body fluids as if they carry infection, that habit is what \"bloodborne pathogen safety\" really means.",
   },
   {
     kind: 'callout',
     tone: 'orange',
     title: 'In an emergency, step back',
-    body: "If a patient suddenly needs urgent care, the most helpful thing you can do is get out of the way. Stay calm, step back so the team has room, and follow their instructions exactly. Know where the exits are — and if you ever feel faint, say so and sit down.",
+    body: "If a patient suddenly needs urgent care, the most helpful thing you can do is get out of the way. Stay calm, step back so the team has room, and follow their instructions exactly. Know where the exits are, and if you ever feel faint, say so and sit down.",
   },
   {
     kind: 'text',
@@ -743,18 +743,18 @@ const MODULE_4_LESSON: LessonBlock[] = [
         situation: "You're wearing gloves during a procedure and your nose starts to itch.",
         question: 'What do you do?',
         options: [
-          "Leave it — never touch your face with gloves on; handle it after you remove and wash",
+          "Leave it, never touch your face with gloves on; handle it after you remove and wash",
           'Give it a quick scratch',
           'Rub it with your sleeve',
         ],
         correct: 0,
-        explanation: 'Gloves pick up germs fast. Touching your face with them defeats the purpose — deal with the itch after removing them and washing.',
+        explanation: 'Gloves pick up germs fast. Touching your face with them defeats the purpose, deal with the itch after removing them and washing.',
       },
       {
         situation: "A patient's door has an isolation sign you don't recognize.",
         question: 'What now?',
         options: [
-          "Don't go in — check with staff what's needed first",
+          "Don't go in, check with staff what's needed first",
           "Walk in quietly since you're only observing",
           'Put on gloves and head in',
         ],
@@ -789,7 +789,7 @@ const MODULE_5_LESSON: LessonBlock[] = [
   {
     kind: 'text',
     heading: 'Behind every chart is a person',
-    body: "The patients you'll observe are often having one of the harder days of their lives. You don't need to say the perfect thing — most of empathy is quiet: paying attention, respecting space, and treating people with dignity. This module is about how to be a warm, calm presence in the room without ever overstepping.",
+    body: "The patients you'll observe are often having one of the harder days of their lives. You don't need to say the perfect thing, most of empathy is quiet: paying attention, respecting space, and treating people with dignity. This module is about how to be a warm, calm presence in the room without ever overstepping.",
   },
   {
     kind: 'facts',
@@ -802,7 +802,7 @@ const MODULE_5_LESSON: LessonBlock[] = [
   {
     kind: 'text',
     heading: 'Listening is the whole job',
-    body: "As an observer, your most powerful tool is attention. Active listening means fully focusing on the person in front of you — eyes up, phone away, no interrupting, no rehearsing your next question. People can feel the difference between being heard and being waited out.",
+    body: "As an observer, your most powerful tool is attention. Active listening means fully focusing on the person in front of you, eyes up, phone away, no interrupting, no rehearsing your next question. People can feel the difference between being heard and being waited out.",
   },
   {
     kind: 'compare',
@@ -835,7 +835,7 @@ const MODULE_5_LESSON: LessonBlock[] = [
     dontsLabel: "Don't",
     dos: [
       "Greet patients warmly and introduce yourself when it's appropriate",
-      'Listen fully — eyes up, phone away, no interrupting',
+      'Listen fully, eyes up, phone away, no interrupting',
       'Follow the patient and provider on how close to stand',
       'Keep a calm, kind expression, even in hard moments',
     ],
@@ -861,7 +861,7 @@ const MODULE_5_LESSON: LessonBlock[] = [
         situation: 'A patient declines a handshake and avoids eye contact, which reads as standoffish to you.',
         question: 'How do you interpret it?',
         options: [
-          'It may reflect their culture or comfort — respect it without judgment',
+          'It may reflect their culture or comfort, respect it without judgment',
           "They're being rude to you",
           "They don't want you in the room",
         ],
@@ -907,7 +907,7 @@ const MODULE_6_LESSON: LessonBlock[] = [
   {
     kind: 'text',
     heading: 'The rules behind the rules',
-    body: "Every choice a care team makes runs on a set of ethical principles — ideas about what's right, fair, and respectful for a patient. You won't be making these calls as an observer, but understanding them helps you see why providers act the way they do, and how to carry yourself with the same integrity.",
+    body: "Every choice a care team makes runs on a set of ethical principles, ideas about what's right, fair, and respectful for a patient. You won't be making these calls as an observer, but understanding them helps you see why providers act the way they do, and how to carry yourself with the same integrity.",
   },
   {
     kind: 'facts',
@@ -925,7 +925,7 @@ const MODULE_6_LESSON: LessonBlock[] = [
     items: [
       {
         term: 'Autonomy',
-        def: "The patient's right to make their own decisions about their body and care — even when the team disagrees.",
+        def: "The patient's right to make their own decisions about their body and care, even when the team disagrees.",
       },
       {
         term: 'Informed consent',
@@ -933,7 +933,7 @@ const MODULE_6_LESSON: LessonBlock[] = [
       },
       {
         term: 'Beneficence',
-        def: "Acting in the patient's best interest — doing what genuinely helps them.",
+        def: "Acting in the patient's best interest, doing what genuinely helps them.",
       },
       {
         term: 'Non-maleficence',
@@ -945,12 +945,12 @@ const MODULE_6_LESSON: LessonBlock[] = [
     kind: 'callout',
     tone: 'indigo',
     title: 'Confidentiality is an ethical duty, too',
-    body: "You met this in the HIPAA module as a law — it's also a core ethical promise. Protecting what a patient shares isn't just about avoiding penalties; it's about being worthy of their trust.",
+    body: "You met this in the HIPAA module as a law, it's also a core ethical promise. Protecting what a patient shares isn't just about avoiding penalties; it's about being worthy of their trust.",
   },
   {
     kind: 'text',
     heading: 'When principles collide',
-    body: "Real dilemmas happen when good principles pull in different directions — like a patient refusing care that would help them (autonomy vs. beneficence). Carefully weighing those trade-offs is ethical decision-making. As a student, your job isn't to solve the dilemma or take sides; it's to observe respectfully and keep your opinions to yourself.",
+    body: "Real dilemmas happen when good principles pull in different directions, like a patient refusing care that would help them (autonomy vs. beneficence). Carefully weighing those trade-offs is ethical decision-making. As a student, your job isn't to solve the dilemma or take sides; it's to observe respectfully and keep your opinions to yourself.",
   },
   {
     kind: 'text',
@@ -990,7 +990,7 @@ const MODULE_6_LESSON: LessonBlock[] = [
         situation: 'A patient decides to refuse a treatment the doctor strongly recommends.',
         question: "As an observer, what's the right mindset?",
         options: [
-          'Respect their autonomy — the decision is theirs to make',
+          'Respect their autonomy, the decision is theirs to make',
           'Hope the doctor talks them out of it',
           "Decide they're making a mistake",
         ],
@@ -1001,7 +1001,7 @@ const MODULE_6_LESSON: LessonBlock[] = [
         situation: "A provider is getting a patient's consent for a procedure, and you're not sure the patient fully understood.",
         question: "What's appropriate for you to do?",
         options: [
-          'Let the provider handle consent — ensuring understanding is their job, not yours',
+          'Let the provider handle consent, ensuring understanding is their job, not yours',
           'Step in and explain the procedure yourself',
           "Tell the patient they shouldn't sign",
         ],
@@ -1036,7 +1036,7 @@ const MODULE_7_LESSON: LessonBlock[] = [
   {
     kind: 'text',
     heading: 'How the place actually runs',
-    body: "A clinic can look like controlled chaos from the outside, but there's a rhythm to it: patients flow through predictable steps, a team hands off to one another, and a shared record keeps everyone in sync. Once you can see the pattern, a shadowing shift makes a lot more sense — and you'll know exactly where you fit.",
+    body: "A clinic can look like controlled chaos from the outside, but there's a rhythm to it: patients flow through predictable steps, a team hands off to one another, and a shared record keeps everyone in sync. Once you can see the pattern, a shadowing shift makes a lot more sense, and you'll know exactly where you fit.",
   },
   {
     kind: 'facts',
@@ -1067,7 +1067,7 @@ const MODULE_7_LESSON: LessonBlock[] = [
     kind: 'callout',
     tone: 'cyan',
     title: 'Hospitals run around the clock',
-    body: 'A clinic is usually 9-to-5 and outpatient. A hospital is bigger, open 24/7, and split into many departments — so you\'ll see more handoffs, shift changes, and specialists working together on one patient.',
+    body: 'A clinic is usually 9-to-5 and outpatient. A hospital is bigger, open 24/7, and split into many departments, so you\'ll see more handoffs, shift changes, and specialists working together on one patient.',
   },
   {
     kind: 'terms',
@@ -1075,7 +1075,7 @@ const MODULE_7_LESSON: LessonBlock[] = [
     intro: "You don't need to memorize these, but recognizing them helps you follow what's happening.",
     tone: 'cyan',
     items: [
-      { term: 'EMR / EHR', def: "Electronic Medical (or Health) Record — the digital chart holding a patient's history." },
+      { term: 'EMR / EHR', def: "Electronic Medical (or Health) Record, the digital chart holding a patient's history." },
       { term: 'Vitals', def: 'Basic body measurements: temperature, blood pressure, pulse, and breathing rate.' },
       { term: 'Referral', def: 'When a provider sends a patient to a specialist for further care.' },
       { term: 'Chart / documentation', def: 'The written record of everything done and decided during a visit.' },
@@ -1086,7 +1086,7 @@ const MODULE_7_LESSON: LessonBlock[] = [
     kind: 'callout',
     tone: 'cyan',
     title: 'The chart is how the team talks',
-    body: "All that typing you'll see isn't busywork. Clear documentation is how a nurse, a doctor, and a specialist stay on the same page about one patient — and it's what keeps care safe and efficient.",
+    body: "All that typing you'll see isn't busywork. Clear documentation is how a nurse, a doctor, and a specialist stay on the same page about one patient, and it's what keeps care safe and efficient.",
   },
   {
     kind: 'text',
@@ -1108,7 +1108,7 @@ const MODULE_7_LESSON: LessonBlock[] = [
           "Let them know you're getting bored",
         ],
         correct: 0,
-        explanation: 'Delays are normal in a busy clinic. Waiting gracefully — and watching the workflow — is exactly what a good observer does.',
+        explanation: 'Delays are normal in a busy clinic. Waiting gracefully, and watching the workflow, is exactly what a good observer does.',
       },
       {
         situation: "A provider uses a medical term you've never heard during a visit.",
@@ -1138,7 +1138,7 @@ const MODULE_7_LESSON: LessonBlock[] = [
     kind: 'takeaways',
     items: [
       'Most visits follow a predictable flow: check-in, rooming, visit, orders, check-out.',
-      'A team — not just a doctor — makes every appointment happen.',
+      'A team, not just a doctor, makes every appointment happen.',
       'The EMR and clear documentation keep everyone on the same page.',
       'Learn to recognize common terms and roles, and ask your mentor to fill the gaps.',
     ],
@@ -1154,7 +1154,7 @@ const MODULE_8_LESSON: LessonBlock[] = [
   {
     kind: 'facts',
     items: [
-      { stat: 'Observe', label: 'the whole point — watch and learn' },
+      { stat: 'Observe', label: 'the whole point, watch and learn' },
       { stat: '0', label: 'clinical tasks you perform yourself' },
       { stat: '5 min', label: 'of reflection makes the day stick' },
     ],
@@ -1203,13 +1203,13 @@ const MODULE_8_LESSON: LessonBlock[] = [
     kind: 'callout',
     tone: 'teal',
     title: 'Take notes the right way',
-    body: 'Notes are great for remembering terms, lessons, and questions. Just keep them general — never write down a patient\'s name or anything that could identify them. What you learned, yes; who you saw, no.',
+    body: 'Notes are great for remembering terms, lessons, and questions. Just keep them general, never write down a patient\'s name or anything that could identify them. What you learned, yes; who you saw, no.',
   },
   {
     kind: 'callout',
     tone: 'teal',
     title: 'End the day with five minutes',
-    body: 'Before you leave, take a moment to reflect: What surprised you? What did you learn? Did this feel like a fit? A quick end-of-day reflection turns a day of watching into real insight — and it\'s often part of logging your hours.',
+    body: 'Before you leave, take a moment to reflect: What surprised you? What did you learn? Did this feel like a fit? A quick end-of-day reflection turns a day of watching into real insight, and it\'s often part of logging your hours.',
   },
   {
     kind: 'text',
@@ -1242,7 +1242,7 @@ const MODULE_8_LESSON: LessonBlock[] = [
           'Slip out quietly without saying goodbye',
         ],
         correct: 0,
-        explanation: "Respecting the schedule respects the team. If they want you to stay, they'll say so — otherwise, a gracious goodbye is right.",
+        explanation: "Respecting the schedule respects the team. If they want you to stay, they'll say so, otherwise, a gracious goodbye is right.",
       },
       {
         situation: "There's a lull and nothing much is happening.",
@@ -1253,7 +1253,7 @@ const MODULE_8_LESSON: LessonBlock[] = [
           'Wander off to explore on your own',
         ],
         correct: 0,
-        explanation: 'Downtime is still shadowing time. Staying engaged — and staying put — shows you take the opportunity seriously.',
+        explanation: 'Downtime is still shadowing time. Staying engaged, and staying put, shows you take the opportunity seriously.',
       },
     ],
   },
@@ -1272,7 +1272,7 @@ const MODULE_9_LESSON: LessonBlock[] = [
   {
     kind: 'text',
     heading: 'So many ways in',
-    body: "In Module 1 you met the big families of healthcare careers. Now it's about going deeper: the specialties, the pathways, and how long each takes — so you can start picturing which one might actually be yours. There's no wrong answer here, only exploration.",
+    body: "In Module 1 you met the big families of healthcare careers. Now it's about going deeper: the specialties, the pathways, and how long each takes, so you can start picturing which one might actually be yours. There's no wrong answer here, only exploration.",
   },
   {
     kind: 'facts',
@@ -1302,7 +1302,7 @@ const MODULE_9_LESSON: LessonBlock[] = [
       },
       {
         term: 'Nursing pathways',
-        def: 'From RN to BSN to Nurse Practitioner — many entry points and levels to grow into.',
+        def: 'From RN to BSN to Nurse Practitioner, many entry points and levels to grow into.',
       },
       {
         term: 'Physician Assistant',
@@ -1321,7 +1321,7 @@ const MODULE_9_LESSON: LessonBlock[] = [
   {
     kind: 'steps',
     title: 'Training paths, shortest to longest',
-    intro: "Roughly how long each takes after high school. Shorter isn't lesser — it's just a different door in.",
+    intro: "Roughly how long each takes after high school. Shorter isn't lesser, it's just a different door in.",
     tone: 'violet',
     steps: [
       { label: 'Medical Assistant / CNA', detail: 'A few months to about a year.' },
@@ -1334,7 +1334,7 @@ const MODULE_9_LESSON: LessonBlock[] = [
     kind: 'callout',
     tone: 'violet',
     title: "Timeline isn't everything",
-    body: "A shorter path isn't a lesser one, and the most prestigious specialty isn't automatically the best. Think about the life you want — the hours, the pace, the setting — not just the title on the badge. That's what \"fit\" really means.",
+    body: "A shorter path isn't a lesser one, and the most prestigious specialty isn't automatically the best. Think about the life you want, the hours, the pace, the setting, not just the title on the badge. That's what \"fit\" really means.",
   },
   {
     kind: 'text',
@@ -1373,7 +1373,7 @@ const MODULE_9_LESSON: LessonBlock[] = [
         situation: 'You\'re torn between two very different specialties.',
         question: 'How do you narrow it down?',
         options: [
-          'Shadow both if you can, and compare the daily lifestyle — not just the title',
+          'Shadow both if you can, and compare the daily lifestyle, not just the title',
           'Flip a coin',
           'Pick whichever your family prefers',
         ],
@@ -1386,7 +1386,7 @@ const MODULE_9_LESSON: LessonBlock[] = [
     kind: 'takeaways',
     items: [
       'Every career has many specialties and pathways to explore.',
-      'Training ranges from under a year to 15 — shorter is just a different door in.',
+      'Training ranges from under a year to 15, shorter is just a different door in.',
       'Weigh lifestyle and daily reality, not just prestige or pay.',
       'Shadow widely, reflect often, and ask mentors about their path.',
     ],
@@ -1479,7 +1479,7 @@ export const ACADEMY_MODULES: AcademyModule[] = [
       {
         question: 'A friend asks which patients you saw during your shift. What can you tell them?',
         options: [
-          'Nothing — who you saw is confidential too',
+          'Nothing, who you saw is confidential too',
           'Just their first names',
           'Only the interesting cases',
           'Anything, as long as you leave out last names',

@@ -133,7 +133,7 @@ export function Assessment() {
           <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             {result.passed
               ? 'You met the Shadow360 readiness standard. Your certificate and badge are on the way.'
-              : `You need ${PASS_PCT}% to pass. Review the modules below and try again — you can retake it anytime.`}
+              : `You need ${PASS_PCT}% to pass. Review the modules below and try again, you can retake it anytime.`}
           </p>
 
           <div className="mt-4 flex flex-col items-center gap-2 sm:flex-row sm:gap-8">
@@ -191,7 +191,7 @@ export function Assessment() {
           </div>
           {review.length === 0 ? (
             <Card className="text-center text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-              Perfect score — nothing to review! 🎉
+              Perfect score, nothing to review! 🎉
             </Card>
           ) : (
             <div className="flex flex-col gap-3">

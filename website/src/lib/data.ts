@@ -85,7 +85,7 @@ export const MENTORS = [
     tags: ['Gastroenterology', 'Surgery', 'Pre-Med Advising'],
     desc: "10+ years in gastroenterology at DDC. Passionate about mentoring aspiring doctors.",
     about:
-      "10+ years in gastroenterology at DDC. Passionate about mentoring aspiring doctors and showing students what a career in acute care really looks like — the highs, the hard days, and everything in between.",
+      "10+ years in gastroenterology at DDC. Passionate about mentoring aspiring doctors and showing students what a career in acute care really looks like, the highs, the hard days, and everything in between.",
     stats: { years: 12, mentees: 34, rating: 4.9 },
     quote:
       'lorem ipsum dolor sit amet, consectetur adipiscing elit.',
@@ -101,7 +101,7 @@ export const MENTORS = [
     tags: ['Gastroenterology', 'Nursing', 'Patient Care'],
     desc: 'Specialist in gastroenterology, dedicated to nurturing the next generation of nurses.',
     about:
-      'Specialist in nursing, dedicated to nurturing the next generation of nurses. I help students understand the many paths into nursing — RN, BSN, NP — and which fits their goals.',
+      'Specialist in nursing, dedicated to nurturing the next generation of nurses. I help students understand the many paths into nursing, RN, BSN, NP, and which fits their goals.',
     stats: { years: 9, mentees: 21, rating: 4.9 },
     quote: 'lorem ipsum dolor sit amet, consectetur adipiscing elit.',
   },
@@ -168,7 +168,7 @@ export const QUESTIONS = [
     time: '2d ago',
     status: 'Replied',
     replies: [
-      'It varies a lot by practice setting, but dermatology, psychiatry, and family medicine are commonly cited. That said — pick what energizes you first.',
+      'It varies a lot by practice setting, but dermatology, psychiatry, and family medicine are commonly cited. That said, pick what energizes you first.',
     ],
   },
 ];

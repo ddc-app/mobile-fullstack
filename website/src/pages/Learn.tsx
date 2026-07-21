@@ -460,7 +460,7 @@ export function Learn() {
       </p>
       <PageTitle
         title="Shadow360 Readiness Academy"
-        sub="Nine short modules that prepare you for real shadowing, then the assessment that earns your certificate. Each module ends with a quick check — no pressure, no pass/fail."
+        sub="Nine short modules that prepare you for real shadowing, then the assessment that earns your certificate. Each module ends with a quick check, no pressure, no pass/fail."
       />
 
       <Card className="mb-6 flex items-center gap-4">
@@ -742,7 +742,7 @@ function ModuleLesson({ module }: { module: AcademyModule }) {
 
 const ASSESSMENT_STEPS = [
   { icon: CheckCircle2, text: 'Finish all nine Readiness Academy modules first.' },
-  { icon: Clock, text: `You'll have ${EXAM_MINUTES} minutes on a visible timer — plenty if you've done the modules.` },
+  { icon: Clock, text: `You'll have ${EXAM_MINUTES} minutes on a visible timer, plenty if you've done the modules.` },
   { icon: ListChecks, text: '50 randomized multiple-choice questions, including clinical scenarios. You can revisit and change answers before submitting.' },
   { icon: Award, text: 'Score 85% or higher to pass. Full performance breakdown the moment you submit.' },
 ];

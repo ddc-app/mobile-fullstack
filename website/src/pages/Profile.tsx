@@ -233,7 +233,7 @@ export function Portfolio() {
               matters in medicine. I want to be part of a team like that.
             </p>
             <p className="mt-2 text-xs font-bold text-gray-400 dark:text-slate-500">
-              — ER Shadow Shift reflection, Jun 2026
+              ER Shadow Shift reflection, Jun 2026
             </p>
           </div>
         </div>

@@ -72,7 +72,7 @@ export function MentorProfile() {
         <div className="mt-6 rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 p-5">
           <p className="text-3xl leading-none text-gray-300 dark:text-slate-600">&ldquo;</p>
           <p className="-mt-2 leading-relaxed text-gray-600 dark:text-slate-400 italic">{mentor.quote}</p>
-          <p className="mt-2 text-xs font-bold text-gray-400 dark:text-slate-500">— {mentor.name}</p>
+          <p className="mt-2 text-xs font-bold text-gray-400 dark:text-slate-500">{mentor.name}</p>
         </div>
       </Card>
     </div>
@@ -129,7 +129,7 @@ export function AskQuestion() {
           {text.length}/{MAX}
         </p>
         <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
-          Keep it specific — mentors give the best answers to focused questions.
+          Keep it specific, mentors give the best answers to focused questions.
         </p>
         <Btn label="Send Question" onClick={() => text.trim() && setSent(true)} className="mt-5 w-full" />
       </Card>

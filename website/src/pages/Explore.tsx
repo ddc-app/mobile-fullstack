@@ -86,7 +86,7 @@ export function Explore() {
         <Card className="mb-6 flex items-center gap-3 border-amber-200! bg-amber-50/60! dark:border-amber-900/60! dark:bg-amber-950/20!">
           <span className="text-lg">🔓</span>
           <p className="text-sm text-gray-700 dark:text-slate-300">
-            You can browse shifts now — finish the{' '}
+            You can browse shifts now, finish the{' '}
             <Link to="/app/learn" className="font-bold text-blue-600 underline dark:text-blue-400">
               Readiness Academy
             </Link>{' '}
@@ -110,7 +110,7 @@ export function Explore() {
       <Card className="mb-8">
         <SectionLabel>Your availability</SectionLabel>
         <p className="-mt-1 mb-3 text-sm text-gray-500 dark:text-slate-400">
-          Pick the days and times you're free — we'll recommend shifts that fit.
+          Pick the days and times you're free, we'll recommend shifts that fit.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {DAYS.map((d) => {
@@ -193,7 +193,7 @@ export function Explore() {
             </div>
           ) : (
             <Card className="text-sm text-gray-500 dark:text-slate-400">
-              Nothing matches those hours yet — new shifts are added all the time. The full list is below.
+              Nothing matches those hours yet, new shifts are added all the time. The full list is below.
             </Card>
           )}
         </div>
