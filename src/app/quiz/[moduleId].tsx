@@ -21,7 +21,7 @@ export default function ModuleQuizScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + 12 }]}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Emergency Care — Module 1</Text>
+        <Text style={styles.headerTitle}>Emergency Care, Module 1</Text>
         <Tag label="1 of 10" bg={C.primaryLight} color={C.primary} />
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>

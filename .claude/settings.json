@@ -1,4 +1,22 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(pkill -f \"vite --port 5183\")",
+      "Bash(python3 -)",
+      "Bash(grep -iE \"^\\(users|shield-check|handshake|shield-alert|heart-handshake|scale|building-2|clipboard-list|compass|award|check-circle-2|x-circle|circle-check|circle-x|image|play\\)\\\\.js$\")",
+      "Bash(curl -s http://localhost:5183/src/pages/Learn.tsx)",
+      "Bash(curl -s http://localhost:5183/src/lib/academy.ts)",
+      "Bash(grep -iE \"^\\(scan|scan-line|radio|waves|radar|syringe|scissors|slice|dna|flask-conical|flask|test-tube|test-tubes|monitor|monitor-smartphone|clipboard-list|building-2|stethoscope|microscope|cpu|activity|hand-heart|pill|brain|sparkles|graduation-cap|briefcase-medical|cross|heart-pulse\\)\\\\.js$\")",
+      "Bash(grep -iE \"^\\(chevron-down|graduation-cap|list-checks|clipboard-list|sparkles|lightbulb|arrow-right\\)\\\\.js$\")",
+      "Skill(artifact-design)",
+      "Skill(artifact-design:*)",
+      "Bash(grep -iE \"^\\(badge-check|award|scroll-text|file-text|file-check|unlock|lock-open|key-round|door-open|rocket|clock|check-circle-2|circle-check-big|list-checks|sparkles|shield-check|graduation-cap|clipboard-check\\)\\\\.js$\")",
+      "Bash(python3 -c \"import PIL; print\\('PIL', PIL.__version__\\)\")",
+      "Bash(node -e \"try{require.resolve\\('sharp'\\);console.log\\('sharp available'\\)}catch{console.log\\('no sharp'\\)}\")",
+      "Bash(pip3 install *)",
+      "Bash(python3 -c \"import PIL; print\\('PIL now', PIL.__version__\\)\")"
+    ]
+  },
   "enabledPlugins": {
     "expo@claude-plugins-official": true
   }

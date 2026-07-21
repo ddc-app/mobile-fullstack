@@ -50,7 +50,7 @@ export default function OpportunityDetailScreen() {
             This was the most eye-opening experience of my high school career. I knew I wanted to
             be an ER physician after this shift.
           </Text>
-          <Text style={styles.quoteAuthor}>— Maya T., Class of 2024</Text>
+          <Text style={styles.quoteAuthor}>Maya T., Class of 2024</Text>
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>

@@ -21,7 +21,7 @@ export default function QuizResultsScreen() {
       <Text style={styles.sub}>9 out of 10 correct</Text>
       <View style={styles.achievement}>
         <Text style={styles.achievementTitle}>🏆 Achievement Unlocked</Text>
-        <Text style={styles.achievementSub}>Emergency Medicine — Module 1 Complete</Text>
+        <Text style={styles.achievementSub}>Emergency Medicine, Module 1 Complete</Text>
       </View>
       <View style={styles.spacer} />
       <View style={styles.actions}>

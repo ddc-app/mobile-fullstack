@@ -54,7 +54,7 @@ const THREADS = {
     question: 'What specialties offer the best work-life balance?',
     time: '2d ago',
     replies: [
-      'It varies a lot by practice setting, but dermatology, psychiatry, and family medicine are commonly cited. That said — pick what energizes you first.',
+      'It varies a lot by practice setting, but dermatology, psychiatry, and family medicine are commonly cited. That said, pick what energizes you first.',
     ],
   },
 } as const;

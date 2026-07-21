@@ -72,7 +72,7 @@ export default function AskQuestionScreen() {
           </Text>
         </View>
         <Text style={styles.hint}>
-          Keep it specific — mentors give the best answers to focused questions.
+          Keep it specific, mentors give the best answers to focused questions.
         </Text>
       </View>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>

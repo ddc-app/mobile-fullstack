@@ -11,7 +11,7 @@ const path = require('path');
 const dist = path.join(__dirname, '..', 'dist');
 
 if (!fs.existsSync(dist)) {
-  console.error('dist/ not found — run `npx expo export -p web` first.');
+  console.error('dist/ not found, run `npx expo export -p web` first.');
   process.exit(1);
 }
 

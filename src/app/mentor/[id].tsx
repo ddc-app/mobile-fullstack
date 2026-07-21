@@ -15,7 +15,7 @@ export const MENTORS = {
     org: "DDC",
     tags: ['Gastroenterology', 'Surgery', 'Pre-Med Advising'],
     about:
-      "10+ years in gastroenterology at DDC. Passionate about mentoring aspiring doctors and showing students what a career in acute care really looks like — the highs, the hard days, and everything in between.",
+      "10+ years in gastroenterology at DDC. Passionate about mentoring aspiring doctors and showing students what a career in acute care really looks like, the highs, the hard days, and everything in between.",
     stats: [
       { icon: Clock, label: 'Years', value: '12' },
       { icon: Users, label: 'Mentees', value: '34' },
@@ -32,7 +32,7 @@ export const MENTORS = {
     org: "DDC",
     tags: ['Gastroenterology', 'Nursing', 'Patient Care'],
     about:
-      'Specialist in gastroenterology, dedicated to nurturing the next generation of nurses. I help students understand the many paths into nursing — RN, BSN, NP — and which fits their goals.',
+      'Specialist in gastroenterology, dedicated to nurturing the next generation of nurses. I help students understand the many paths into nursing, RN, BSN, NP, and which fits their goals.',
     stats: [
       { icon: Clock, label: 'Years', value: '9' },
       { icon: Users, label: 'Mentees', value: '21' },
@@ -99,7 +99,7 @@ export default function MentorProfileScreen() {
         <View style={styles.quote}>
           <Text style={styles.quoteMark}>&ldquo;</Text>
           <Text style={styles.quoteText}>{mentor.quote}</Text>
-          <Text style={styles.quoteAuthor}>— {mentor.name}</Text>
+          <Text style={styles.quoteAuthor}>{mentor.name}</Text>
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>

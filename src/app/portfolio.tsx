@@ -72,7 +72,7 @@ export default function PortfolioScreen() {
                 Watching the ED team coordinate a trauma response showed me how much communication
                 matters in medicine. I want to be part of a team like that.
               </Text>
-              <Text style={styles.quoteAuthor}>— ER Shadow Shift reflection, Jun 2026</Text>
+              <Text style={styles.quoteAuthor}>ER Shadow Shift reflection, Jun 2026</Text>
             </View>
           </View>
           <View style={styles.section}>

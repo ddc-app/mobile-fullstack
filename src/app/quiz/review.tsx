@@ -40,7 +40,7 @@ export default function QuizReviewScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackHeader title="Answer Review" />
       <View style={styles.summary}>
-        <Text style={styles.summaryTitle}>Emergency Care — Module 1</Text>
+        <Text style={styles.summaryTitle}>Emergency Care, Module 1</Text>
         <Tag label="9/10 correct" bg={C.greenLight} color={C.green} />
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>

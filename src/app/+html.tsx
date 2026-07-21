@@ -16,7 +16,7 @@ export default function Root({ children }: PropsWithChildren) {
         <title>shadow360</title>
         <meta
           name="description"
-          content="shadow360 — your path to a healthcare career starts here. Learn, shadow real professionals, and build your portfolio."
+          content="shadow360, your path to a healthcare career starts here. Learn, shadow real professionals, and build your portfolio."
         />
         <meta name="theme-color" content="#1E3A8A" />
         <ScrollViewStyleReset />
