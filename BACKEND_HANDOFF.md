@@ -140,14 +140,23 @@ Migrate these TS files into DB tables; they are the initial seed data:
 - **`website/src/lib/assessment.ts`** — the 54-question `ASSESSMENT_BANK` (**strip `options[0]`-is-correct convention into an explicit `correct_index` when seeding**), plus `EXAM_SIZE`/`EXAM_MINUTES`/`PASS_PCT`.
 - **`website/src/lib/shifts.ts`** — `EXPERIENCES` (tiers), `SHIFTS` (placeholder shifts, DDC locations), `STATIC_REQUIREMENTS`, schedule vocabulary. **Shifts are placeholders** — the client is sending real ones later.
 
-## 9. Suggested stack & conventions
+## 9. Stack & deployment (decided)
 
-Stack-agnostic — anything with **auth + relational DB + file storage** fits:
+- **API:** FastAPI + SQLAlchemy 2.0 + Uvicorn (already scaffolded in this repo).
+- **Database:** Render managed **PostgreSQL**.
+- **Container:** **Docker** — the API ships as a `Dockerfile` image.
+- **Hosting:** **Render** (Scale plan) Web Service, built from this repo's Dockerfile. The frontend is separate on **Vercel** (`shadow360.app`) and calls this API.
 
-- **Option A:** Node (Express / Fastify / NestJS) or Next.js API routes over **Postgres** (Prisma/Drizzle), file storage on S3/R2.
-- **Option B:** **Supabase** (Postgres + auth + storage + row-level security in one) — maps 1:1 onto the model above and is the fastest path.
-- **Auth:** sessions or JWT; role on the user. **CORS** must allow `https://shadow360.app` (and the Vercel preview + `localhost:5173` for dev).
-- **The `.app` TLD forces HTTPS** (HSTS preload) — fine, all hosts give free SSL; just never assume plain HTTP.
+Render specifics to get right:
+- **Bind to `0.0.0.0:$PORT`.** Render injects `$PORT`; `main.py` currently hardcodes `8000` — read it from the env instead.
+- **`DATABASE_URL`** comes from the Render Postgres addon. Render hands out a `postgres://…` URL, but SQLAlchemy/psycopg wants `postgresql+psycopg://…` — rewrite the scheme at startup (common gotcha).
+- **Health check:** Render pings a path; the existing `GET /` works.
+- **Migrations:** use **Alembic**, not `Base.metadata.create_all`, in production; run migrations on deploy.
+- **CORS:** allow `https://shadow360.app`, Vercel preview URLs, and `http://localhost:5173` (Vite dev).
+- **Secrets** (`DATABASE_URL`, JWT secret, etc.) live in Render env vars, never committed.
+- A **`render.yaml`** blueprint can declare the web service + Postgres together for reproducible setup.
+- **Auth:** sessions or JWT; role on the user.
+- The `.app` TLD forces HTTPS (Render and Vercel both provide free TLS).
 
 ## 10. Build order (recommended)
 

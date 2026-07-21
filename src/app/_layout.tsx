@@ -29,10 +29,8 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="lesson/[id]" />
-        <Stack.Screen name="quiz/[moduleId]" />
-        <Stack.Screen name="quiz/results" />
-        <Stack.Screen name="quiz/review" />
+        <Stack.Screen name="module/[id]" />
+        <Stack.Screen name="assessment" />
         <Stack.Screen name="opportunity/[id]" />
         <Stack.Screen name="application-confirmation" />
         <Stack.Screen name="mentor-connect" />

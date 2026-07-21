@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CheckCircle } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,15 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from '@/components/ui-kit';
 import { Palette as C } from '@/constants/design';
 
-const ROWS = [
-  { label: 'Opportunity', value: 'ER Shadow Shift' },
-  { label: 'Location', value: "St. Mary's Medical Center" },
-  { label: 'Date', value: 'July 15, 2026' },
-];
-
 export default function ApplicationConfirmationScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ title?: string; location?: string; date?: string }>();
+  const ROWS = [
+    { label: 'Opportunity', value: params.title ?? 'Shadowing shift' },
+    { label: 'Location', value: params.location ?? 'Partner practice' },
+    { label: 'Date', value: params.date ?? 'To be confirmed' },
+  ];
   return (
     <View
       style={[styles.container, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}

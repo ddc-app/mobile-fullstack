@@ -1,61 +1,151 @@
-import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Calendar, CheckCircle, Circle, Clock, MapPin, Users } from 'lucide-react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader, Btn, Tag } from '@/components/ui-kit';
+import { BackHeader, Btn } from '@/components/ui-kit';
 import { Palette as C } from '@/constants/design';
-
-const SECTIONS = [
-  {
-    label: 'ABOUT',
-    text: "Spend a 4-hour shift shadowing emergency medicine physicians and nurses at St. Mary's. You'll observe triage, patient assessment, and team communication in a real ED setting.",
-  },
-  {
-    label: "WHAT YOU'LL LEARN",
-    text: 'Emergency triage protocols, patient communication techniques, how the ED team coordinates under pressure, and basic medical documentation.',
-  },
-  {
-    label: 'REQUIREMENTS',
-    text: 'Must have completed Modules 1 and 2. Closed-toe shoes required. Arrive 10 minutes early for orientation.',
-  },
-];
+import {
+  STATIC_REQUIREMENTS,
+  experienceById,
+  shiftById,
+  timeBlockById,
+} from '@/constants/shifts';
+import { useEligibility } from '@/hooks/use-eligibility';
 
 export default function OpportunityDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const shift = shiftById(id);
+  const exp = experienceById(shift.experience);
+  const block = timeBlockById(shift.block);
+  const { modulesDone, assessmentPassed, eligible } = useEligibility();
+
+  const autoRequirements = [
+    { label: 'Completed Shadow360 modules', done: modulesDone },
+    { label: 'Passed readiness assessment', done: assessmentPassed },
+  ];
+
   return (
     <View style={styles.container}>
-      <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
-        <BackHeader title="Opportunity" light />
-        <View style={styles.heroBody}>
-          <Text style={styles.heroTitle}>ER Shadow Shift</Text>
-          <Text style={styles.heroSub}>St. Mary&apos;s Medical Center</Text>
-          <View style={styles.heroTags}>
-            {['Emergency', 'In-person', '4 Hours'].map((t) => (
-              <Tag key={t} label={t} bg="rgba(255,255,255,0.25)" color={C.white} />
+      <View style={{ paddingTop: insets.top }}>
+        <BackHeader title="" />
+      </View>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {/* Hero */}
+        <View style={styles.hero}>
+          <View style={styles.heroChip}>
+            <Text style={styles.heroChipText}>{exp.name} Experience</Text>
+          </View>
+          <Text style={styles.heroTitle}>{shift.title}</Text>
+          <Text style={styles.heroSub}>
+            {shift.practice} · {shift.location}
+          </Text>
+          <View style={styles.heroMeta}>
+            <View style={styles.heroMetaItem}>
+              <Calendar size={14} color="#DBEAFE" />
+              <Text style={styles.heroMetaText}>
+                {shift.day} · {shift.date}
+              </Text>
+            </View>
+            <View style={styles.heroMetaItem}>
+              <Clock size={14} color="#DBEAFE" />
+              <Text style={styles.heroMetaText}>{block.hours}</Text>
+            </View>
+            <View style={styles.heroMetaItem}>
+              <Users size={14} color="#DBEAFE" />
+              <Text style={styles.heroMetaText}>
+                {shift.spots} spot{shift.spots > 1 ? 's' : ''}
+              </Text>
+            </View>
+            <View style={styles.heroMetaItem}>
+              <MapPin size={14} color="#DBEAFE" />
+              <Text style={styles.heroMetaText}>{shift.location}</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.body}>
+          <Text style={styles.sectionLabel}>ABOUT THIS EXPERIENCE</Text>
+          <Text style={styles.bodyText}>{shift.about}</Text>
+          <Text style={[styles.bodyText, { color: C.gray500, marginTop: 6 }]}>
+            {exp.duration}. {exp.desc}
+          </Text>
+
+          <Text style={styles.sectionLabel}>YOUR MENTOR</Text>
+          <Text style={styles.bodyText}>
+            <Text style={{ fontWeight: '700', color: C.gray900 }}>{shift.mentor}</Text> ·{' '}
+            {shift.mentorRole}
+          </Text>
+
+          <Text style={styles.sectionLabel}>REQUIREMENTS</Text>
+          <View style={{ gap: 10 }}>
+            {autoRequirements.map((r) => (
+              <View key={r.label} style={styles.reqRow}>
+                {r.done ? (
+                  <CheckCircle size={17} color="#10B981" />
+                ) : (
+                  <Circle size={17} color={C.gray300} />
+                )}
+                <Text
+                  style={[
+                    styles.bodyText,
+                    { flex: 1, color: r.done ? C.gray700 : C.gray500 },
+                  ]}
+                >
+                  {r.label}
+                </Text>
+                {!r.done && (
+                  <Pressable onPress={() => router.push('/(tabs)/learn')}>
+                    <Text style={styles.finishLink}>Finish this</Text>
+                  </Pressable>
+                )}
+              </View>
+            ))}
+            {STATIC_REQUIREMENTS.map((r) => (
+              <View key={r} style={styles.reqRow}>
+                <CheckCircle size={17} color={C.gray300} />
+                <Text style={[styles.bodyText, { flex: 1, color: C.gray500 }]}>{r}</Text>
+              </View>
             ))}
           </View>
-        </View>
-      </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        {SECTIONS.map((s) => (
-          <View key={s.label}>
-            <Text style={styles.sectionLabel}>{s.label}</Text>
-            <Text style={styles.sectionText}>{s.text}</Text>
-          </View>
-        ))}
-        <View style={styles.quote}>
-          <Text style={styles.quoteMark}>&ldquo;</Text>
-          <Text style={styles.quoteText}>
-            This was the most eye-opening experience of my high school career. I knew I wanted to
-            be an ER physician after this shift.
+          <Text style={styles.reqNote}>
+            You'll confirm the remaining items during your application.
           </Text>
-          <Text style={styles.quoteAuthor}>Maya T., Class of 2024</Text>
+
+          {eligible ? (
+            <Btn
+              label="Apply Now"
+              onPress={() =>
+                router.push({
+                  pathname: '/application-confirmation',
+                  params: {
+                    title: shift.title,
+                    location: `${shift.practice} · ${shift.location}`,
+                    date: `${shift.day} · ${shift.date}`,
+                  },
+                })
+              }
+              style={{ marginTop: 20 }}
+            />
+          ) : (
+            <View style={styles.lockedCard}>
+              <Text style={styles.lockedTitle}>Applying unlocks when you're certified</Text>
+              <Text style={[styles.bodyText, { textAlign: 'center' }]}>
+                Complete the Academy modules and pass the readiness assessment, then come back to
+                apply.
+              </Text>
+              <Btn
+                label="Go to the Academy"
+                variant="secondary"
+                onPress={() => router.push('/(tabs)/learn')}
+                style={{ marginTop: 10 }}
+              />
+            </View>
+          )}
         </View>
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Btn label="Apply Now" onPress={() => router.push('/application-confirmation')} />
-      </View>
     </View>
   );
 }
@@ -65,81 +155,96 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: C.white,
   },
-  hero: {
-    backgroundColor: C.primary,
-    paddingBottom: 24,
+  scrollContent: {
+    padding: 20,
+    paddingBottom: 40,
   },
-  heroBody: {
-    paddingHorizontal: 20,
+  hero: {
+    backgroundColor: '#1E40AF',
+    borderRadius: 24,
+    padding: 22,
+    gap: 6,
+  },
+  heroChip: {
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignSelf: 'flex-start',
+  },
+  heroChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: C.white,
   },
   heroTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '800',
     color: C.white,
-    marginTop: 8,
+    marginTop: 6,
   },
   heroSub: {
-    fontSize: 14,
-    color: C.blue100,
-    marginTop: 4,
+    fontSize: 13,
+    color: '#BFDBFE',
   },
-  heroTags: {
+  heroMeta: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 12,
+    gap: 12,
+    marginTop: 10,
   },
-  scroll: {
-    flex: 1,
+  heroMetaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-    gap: 20,
-    paddingBottom: 24,
-  },
-  sectionLabel: {
+  heroMetaText: {
     fontSize: 12,
-    fontWeight: '800',
-    color: C.gray400,
-    letterSpacing: 2,
-    marginBottom: 6,
+    color: '#EFF6FF',
   },
-  sectionText: {
-    fontSize: 14,
-    color: C.gray700,
-    lineHeight: 22,
-  },
-  quote: {
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: C.gray50,
-    borderWidth: 1.5,
-    borderColor: C.gray200,
-  },
-  quoteMark: {
-    fontSize: 30,
-    color: C.gray300,
-    lineHeight: 30,
-  },
-  quoteText: {
-    fontSize: 14,
-    fontStyle: 'italic',
-    color: C.gray600,
-    lineHeight: 22,
-    marginTop: -8,
-  },
-  quoteAuthor: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.gray400,
+  body: {
     marginTop: 8,
   },
-  footer: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    backgroundColor: C.white,
-    borderTopWidth: 1,
-    borderTopColor: C.gray200,
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    color: C.gray400,
+    marginTop: 22,
+    marginBottom: 8,
+  },
+  bodyText: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: C.gray700,
+  },
+  reqRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  finishLink: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: C.primary,
+    textDecorationLine: 'underline',
+  },
+  reqNote: {
+    fontSize: 11,
+    color: C.gray400,
+    marginTop: 10,
+  },
+  lockedCard: {
+    marginTop: 20,
+    backgroundColor: C.gray50,
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    gap: 6,
+  },
+  lockedTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: C.gray900,
   },
 });

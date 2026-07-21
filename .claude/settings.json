@@ -14,7 +14,21 @@
       "Bash(python3 -c \"import PIL; print\\('PIL', PIL.__version__\\)\")",
       "Bash(node -e \"try{require.resolve\\('sharp'\\);console.log\\('sharp available'\\)}catch{console.log\\('no sharp'\\)}\")",
       "Bash(pip3 install *)",
-      "Bash(python3 -c \"import PIL; print\\('PIL now', PIL.__version__\\)\")"
+      "Bash(python3 -c \"import PIL; print\\('PIL now', PIL.__version__\\)\")",
+      "Read(//home/ddc/projects/**)",
+      "Bash(gh auth *)",
+      "Bash(git -C /home/ddc/projects/mobile remote get-url origin)",
+      "Bash(git -C /home/ddc/projects/mobile log --oneline -1 -- BACKEND_HANDOFF.md)",
+      "Bash(git -C /home/ddc/projects/backend remote get-url origin)",
+      "Bash(git -C /home/ddc/projects/backend status --short)",
+      "Bash(cp /home/ddc/projects/mobile/BACKEND_HANDOFF.md /home/ddc/projects/backend/BACKEND_HANDOFF.md && echo \"copied BACKEND_HANDOFF.md into backend/\")",
+      "Bash(python3 -c ' *)",
+      "Bash(rm src/app/lesson/\\\\[id\\\\].tsx src/app/quiz/\\\\[moduleId\\\\].tsx src/app/quiz/results.tsx src/app/quiz/review.tsx && rmdir src/app/lesson src/app/quiz && echo \"old routes removed\")",
+      "Bash(tee /tmp/claude-1000/-home-ddc-projects-mobile/4fd42840-40a4-4618-8cee-fd38e096776c/scratchpad/tsc-app.log)"
+    ],
+    "additionalDirectories": [
+      "/home/ddc/projects/backend",
+      "/home/ddc/projects/mobile/src/app/lesson"
     ]
   },
   "enabledPlugins": {
