@@ -10,6 +10,7 @@ import {
   QuestionThread,
   Questions,
 } from './pages/Admin';
+import { AdminApplications, AdminApprovals } from './pages/AdminProgram';
 import { Login, Onboarding, SignUp } from './pages/Auth';
 import { Advisor } from './pages/Advisor';
 import { Assessment } from './pages/Assessment';
@@ -18,6 +19,15 @@ import { Explore, OpportunityApplied, OpportunityDetail } from './pages/Explore'
 import { Home } from './pages/Home';
 import { Landing } from './pages/Landing';
 import { Learn, Module } from './pages/Learn';
+import { MentorLayout } from './layouts/MentorLayout';
+import {
+  MentorApplicants,
+  MentorMyProfile,
+  MentorQuestions,
+  MentorRequests,
+  MentorShifts,
+  MentorStudents,
+} from './pages/Mentor';
 import { AskQuestion, MentorProfile, Mentors } from './pages/Mentors';
 import { EditProfile, Portfolio, Profile } from './pages/Profile';
 import {
@@ -63,8 +73,19 @@ export default function App() {
         <Route path="portfolio" element={<Portfolio />} />
       </Route>
 
+      <Route path="/mentor" element={<MentorLayout />}>
+        <Route index element={<MentorShifts />} />
+        <Route path="applicants" element={<MentorApplicants />} />
+        <Route path="students" element={<MentorStudents />} />
+        <Route path="requests" element={<MentorRequests />} />
+        <Route path="questions" element={<MentorQuestions />} />
+        <Route path="profile" element={<MentorMyProfile />} />
+      </Route>
+
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<AdminDashboard />} />
+        <Route path="applications" element={<AdminApplications />} />
+        <Route path="approvals" element={<AdminApprovals />} />
         <Route path="post-slot" element={<PostSlot />} />
         <Route path="applicants/:id" element={<ApplicantReview />} />
         <Route path="questions" element={<Questions />} />

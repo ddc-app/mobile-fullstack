@@ -1,107 +1,165 @@
 import { Award, Calendar, CheckCircle, ChevronRight, Clock, Mail, MapPin } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
-import { APPLICATIONS } from '../lib/data';
+import { STUDENT } from '../lib/data';
+import {
+  checkInApplication,
+  completeApplication,
+  hoursForShift,
+  liveShiftById,
+  useApplications,
+  type ShiftApplication,
+} from '../lib/program';
+import { timeBlockById } from '../lib/shifts';
 
-const SCHEDULE = [
-  {
-    month: 'July 2026',
-    shifts: [
-      {
-        day: '15',
-        weekday: 'WED',
-        title: 'ER Shadow Shift',
-        org: "St. Mary's Medical Center",
-        time: '9:00 AM – 1:00 PM',
-        status: 'Confirmed',
-        canCheckIn: true,
-      },
-      {
-        day: '24',
-        weekday: 'FRI',
-        title: 'Pediatrics Observation',
-        org: "Children's Hospital",
-        time: '1:00 PM – 4:00 PM',
-        status: 'Pending',
-        canCheckIn: false,
-      },
-    ],
-  },
-  {
-    month: 'August 2026',
-    shifts: [
-      {
-        day: '02',
-        weekday: 'SUN',
-        title: 'Surgery Suite Tour',
-        org: 'University Hospital',
-        time: '10:00 AM – 12:00 PM',
-        status: 'Waitlisted',
-        canCheckIn: false,
-      },
-    ],
-  },
-];
+const initialsOf = (name: string) =>
+  name
+    .replace(/^Dr\.\s*/, '')
+    .split(/\s+/)
+    .map((w) => w[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+const dayNum = (date: string) => date.match(/\d+/)?.[0] ?? '–';
+
+function useMyApps() {
+  return useApplications().filter((a) => a.studentName === STUDENT.name);
+}
+
+/** Resolve the application a shift-day screen operates on: ?app= param, else a sensible fallback. */
+function useTargetApp(fallback: (apps: ShiftApplication[]) => ShiftApplication | undefined) {
+  const [params] = useSearchParams();
+  const apps = useMyApps();
+  const fromParam = apps.find((a) => a.id === params.get('app'));
+  return fromParam ?? fallback(apps);
+}
+
+// ─── Schedule ────────────────────────────────────────────────────────────────
 
 export function Schedule() {
   const navigate = useNavigate();
+  const apps = useMyApps();
+  const upcoming = apps.filter((a) => a.status === 'approved' && !a.completedAt);
+  const pending = apps.filter((a) => a.status === 'pending');
+  const past = apps.filter((a) => a.completedAt);
+
+  const shiftCard = (a: ShiftApplication, opts: { canCheckIn?: boolean; done?: boolean }) => {
+    const s = liveShiftById(a.shiftId);
+    return (
+      <Card key={a.id} className="flex gap-5">
+        <div className="flex w-12 flex-col items-center">
+          <span className="text-xs font-bold tracking-wide text-gray-400 uppercase dark:text-slate-500">
+            {s.day}
+          </span>
+          <span className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">
+            {dayNum(s.date)}
+          </span>
+        </div>
+        <div className="flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <p className="font-bold text-gray-900 dark:text-slate-100">{s.title}</p>
+            {opts.done ? (
+              <Tag
+                label={a.hoursVerified ? `${a.hours}h verified` : `${a.hours}h pending review`}
+                tone={a.hoursVerified ? 'green' : 'amber'}
+              />
+            ) : (
+              <Tag
+                label={a.status === 'approved' ? 'Confirmed' : 'Pending'}
+                tone={statusTone(a.status === 'approved' ? 'Confirmed' : 'Pending')}
+              />
+            )}
+          </div>
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-400 dark:text-slate-500">
+            <MapPin size={11} /> {s.practice} · {s.location}
+          </p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-400 dark:text-slate-500">
+            <Clock size={11} /> {s.date} · {timeBlockById(s.block).hours} · with {s.mentor}
+          </p>
+          {opts.canCheckIn && (
+            <button
+              type="button"
+              onClick={() => navigate(`/app/check-in?app=${a.id}`)}
+              className="mt-3 cursor-pointer rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-600"
+            >
+              Check In
+            </button>
+          )}
+        </div>
+      </Card>
+    );
+  };
+
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle title="My Schedule" sub="Your upcoming shadowing shifts." />
       <div className="flex flex-col gap-8">
-        {SCHEDULE.map((group) => (
-          <div key={group.month}>
-            <SectionLabel>{group.month}</SectionLabel>
-            <div className="flex flex-col gap-4">
-              {group.shifts.map((s) => (
-                <Card key={s.title} className="flex gap-5">
-                  <div className="flex w-12 flex-col items-center">
-                    <span className="text-xs font-bold tracking-wide text-gray-400 dark:text-slate-500">{s.weekday}</span>
-                    <span className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">{s.day}</span>
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="font-bold text-gray-900 dark:text-slate-100">{s.title}</p>
-                      <Tag label={s.status} tone={statusTone(s.status)} />
-                    </div>
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-400 dark:text-slate-500">
-                      <MapPin size={11} /> {s.org}
-                    </p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-400 dark:text-slate-500">
-                      <Clock size={11} /> {s.time}
-                    </p>
-                    {s.canCheckIn && (
-                      <button
-                        type="button"
-                        onClick={() => navigate('/app/check-in')}
-                        className="mt-3 cursor-pointer rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-600"
-                      >
-                        Check In
-                      </button>
-                    )}
-                  </div>
-                </Card>
-              ))}
-            </div>
+        <div>
+          <SectionLabel>Upcoming</SectionLabel>
+          <div className="flex flex-col gap-4">
+            {upcoming.length === 0 && (
+              <Card className="text-sm text-gray-500 dark:text-slate-400">
+                Nothing scheduled yet.{' '}
+                <Link to="/app/explore" className="font-bold text-blue-600 underline dark:text-blue-400">
+                  Explore open shifts
+                </Link>{' '}
+                to apply.
+              </Card>
+            )}
+            {upcoming.map((a) => shiftCard(a, { canCheckIn: true }))}
           </div>
-        ))}
+        </div>
+
+        {pending.length > 0 && (
+          <div>
+            <SectionLabel>Awaiting approval</SectionLabel>
+            <div className="flex flex-col gap-4">{pending.map((a) => shiftCard(a, {}))}</div>
+          </div>
+        )}
+
+        {past.length > 0 && (
+          <div>
+            <SectionLabel>Completed</SectionLabel>
+            <div className="flex flex-col gap-4">{past.map((a) => shiftCard(a, { done: true }))}</div>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
+// ─── Shift day: check-in → reflection → complete ─────────────────────────────
+
 export function ShiftCheckIn() {
   const navigate = useNavigate();
+  const app = useTargetApp((apps) => apps.find((a) => a.status === 'approved' && !a.completedAt));
+  if (!app) {
+    return (
+      <div className="mx-auto max-w-xl">
+        <Card className="!p-8 text-center text-sm text-gray-500 dark:text-slate-400">
+          No confirmed shift to check in to.{' '}
+          <Link to="/app/explore" className="font-bold text-blue-600 underline dark:text-blue-400">
+            Find a shift
+          </Link>
+        </Card>
+      </div>
+    );
+  }
+  const s = liveShiftById(app.shiftId);
   return (
     <div className="mx-auto max-w-xl">
       <Card className="!p-10">
-        <div className="rounded-2xl bg-blue-50 dark:bg-blue-950/40 p-4">
-          <p className="text-sm font-bold text-blue-600 dark:text-blue-400">ER Shadow Shift</p>
-          <p className="mt-1 text-xs text-gray-600 dark:text-slate-400">St. Mary&apos;s Medical Center</p>
+        <div className="rounded-2xl bg-blue-50 p-4 dark:bg-blue-950/40">
+          <p className="text-sm font-bold text-blue-600 dark:text-blue-400">{s.title}</p>
+          <p className="mt-1 text-xs text-gray-600 dark:text-slate-400">
+            {s.practice} · {s.location}
+          </p>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-400 dark:text-slate-500">
-            <Clock size={11} /> 9:00 AM – 1:00 PM · July 15, 2026
+            <Clock size={11} /> {timeBlockById(s.block).hours} · {s.day}, {s.date}
           </p>
         </div>
         <div className="mt-10 flex flex-col items-center gap-4 text-center">
@@ -113,7 +171,15 @@ export function ShiftCheckIn() {
             Make sure you&apos;re physically at the facility before confirming.
           </p>
         </div>
-        <Btn label="Check In" variant="success" onClick={() => navigate('/app/reflection')} className="mt-10 w-full !py-4" />
+        <Btn
+          label="Check In"
+          variant="success"
+          onClick={() => {
+            checkInApplication(app.id);
+            navigate(`/app/reflection?app=${app.id}`);
+          }}
+          className="mt-10 w-full !py-4"
+        />
       </Card>
     </div>
   );
@@ -124,13 +190,25 @@ const MAX = 500;
 export function Reflection() {
   const navigate = useNavigate();
   const [text, setText] = useState('');
+  const app = useTargetApp((apps) => apps.find((a) => a.checkedInAt && !a.completedAt));
+  if (!app) {
+    return (
+      <div className="mx-auto max-w-xl">
+        <Card className="!p-8 text-center text-sm text-gray-500 dark:text-slate-400">
+          Check in to a shift first, then reflect on it here.
+        </Card>
+      </div>
+    );
+  }
+  const s = liveShiftById(app.shiftId);
+  const hours = hoursForShift(s);
   return (
     <div className="mx-auto max-w-xl">
       <PageTitle title="Post-Shift Reflection" />
       <Card className="!p-8">
-        <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 p-3">
+        <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
           <p className="text-xs font-semibold text-gray-600 dark:text-slate-400">
-            ER Shadow Shift · July 15, 2026 · 4 hrs
+            {s.title} · {s.date} · {hours} hrs
           </p>
         </div>
         <p className="mt-5 text-sm font-bold text-gray-900 dark:text-slate-100">
@@ -141,18 +219,37 @@ export function Reflection() {
           onChange={(e) => setText(e.target.value.slice(0, MAX))}
           placeholder="Write your reflection here..."
           rows={8}
-          className="mt-2 w-full resize-none rounded-2xl border-2 border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-sm outline-none focus:border-blue-500"
+          className="mt-2 w-full resize-none rounded-2xl border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800/50"
         />
         <p className="mt-1 text-right text-xs font-medium text-gray-400 dark:text-slate-500">
           {text.length}/{MAX}
         </p>
-        <Btn label="Submit Reflection" onClick={() => navigate('/app/shift-complete')} className="mt-5 w-full" />
+        <Btn
+          label="Submit Reflection"
+          onClick={() => {
+            if (!text.trim()) return;
+            completeApplication(app.id, text.trim(), hours);
+            navigate(`/app/shift-complete?app=${app.id}`);
+          }}
+          className="mt-5 w-full"
+        />
       </Card>
     </div>
   );
 }
 
 export function ShiftComplete() {
+  const app = useTargetApp((apps) => [...apps].reverse().find((a) => a.completedAt));
+  if (!app) {
+    return (
+      <div className="mx-auto max-w-xl">
+        <Card className="!p-8 text-center text-sm text-gray-500 dark:text-slate-400">
+          No completed shift yet.
+        </Card>
+      </div>
+    );
+  }
+  const s = liveShiftById(app.shiftId);
   return (
     <div className="mx-auto max-w-xl">
       <Card className="flex flex-col items-center !p-10 text-center">
@@ -161,41 +258,42 @@ export function ShiftComplete() {
         </span>
         <h1 className="mt-5 text-2xl font-extrabold text-gray-900 dark:text-slate-100">Shift Complete!</h1>
         <p className="mt-2 text-sm leading-relaxed text-gray-500 dark:text-slate-400">
-          Your reflection was submitted and 4 hours were added to your portfolio.
+          Your reflection was submitted. {app.hours} hours were logged and will appear in your
+          portfolio once your mentor verifies them.
         </p>
-        <div className="mt-6 w-full overflow-hidden rounded-2xl border border-gray-200 dark:border-slate-700 text-left">
+        <div className="mt-6 w-full overflow-hidden rounded-2xl border border-gray-200 text-left dark:border-slate-700">
           {[
-            { label: 'Shift', value: 'ER Shadow Shift' },
-            { label: 'Hours logged', value: '4 hrs' },
-            { label: 'Supervisor', value: 'Dr. Priya Sharma' },
+            { label: 'Shift', value: s.title },
+            { label: 'Hours logged', value: `${app.hours} hrs · pending verification` },
+            { label: 'Supervisor', value: s.mentor },
           ].map((r, i, a) => (
             <div
               key={r.label}
-              className={`flex justify-between px-4 py-3 ${i < a.length - 1 ? 'border-b border-gray-200 dark:border-slate-700' : ''}`}
+              className={`flex justify-between gap-4 px-4 py-3 ${i < a.length - 1 ? 'border-b border-gray-200 dark:border-slate-700' : ''}`}
             >
-              <span className="text-sm text-gray-500 dark:text-slate-400">{r.label}</span>
-              <span className="text-sm font-bold text-gray-900 dark:text-slate-100">{r.value}</span>
+              <span className="shrink-0 text-sm text-gray-500 dark:text-slate-400">{r.label}</span>
+              <span className="text-right text-sm font-bold text-gray-900 dark:text-slate-100">{r.value}</span>
             </div>
           ))}
         </div>
-        <div className="mt-5 w-full rounded-2xl bg-blue-50 dark:bg-blue-950/40 p-5 text-left">
+        <div className="mt-5 w-full rounded-2xl bg-blue-50 p-5 text-left dark:bg-blue-950/40">
           <p className="flex items-center gap-2 text-sm font-bold text-blue-700 dark:text-blue-300">
             <Award size={16} /> Make it count
           </p>
           <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
-            You worked with <span className="font-bold">Dr. Priya Sharma</span> today. Students who
+            You worked with <span className="font-bold">{s.mentor}</span> today. Students who
             request a letter of recommendation right after a shift are far more likely to get one.
           </p>
-          <div className="mt-3 flex items-center gap-3 rounded-xl bg-white dark:bg-slate-900 p-3">
-            <Av initials="PS" size="sm" />
+          <div className="mt-3 flex items-center gap-3 rounded-xl bg-white p-3 dark:bg-slate-900">
+            <Av initials={initialsOf(s.mentor)} size="sm" />
             <div>
-              <p className="text-sm font-bold text-gray-900 dark:text-slate-100">Dr. Priya Sharma</p>
-              <p className="text-xs text-gray-500 dark:text-slate-400">Emergency Physician · Shift Supervisor</p>
+              <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{s.mentor}</p>
+              <p className="text-xs text-gray-500 dark:text-slate-400">{s.mentorRole} · Shift Supervisor</p>
             </div>
           </div>
         </div>
         <div className="mt-8 flex w-full flex-col gap-3">
-          <Btn label="Request Letter of Recommendation" to="/app/request-letter" />
+          <Btn label="Request Letter of Recommendation" to={`/app/request-letter?app=${app.id}`} />
           <Btn label="Back to Home" variant="ghost" to="/app" />
         </div>
       </Card>
@@ -203,12 +301,16 @@ export function ShiftComplete() {
   );
 }
 
+// ─── Letter of recommendation ────────────────────────────────────────────────
+
 const LOR_MAX = 300;
 
 export function RequestLetter() {
   const navigate = useNavigate();
   const [note, setNote] = useState('');
   const [sent, setSent] = useState(false);
+  const app = useTargetApp((apps) => [...apps].reverse().find((a) => a.completedAt));
+  const s = liveShiftById(app?.shiftId);
 
   if (sent) {
     return (
@@ -219,7 +321,7 @@ export function RequestLetter() {
           </span>
           <h1 className="mt-5 text-2xl font-extrabold text-gray-900 dark:text-slate-100">Request Sent!</h1>
           <p className="mt-2 text-sm leading-relaxed text-gray-500 dark:text-slate-400">
-            Dr. Priya Sharma has been notified. Once she writes your letter, it will appear in your
+            {s.mentor} has been notified. Once your letter is written, it will appear in your
             portfolio and you&apos;ll get a notification.
           </p>
           <Btn label="Done" onClick={() => navigate('/app')} className="mt-8 w-full" />
@@ -232,18 +334,19 @@ export function RequestLetter() {
     <div className="mx-auto max-w-xl">
       <PageTitle title="Request a Letter" sub="Letters of recommendation live in your portfolio." />
       <Card className="!p-8">
-        <div className="flex items-center gap-3 rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/50 p-3">
-          <Av initials="PS" />
+        <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+          <Av initials={initialsOf(s.mentor)} />
           <div>
-            <p className="text-sm font-bold text-gray-900 dark:text-slate-100">Dr. Priya Sharma</p>
+            <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{s.mentor}</p>
             <p className="text-xs text-gray-500 dark:text-slate-400">
-              Emergency Physician · St. Mary&apos;s Medical Center
+              {s.mentorRole} · {s.practice}
             </p>
           </div>
         </div>
-        <div className="mt-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 p-3">
+        <div className="mt-3 rounded-xl bg-blue-50 p-3 dark:bg-blue-950/40">
           <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
-            ER Shadow Shift · July 15, 2026 · 4 hrs
+            {s.title} · {s.date}
+            {app?.hours ? ` · ${app.hours} hrs` : ''}
           </p>
         </div>
         <p className="mt-5 text-sm font-bold text-gray-900 dark:text-slate-100">Add a note (optional)</p>
@@ -252,12 +355,12 @@ export function RequestLetter() {
           onChange={(e) => setNote(e.target.value.slice(0, LOR_MAX))}
           placeholder="Remind them what you worked on together, or what the letter is for (college apps, a program, a scholarship)..."
           rows={5}
-          className="mt-2 w-full resize-none rounded-2xl border-2 border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-sm outline-none focus:border-blue-500"
+          className="mt-2 w-full resize-none rounded-2xl border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800/50"
         />
         <p className="mt-1 text-right text-xs font-medium text-gray-400 dark:text-slate-500">
           {note.length}/{LOR_MAX}
         </p>
-        <p className="mt-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 p-3 text-xs leading-relaxed text-gray-600 dark:text-slate-400">
+        <p className="mt-2 rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs leading-relaxed text-gray-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400">
           💡 Your reflection from this shift is shared with the request, so your supervisor can
           write a specific, detailed letter.
         </p>
@@ -267,48 +370,77 @@ export function RequestLetter() {
   );
 }
 
+// ─── My Applications ─────────────────────────────────────────────────────────
+
+const APP_STATUS_LABEL: Record<string, string> = {
+  pending: 'Pending',
+  approved: 'Approved',
+  declined: 'Declined',
+};
+
 export function Applications() {
+  const apps = useMyApps();
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle title="My Applications" sub="Track everything you've applied to." />
-      <Card className="!p-0">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 dark:border-slate-700 text-xs font-extrabold tracking-widest text-gray-400 dark:text-slate-500 uppercase">
-              <th className="px-5 py-4">Opportunity</th>
-              <th className="hidden px-5 py-4 sm:table-cell">Shift date</th>
-              <th className="hidden px-5 py-4 md:table-cell">Applied</th>
-              <th className="px-5 py-4">Status</th>
-              <th className="px-2 py-4" />
-            </tr>
-          </thead>
-          <tbody>
-            {APPLICATIONS.map((a, i) => (
-              <tr
-                key={a.title}
-                className={`${i < APPLICATIONS.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''} hover:bg-gray-50 dark:hover:bg-slate-800`}
-              >
-                <td className="px-5 py-4">
-                  <p className="font-bold text-gray-900 dark:text-slate-100">{a.title}</p>
-                  <p className="text-xs text-gray-500 dark:text-slate-400">{a.org}</p>
-                </td>
-                <td className="hidden px-5 py-4 text-gray-500 dark:text-slate-400 sm:table-cell">
-                  <span className="flex items-center gap-1.5">
-                    <Calendar size={12} className="text-gray-400 dark:text-slate-500" /> {a.date}
-                  </span>
-                </td>
-                <td className="hidden px-5 py-4 text-gray-500 dark:text-slate-400 md:table-cell">{a.applied}</td>
-                <td className="px-5 py-4">
-                  <Tag label={a.status} tone={statusTone(a.status)} />
-                </td>
-                <td className="px-2 py-4">
-                  <ChevronRight size={14} className="text-gray-300 dark:text-slate-600" />
-                </td>
+      {apps.length === 0 ? (
+        <Card className="text-sm text-gray-500 dark:text-slate-400">
+          You haven&apos;t applied to anything yet.{' '}
+          <Link to="/app/explore" className="font-bold text-blue-600 underline dark:text-blue-400">
+            Explore open shifts
+          </Link>
+        </Card>
+      ) : (
+        <Card className="!p-0">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-gray-200 text-xs font-extrabold tracking-widest text-gray-400 uppercase dark:border-slate-700 dark:text-slate-500">
+                <th className="px-5 py-4">Opportunity</th>
+                <th className="hidden px-5 py-4 sm:table-cell">Shift date</th>
+                <th className="hidden px-5 py-4 md:table-cell">Applied</th>
+                <th className="px-5 py-4">Status</th>
+                <th className="px-2 py-4" />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+            </thead>
+            <tbody>
+              {apps.map((a, i) => {
+                const s = liveShiftById(a.shiftId);
+                const label = a.completedAt ? 'Completed' : APP_STATUS_LABEL[a.status];
+                return (
+                  <tr
+                    key={a.id}
+                    className={`${i < apps.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''} hover:bg-gray-50 dark:hover:bg-slate-800`}
+                  >
+                    <td className="px-5 py-4">
+                      <Link to={`/app/opportunity/${s.id}`}>
+                        <p className="font-bold text-gray-900 dark:text-slate-100">{s.title}</p>
+                        <p className="text-xs text-gray-500 dark:text-slate-400">
+                          {s.practice} · {s.location}
+                        </p>
+                      </Link>
+                    </td>
+                    <td className="hidden px-5 py-4 text-gray-500 sm:table-cell dark:text-slate-400">
+                      <span className="flex items-center gap-1.5">
+                        <Calendar size={12} className="text-gray-400 dark:text-slate-500" /> {s.day} ·{' '}
+                        {s.date}
+                      </span>
+                    </td>
+                    <td className="hidden px-5 py-4 text-gray-500 md:table-cell dark:text-slate-400">
+                      {a.appliedAt}
+                    </td>
+                    <td className="px-5 py-4">
+                      <Tag label={label} tone={statusTone(label)} />
+                    </td>
+                    <td className="px-2 py-4">
+                      <ChevronRight size={14} className="text-gray-300 dark:text-slate-600" />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Card>
+      )}
     </div>
   );
 }

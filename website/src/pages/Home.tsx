@@ -1,17 +1,24 @@
-import { Calendar, ChevronRight, Clock, Users } from 'lucide-react';
+import { BadgeCheck, Calendar, ChevronRight, Clock, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { Card, ProgressBar, SectionLabel, Tag } from '../components/ui';
+import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
+import { loadResult } from '../lib/assessment';
 import { STUDENT } from '../lib/data';
-import { SHIFTS, timeBlockById } from '../lib/shifts';
-
-const PROGRESS = [
-  { label: 'Emergency Medicine', pct: 72 },
-  { label: 'Patient Communication', pct: 45 },
-];
+import { liveShiftById, useApplications } from '../lib/program';
+import { timeBlockById } from '../lib/shifts';
 
 export function Home() {
-  const upcoming = SHIFTS[0];
+  const { progress } = useAcademyProgress();
+  const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
+  const modulesDone = modules.filter((m) => progress[m.id]).length;
+  const certified = loadResult()?.passed ?? false;
+
+  const myApps = useApplications().filter((a) => a.studentName === STUDENT.name);
+  const verifiedHours = myApps.reduce((sum, a) => sum + (a.completedAt ? (a.hours ?? 0) : 0), 0);
+  const upcomingApp = myApps.find((a) => a.status === 'approved' && !a.completedAt);
+  const upcoming = upcomingApp ? liveShiftById(upcomingApp.shiftId) : null;
+
   return (
     <div>
       <div className="mb-6">
@@ -27,8 +34,8 @@ export function Home() {
         <div className="flex flex-col gap-6 lg:col-span-2">
           <div className="grid grid-cols-3 gap-4">
             {[
-              { label: 'Hours', value: String(STUDENT.hours) },
-              { label: 'Lessons', value: String(STUDENT.modules) },
+              { label: 'Shadowing hours', value: `${verifiedHours}h` },
+              { label: 'Modules', value: `${modulesDone}/${modules.length}` },
               { label: 'Streak', value: `🔥 ${STUDENT.streak}` },
             ].map((s) => (
               <Card
@@ -43,58 +50,81 @@ export function Home() {
             ))}
           </div>
           <Card>
-            <SectionLabel>Your Progress</SectionLabel>
-            <div className="flex flex-col gap-4">
-              {PROGRESS.map((p) => (
-                <div key={p.label}>
-                  <div className="mb-1.5 flex justify-between">
-                    <span className="text-sm font-medium text-gray-600 dark:text-slate-400">{p.label}</span>
-                    <span className="text-sm font-bold text-blue-600 dark:text-blue-400">{p.pct}%</span>
-                  </div>
-                  <ProgressBar pct={p.pct} />
-                </div>
-              ))}
+            <div className="flex items-center justify-between">
+              <SectionLabel>Readiness Academy</SectionLabel>
+              {certified && (
+                <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  <BadgeCheck size={14} /> Shadow360 Ready
+                </span>
+              )}
             </div>
+            <div className="mb-1.5 flex justify-between">
+              <span className="text-sm font-medium text-gray-600 dark:text-slate-400">
+                {modulesDone === modules.length
+                  ? certified
+                    ? 'Academy complete. You are certified!'
+                    : 'Modules done, pass the assessment to get certified'
+                  : `${modules.length - modulesDone} module${modules.length - modulesDone === 1 ? '' : 's'} to go`}
+              </span>
+              <span className="text-sm font-bold text-blue-600 dark:text-blue-400">
+                {Math.round((modulesDone / modules.length) * 100)}%
+              </span>
+            </div>
+            <ProgressBar pct={(modulesDone / modules.length) * 100} />
             <Link
-              to="/app/learn"
+              to={certified ? '/app/explore' : modulesDone === modules.length ? '/app/module/m10' : '/app/learn'}
               className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-blue-600 dark:text-blue-400"
             >
-              Continue learning <ChevronRight size={14} />
+              {certified
+                ? 'Explore shadowing shifts'
+                : modulesDone === modules.length
+                  ? 'Take the readiness assessment'
+                  : 'Continue learning'}{' '}
+              <ChevronRight size={14} />
             </Link>
           </Card>
         </div>
         <div className="flex flex-col gap-6">
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <SectionLabel>Upcoming Opportunity</SectionLabel>
+              <SectionLabel>Upcoming Shift</SectionLabel>
               <Link to="/app/schedule" className="text-xs font-semibold text-blue-600 dark:text-blue-400">
                 See all →
               </Link>
             </div>
-            <Link to={`/app/opportunity/${upcoming.id}`}>
-              <Card className="transition-shadow hover:shadow-md">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{upcoming.title}</p>
-                    <p className="text-xs text-gray-500 dark:text-slate-400">
-                      {upcoming.practice} · {upcoming.location}
-                    </p>
+            {upcoming ? (
+              <Link to={`/app/opportunity/${upcoming.id}`}>
+                <Card className="transition-shadow hover:shadow-md">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{upcoming.title}</p>
+                      <p className="text-xs text-gray-500 dark:text-slate-400">
+                        {upcoming.practice} · {upcoming.location}
+                      </p>
+                    </div>
+                    <Tag label="Confirmed" tone="green" />
                   </div>
-                  <Tag label="Confirmed" tone="green" />
-                </div>
-                <div className="mt-3 flex gap-4 text-xs text-gray-400 dark:text-slate-500">
-                  <span className="flex items-center gap-1">
-                    <Calendar size={11} /> {upcoming.day} · {upcoming.date}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Clock size={11} /> {timeBlockById(upcoming.block).hours}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Users size={11} /> {upcoming.spots} spot{upcoming.spots > 1 ? 's' : ''}
-                  </span>
-                </div>
+                  <div className="mt-3 flex gap-4 text-xs text-gray-400 dark:text-slate-500">
+                    <span className="flex items-center gap-1">
+                      <Calendar size={11} /> {upcoming.day} · {upcoming.date}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Clock size={11} /> {timeBlockById(upcoming.block).hours}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Users size={11} /> with {upcoming.mentor}
+                    </span>
+                  </div>
+                </Card>
+              </Link>
+            ) : (
+              <Card className="text-sm text-gray-500 dark:text-slate-400">
+                Nothing scheduled yet.{' '}
+                <Link to="/app/explore" className="font-bold text-blue-600 underline dark:text-blue-400">
+                  Explore open shifts
+                </Link>
               </Card>
-            </Link>
+            )}
           </div>
           <Card className="border-blue-100! bg-blue-50 dark:border-blue-900! dark:bg-blue-950/40">
             <p className="text-sm font-bold text-blue-700 dark:text-blue-300">💬 Ask your AI Advisor</p>

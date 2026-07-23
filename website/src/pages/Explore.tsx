@@ -5,15 +5,15 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { loadResult } from '../lib/assessment';
+import { STUDENT } from '../lib/data';
+import { liveShiftById, submitApplication, useLiveShifts } from '../lib/program';
 import {
   DAYS,
   EXPERIENCES,
-  SHIFTS,
   STATIC_REQUIREMENTS,
   TIME_BLOCKS,
   experienceById,
   matchesPrefs,
-  shiftById,
   timeBlockById,
   useShiftPrefs,
   type ExperienceId,
@@ -69,9 +69,11 @@ export function Explore() {
   const { prefs, toggleDay, toggleBlock } = useShiftPrefs();
   const [tierFilter, setTierFilter] = useState<ExperienceId | 'all'>('all');
   const { eligible } = useEligibility();
+  const openShifts = useLiveShifts().filter((s) => s.status === 'open');
 
   const hasPrefs = prefs.days.length > 0 || prefs.blocks.length > 0;
-  const filtered = tierFilter === 'all' ? SHIFTS : SHIFTS.filter((s) => s.experience === tierFilter);
+  const filtered =
+    tierFilter === 'all' ? openShifts : openShifts.filter((s) => s.experience === tierFilter);
   const recommended = filtered.filter((s) => matchesPrefs(s, prefs));
   const others = filtered.filter((s) => !recommended.includes(s));
 
@@ -218,7 +220,8 @@ export function Explore() {
 export function OpportunityDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const shift = shiftById(id);
+  useLiveShifts(); // re-render when the live shift data changes
+  const shift = liveShiftById(id);
   const exp = experienceById(shift.experience);
   const block = timeBlockById(shift.block);
   const { modulesDone, assessmentPassed, eligible } = useEligibility();
@@ -303,11 +306,17 @@ export function OpportunityDetail() {
         {eligible ? (
           <Btn
             label="Apply Now"
-            onClick={() =>
+            onClick={() => {
+              submitApplication(shift.id, {
+                name: STUDENT.name,
+                initials: STUDENT.initials,
+                school: STUDENT.school,
+                grade: STUDENT.grade,
+              });
               navigate('/app/applied', {
                 state: { title: shift.title, location: `${shift.practice} · ${shift.location}`, date: `${shift.day} · ${shift.date}` },
-              })
-            }
+              });
+            }}
           />
         ) : (
           <div className="rounded-2xl bg-gray-50 p-4 text-center dark:bg-slate-800/50">

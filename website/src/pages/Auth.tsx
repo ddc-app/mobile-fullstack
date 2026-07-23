@@ -1,10 +1,11 @@
-import { Check } from 'lucide-react';
+import { Check, GraduationCap, Stethoscope, UserCog } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Btn, Field, Logo } from '../components/ui';
 import { TRACKS, type TrackId } from '../lib/data';
+import { ROLE_HOME, setRole, type Role } from '../lib/session';
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
@@ -29,19 +30,55 @@ function AuthShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+const ROLES: { id: Role; label: string; icon: typeof GraduationCap; desc: string }[] = [
+  { id: 'student', label: 'Student', icon: GraduationCap, desc: 'Learn and shadow' },
+  { id: 'mentor', label: 'Mentor', icon: Stethoscope, desc: 'Host students' },
+  { id: 'admin', label: 'Admin', icon: UserCog, desc: 'Run the program' },
+];
+
 export function Login() {
   const navigate = useNavigate();
+  const [role, setPicked] = useState<Role>('student');
   return (
     <AuthShell>
       <h1 className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Log In</h1>
       <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">Welcome back!</p>
-      <div className="mt-6 flex flex-col gap-4">
+      <div className="mt-5 grid grid-cols-3 gap-2">
+        {ROLES.map(({ id, label, icon: Icon, desc }) => {
+          const on = role === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setPicked(id)}
+              className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 p-3 text-center transition-colors ${
+                on
+                  ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40'
+                  : 'border-gray-200 bg-gray-50 hover:border-gray-300 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:border-slate-500'
+              }`}
+            >
+              <Icon size={18} className={on ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'} />
+              <span className={`text-xs font-bold ${on ? 'text-blue-700 dark:text-blue-300' : 'text-gray-700 dark:text-slate-300'}`}>
+                {label}
+              </span>
+              <span className="text-[10px] leading-tight text-gray-400 dark:text-slate-500">{desc}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-4 flex flex-col gap-4">
         <Field label="Email" type="email" />
         <Field label="Password" type="password" />
         <p className="-mt-1 cursor-pointer text-right text-sm font-semibold text-blue-600 dark:text-blue-400">
           Forgot password?
         </p>
-        <Btn label="Log In" onClick={() => navigate('/app')} />
+        <Btn
+          label={`Log In as ${ROLES.find((r) => r.id === role)?.label}`}
+          onClick={() => {
+            setRole(role);
+            navigate(ROLE_HOME[role]);
+          }}
+        />
       </div>
       <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">
         No account?{' '}

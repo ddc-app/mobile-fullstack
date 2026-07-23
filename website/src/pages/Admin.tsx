@@ -1,36 +1,59 @@
-import { Check, ChevronRight, Send } from 'lucide-react';
+import { ChevronRight, Send } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import { Av, Btn, Card, Field, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
+import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
 import { PIPELINE, QUESTIONS } from '../lib/data';
-
-const ACTIONS = [
-  { title: 'Maya Thompson applied', sub: 'ER Shadow Shift · Review required', to: '/admin/applicants/mt' },
-  { title: 'Shift confirmation pending', sub: 'James Wu · Jul 15', to: '/admin/applicants/mt' },
-  { title: 'Reflection submitted', sub: 'Priya Patel · needs review', to: '/admin/applicants/mt' },
-];
-
-const SHIFTS = [
-  { title: 'ER Shadow Shift', info: 'Jul 15 · 9 AM · 2 students' },
-  { title: 'Pediatrics Observation', info: 'Jul 18 · 1 PM · 1 student' },
-  { title: 'Surgery Tour', info: 'Jul 22 · 10 AM · 3 students' },
-];
+import { adminCreateShift, useApplications, useChangeRequests, useLiveShifts } from '../lib/program';
+import {
+  DAYS,
+  EXPERIENCES,
+  TIME_BLOCKS,
+  timeBlockById,
+  type DayCode,
+  type ExperienceId,
+  type TimeBlockId,
+} from '../lib/shifts';
 
 export function AdminDashboard() {
-  const [confirmed, setConfirmed] = useState<string[]>([]);
+  const applications = useApplications();
+  const requests = useChangeRequests();
+  const shifts = useLiveShifts();
+
+  const pendingApps = applications.filter((a) => a.status === 'pending').length;
+  const pendingRequests = requests.filter((r) => r.status === 'pending').length;
+  const openShifts = shifts.filter((s) => s.status === 'open');
+
+  const actions = [
+    {
+      title: `${pendingApps} application${pendingApps === 1 ? '' : 's'} to review`,
+      sub: 'Approve or decline student applications',
+      to: '/admin/applications',
+    },
+    {
+      title: `${pendingRequests} mentor request${pendingRequests === 1 ? '' : 's'} waiting`,
+      sub: 'Schedule changes proposed by mentors',
+      to: '/admin/approvals',
+    },
+    {
+      title: 'Student questions',
+      sub: 'Unanswered questions from students',
+      to: '/admin/questions',
+    },
+  ];
+
   return (
     <div>
       <PageTitle
         title="Dashboard"
-        sub="St. Mary's Medical Center · Partner admin"
+        sub="Digestive Disease Care · Program admin"
         right={<Btn label="+ Post Slot" to="/admin/post-slot" />}
       />
       <div className="grid grid-cols-3 gap-4">
         {[
-          { label: 'Applicants', v: '24' },
-          { label: 'Open Slots', v: '6' },
-          { label: 'This Week', v: '3' },
+          { label: 'Pending applications', v: pendingApps },
+          { label: 'Open shifts', v: openShifts.length },
+          { label: 'Mentor requests', v: pendingRequests },
         ].map((s) => (
           <Card key={s.label} className="flex flex-col items-center gap-1">
             <span className="text-3xl font-extrabold text-blue-600 dark:text-blue-400">{s.v}</span>
@@ -43,12 +66,12 @@ export function AdminDashboard() {
           <p className="border-b border-gray-200 dark:border-slate-700 px-5 py-4 text-sm font-bold text-gray-900 dark:text-slate-100">
             Action Needed
           </p>
-          {ACTIONS.map((r, i) => (
+          {actions.map((r, i) => (
             <Link
               key={r.title}
               to={r.to}
               className={`flex items-center gap-3 px-5 py-4 hover:bg-gray-50 dark:hover:bg-slate-800 ${
-                i < ACTIONS.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''
+                i < actions.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''
               }`}
             >
               <div className="flex-1">
@@ -63,75 +86,161 @@ export function AdminDashboard() {
           <p className="border-b border-gray-200 dark:border-slate-700 px-5 py-4 text-sm font-bold text-gray-900 dark:text-slate-100">
             Upcoming Shifts
           </p>
-          {SHIFTS.map((r, i) => {
-            const done = confirmed.includes(r.title);
-            return (
-              <div
-                key={r.title}
-                className={`flex items-center justify-between px-5 py-4 ${
-                  i < SHIFTS.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''
-                }`}
-              >
-                <div>
-                  <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{r.title}</p>
-                  <p className="text-xs text-gray-500 dark:text-slate-400">{r.info}</p>
-                </div>
-                <button
-                  type="button"
-                  disabled={done}
-                  onClick={() => setConfirmed((c) => [...c, r.title])}
-                  className={`flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
-                    done ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' : 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40'
-                  }`}
-                >
-                  {done && <Check size={12} strokeWidth={3} />}
-                  {done ? 'Confirmed' : 'Confirm'}
-                </button>
+          {openShifts.slice(0, 4).map((s, i, arr) => (
+            <div
+              key={s.id}
+              className={`flex items-center justify-between px-5 py-4 ${
+                i < arr.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-gray-900 dark:text-slate-100">{s.title}</p>
+                <p className="text-xs text-gray-500 dark:text-slate-400">
+                  {s.day} · {s.date} · {timeBlockById(s.block).label} · {s.mentor}
+                </p>
               </div>
-            );
-          })}
+              <span className="text-xs font-semibold text-gray-400 dark:text-slate-500">
+                {s.spots} spot{s.spots > 1 ? 's' : ''}
+              </span>
+            </div>
+          ))}
         </Card>
       </div>
     </div>
   );
 }
 
+const postSlotInput =
+  'rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-slate-100';
+
+const SLOT_MENTORS = [
+  { name: 'Dr. Preeti Mehta', role: 'Gastroenterologist' },
+  { name: 'Dr. R. Patel', role: 'Gastroenterologist' },
+  { name: 'Uma Narayanan, RN', role: 'Nurse Practitioner' },
+  { name: 'S. Sharma', role: 'Practice Manager' },
+  { name: 'J. Skorki', role: 'Medical Laboratory Scientist' },
+];
+
+const SLOT_LOCATIONS = [
+  'Lake Success, NY',
+  'New Hyde Park, NY',
+  'Jericho, NY',
+  'Massapequa, NY',
+  'Babylon, NY',
+  'Forest Hills, NY',
+  'Mineola, NY',
+  'Riverhead, NY',
+];
+
 export function PostSlot() {
   const navigate = useNavigate();
+  const [title, setTitle] = useState('');
+  const [mentor, setMentor] = useState(SLOT_MENTORS[0].name);
+  const [location, setLocation] = useState(SLOT_LOCATIONS[0]);
+  const [experience, setExperience] = useState<ExperienceId>('intro');
+  const [day, setDay] = useState<DayCode>('Mon');
+  const [block, setBlock] = useState<TimeBlockId>('morning');
+  const [date, setDate] = useState('');
+  const [spots, setSpots] = useState('2');
+  const [about, setAbout] = useState('');
+
+  const publish = () => {
+    if (!title.trim()) return;
+    const m = SLOT_MENTORS.find((x) => x.name === mentor) ?? SLOT_MENTORS[0];
+    adminCreateShift({
+      title: title.trim(),
+      mentor: m.name,
+      mentorRole: m.role,
+      location,
+      experience,
+      day,
+      block,
+      date: date || 'TBD',
+      spots: Number(spots) || 1,
+      about,
+    });
+    navigate('/admin');
+  };
+
   return (
     <div className="mx-auto max-w-2xl">
-      <PageTitle title="Post a Slot" sub="Publish a new shadowing opportunity for students." />
+      <PageTitle title="Post a Slot" sub="Publish a new shadowing shift. It appears on students' Explore immediately." />
       <Card className="flex flex-col gap-4 !p-8">
-        <Field label="Opportunity Title" />
-        <div className="grid grid-cols-3 gap-4">
-          <Field label="Date" type="date" />
-          <Field label="Start Time" type="time" />
-          <Field label="End Time" type="time" />
-        </div>
-        <div className="grid grid-cols-3 gap-4">
-          <Field label="Max Students" type="number" placeholder="e.g. 3" />
-          {['Specialty', 'Location'].map((f) => (
-            <label key={f} className="flex flex-col gap-1.5">
-              <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">{f}</span>
-              <select className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500">
-                <option>Select {f}</option>
-              </select>
-            </label>
-          ))}
-        </div>
-        {['Description', 'Student Requirements'].map((f) => (
-          <label key={f} className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">{f}</span>
-            <textarea
-              rows={3}
-              placeholder={f}
-              className="resize-none rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-            />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Shift title</span>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. GI Clinic Shadowing" className={postSlotInput} />
+        </label>
+        <div className="grid grid-cols-2 gap-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Mentor</span>
+            <select value={mentor} onChange={(e) => setMentor(e.target.value)} className={postSlotInput}>
+              {SLOT_MENTORS.map((m) => (
+                <option key={m.name} value={m.name}>
+                  {m.name} · {m.role}
+                </option>
+              ))}
+            </select>
           </label>
-        ))}
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Location</span>
+            <select value={location} onChange={(e) => setLocation(e.target.value)} className={postSlotInput}>
+              {SLOT_LOCATIONS.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Experience</span>
+            <select value={experience} onChange={(e) => setExperience(e.target.value as ExperienceId)} className={postSlotInput}>
+              {EXPERIENCES.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Day</span>
+            <select value={day} onChange={(e) => setDay(e.target.value as DayCode)} className={postSlotInput}>
+              {DAYS.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Time</span>
+            <select value={block} onChange={(e) => setBlock(e.target.value as TimeBlockId)} className={postSlotInput}>
+              {TIME_BLOCKS.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Spots</span>
+            <input value={spots} onChange={(e) => setSpots(e.target.value)} inputMode="numeric" className={postSlotInput} />
+          </label>
+        </div>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Date</span>
+          <input value={date} onChange={(e) => setDate(e.target.value)} placeholder="e.g. Aug 21" className={postSlotInput} />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Description</span>
+          <textarea
+            value={about}
+            onChange={(e) => setAbout(e.target.value)}
+            rows={3}
+            placeholder="What will students observe on this shift?"
+            className={`resize-none ${postSlotInput}`}
+          />
+        </label>
         <div className="mt-2 flex gap-3">
-          <Btn label="Save as Draft" variant="secondary" className="flex-1" />
-          <Btn label="Publish" onClick={() => navigate('/admin')} className="flex-1" />
+          <Btn label="Cancel" variant="secondary" to="/admin" className="flex-1" />
+          <Btn label="Publish" onClick={publish} className="flex-1" />
         </div>
       </Card>
     </div>

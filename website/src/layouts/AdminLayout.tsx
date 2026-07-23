@@ -1,4 +1,12 @@
-import { ArrowLeft, BarChart2, FileText, LayoutDashboard, PlusCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  BarChart2,
+  ClipboardCheck,
+  FileText,
+  Inbox,
+  LayoutDashboard,
+  PlusCircle,
+} from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -6,6 +14,8 @@ import { Logo } from '../components/ui';
 
 const NAV = [
   { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', end: true },
+  { to: '/admin/applications', icon: ClipboardCheck, label: 'Applications' },
+  { to: '/admin/approvals', icon: Inbox, label: 'Approvals' },
   { to: '/admin/post-slot', icon: PlusCircle, label: 'Post a Slot' },
   { to: '/admin/questions', icon: FileText, label: 'Student Questions' },
   { to: '/admin/pipeline', icon: BarChart2, label: 'Talent Pipeline' },
