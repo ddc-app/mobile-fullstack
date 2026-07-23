@@ -29,6 +29,7 @@ import {
   MentorStudents,
 } from './pages/Mentor';
 import { AskQuestion, MentorProfile, Mentors } from './pages/Mentors';
+import { MentorNotifications, StudentNotifications } from './pages/Notifications';
 import { EditProfile, Portfolio, Profile } from './pages/Profile';
 import {
   Applications,
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="shift-complete" element={<ShiftComplete />} />
         <Route path="request-letter" element={<RequestLetter />} />
         <Route path="applications" element={<Applications />} />
+        <Route path="notifications" element={<StudentNotifications />} />
         <Route path="profile" element={<Profile />} />
         <Route path="profile/edit" element={<EditProfile />} />
         <Route path="portfolio" element={<Portfolio />} />
@@ -79,6 +81,7 @@ export default function App() {
         <Route path="students" element={<MentorStudents />} />
         <Route path="requests" element={<MentorRequests />} />
         <Route path="questions" element={<MentorQuestions />} />
+        <Route path="notifications" element={<MentorNotifications />} />
         <Route path="profile" element={<MentorMyProfile />} />
       </Route>
 

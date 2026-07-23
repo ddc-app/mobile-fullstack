@@ -1,9 +1,18 @@
-import { BadgeCheck, CalendarDays, FileEdit, LogOut, MessageCircle, UserRound, Users } from 'lucide-react';
+import {
+  BadgeCheck,
+  Bell,
+  CalendarDays,
+  FileEdit,
+  LogOut,
+  MessageCircle,
+  UserRound,
+  Users,
+} from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Av, Logo } from '../components/ui';
-import { CURRENT_MENTOR } from '../lib/program';
+import { CURRENT_MENTOR, useNotifications } from '../lib/program';
 import { clearRole } from '../lib/session';
 
 const NAV = [
@@ -12,12 +21,14 @@ const NAV = [
   { to: '/mentor/students', icon: BadgeCheck, label: 'My Students' },
   { to: '/mentor/requests', icon: FileEdit, label: 'Requests' },
   { to: '/mentor/questions', icon: MessageCircle, label: 'Questions' },
+  { to: '/mentor/notifications', icon: Bell, label: 'Notifications' },
   { to: '/mentor/profile', icon: UserRound, label: 'My Profile' },
 ];
 
 export function MentorLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const unread = useNotifications().filter((n) => n.audience === 'mentor' && !n.read).length;
   return (
     <div className="flex min-h-screen bg-canvas dark:bg-slate-950">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-6 md:flex">
@@ -43,6 +54,11 @@ export function MentorLayout() {
             >
               <Icon size={18} />
               {label}
+              {to === '/mentor/notifications' && unread > 0 && (
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-teal-600 px-1.5 text-[10px] font-bold text-white">
+                  {unread}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

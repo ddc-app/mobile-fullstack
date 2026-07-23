@@ -4,6 +4,7 @@
  * localStorage stores so the three roles' actions actually affect each other.
  * Demo-grade; the backend replaces this layer with real APIs.
  */
+import { STUDENT } from './data';
 import { SHIFTS, type Shift } from './shifts';
 import { createStore } from './store';
 
@@ -22,6 +23,45 @@ export const CURRENT_MENTOR = {
   role: 'Gastroenterologist',
   practice: 'Digestive Disease Care',
 };
+
+// ── Notifications ───────────────────────────────────────────────────────────
+
+export interface AppNotification {
+  id: string;
+  /** Which portal shows it (single demo persona per role). */
+  audience: 'student' | 'mentor';
+  title: string;
+  body?: string;
+  /** Route to open when tapped. */
+  to?: string;
+  at: string;
+  read: boolean;
+}
+
+const notificationsStore = createStore<AppNotification[]>('shadow360-notifications', () => []);
+
+export const useNotifications = notificationsStore.use;
+
+function notify(audience: AppNotification['audience'], title: string, body?: string, to?: string) {
+  notificationsStore.set((list) => [
+    {
+      id: `n-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+      audience,
+      title,
+      body,
+      to,
+      at: new Date().toISOString(),
+      read: false,
+    },
+    ...list,
+  ]);
+}
+
+export function markAllNotificationsRead(audience: AppNotification['audience']) {
+  notificationsStore.set((list) =>
+    list.map((n) => (n.audience === audience ? { ...n, read: true } : n)),
+  );
+}
 
 // ── Shifts (live) ───────────────────────────────────────────────────────────
 
@@ -143,6 +183,40 @@ export function resolveChangeRequest(id: string, approve: boolean, adminNote?: s
       r.id === id ? { ...r, status: approve ? 'approved' : 'rejected', adminNote } : r,
     ),
   );
+
+  // Tell the mentor how it went.
+  const label =
+    request.type === 'create'
+      ? `propose "${request.proposal.title ?? 'a new shift'}"`
+      : `${request.type} "${request.shiftTitle}"`;
+  notify(
+    'mentor',
+    approve ? 'Request approved' : 'Request rejected',
+    `Your request to ${label} was ${approve ? 'approved and applied' : 'rejected'}.${adminNote ? ` Admin: "${adminNote}"` : ''}`,
+    '/mentor/requests',
+  );
+
+  // Tell affected students when an approved change touches their shift.
+  if (approve && request.shiftId && (request.type === 'edit' || request.type === 'cancel')) {
+    const affected = applicationsStore
+      .get()
+      .some(
+        (a) =>
+          a.shiftId === request.shiftId &&
+          a.studentName === STUDENT.name &&
+          a.status !== 'declined',
+      );
+    if (affected) {
+      notify(
+        'student',
+        request.type === 'cancel' ? 'Shift cancelled' : 'Schedule change',
+        request.type === 'cancel'
+          ? `${request.shiftTitle} was cancelled. Check Explore for other openings, we'll help you rebook.`
+          : `${request.shiftTitle} was updated. Double-check the day and time on your schedule.`,
+        request.type === 'cancel' ? '/app/explore' : '/app/schedule',
+      );
+    }
+  }
 }
 
 // ── Applications (student applies → admin decides → mentor sees roster) ─────
@@ -272,7 +346,27 @@ export function submitApplication(shiftId: string, student: { name: string; init
 }
 
 export function setApplicationStatus(id: string, status: ShiftApplication['status']) {
+  const app = applicationsStore.get().find((a) => a.id === id);
   applicationsStore.set((list) => list.map((a) => (a.id === id ? { ...a, status } : a)));
+
+  if (app && app.studentName === STUDENT.name && (status === 'approved' || status === 'declined')) {
+    const shift = liveShiftById(app.shiftId);
+    if (status === 'approved') {
+      notify(
+        'student',
+        'Application approved 🎉',
+        `You're confirmed for ${shift.title} on ${shift.day}, ${shift.date}. See you there!`,
+        '/app/schedule',
+      );
+    } else {
+      notify(
+        'student',
+        'Application update',
+        `Your application for ${shift.title} wasn't approved this time. More shifts open every week.`,
+        '/app/explore',
+      );
+    }
+  }
 }
 
 export function applicationById(id: string | undefined): ShiftApplication | undefined {
@@ -303,9 +397,20 @@ export function completeApplication(id: string, reflection: string, hours: numbe
 
 /** Mentor attests the shift happened: hours become verified, feedback lands on the portfolio. */
 export function verifyHours(id: string, hours: number, feedback: string) {
+  const app = applicationsStore.get().find((a) => a.id === id);
   applicationsStore.set((list) =>
     list.map((a) =>
       a.id === id ? { ...a, hours, hoursVerified: true, mentorFeedback: feedback || undefined } : a,
     ),
   );
+
+  if (app && app.studentName === STUDENT.name) {
+    const shift = liveShiftById(app.shiftId);
+    notify(
+      'student',
+      `${hours} hours verified ✅`,
+      `${shift.mentor} verified your ${shift.title} shift.${feedback ? ` Their note: "${feedback}"` : ''} It's on your portfolio now.`,
+      '/app/portfolio',
+    );
+  }
 }

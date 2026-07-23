@@ -1,4 +1,5 @@
 import {
+  Bell,
   BookOpen,
   Calendar,
   ClipboardList,
@@ -13,6 +14,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Av, Logo } from '../components/ui';
 import { STUDENT } from '../lib/data';
+import { useNotifications } from '../lib/program';
 
 const NAV = [
   { to: '/app', icon: Home, label: 'Home', end: true },
@@ -22,12 +24,14 @@ const NAV = [
   { to: '/app/mentors', icon: Users, label: 'Mentors' },
   { to: '/app/schedule', icon: Calendar, label: 'Schedule' },
   { to: '/app/applications', icon: ClipboardList, label: 'Applications' },
+  { to: '/app/notifications', icon: Bell, label: 'Notifications' },
   { to: '/app/profile', icon: User, label: 'Profile' },
 ];
 
 export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const unread = useNotifications().filter((n) => n.audience === 'student' && !n.read).length;
   return (
     <div className="flex min-h-screen bg-canvas dark:bg-slate-950">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-6 md:flex">
@@ -50,6 +54,11 @@ export function AppLayout() {
             >
               <Icon size={18} />
               {label}
+              {to === '/app/notifications' && unread > 0 && (
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[10px] font-bold text-white">
+                  {unread}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
