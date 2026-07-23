@@ -24,7 +24,8 @@
       "Bash(cp /home/ddc/projects/mobile/BACKEND_HANDOFF.md /home/ddc/projects/backend/BACKEND_HANDOFF.md && echo \"copied BACKEND_HANDOFF.md into backend/\")",
       "Bash(python3 -c ' *)",
       "Bash(rm src/app/lesson/\\\\[id\\\\].tsx src/app/quiz/\\\\[moduleId\\\\].tsx src/app/quiz/results.tsx src/app/quiz/review.tsx && rmdir src/app/lesson src/app/quiz && echo \"old routes removed\")",
-      "Bash(tee /tmp/claude-1000/-home-ddc-projects-mobile/4fd42840-40a4-4618-8cee-fd38e096776c/scratchpad/tsc-app.log)"
+      "Bash(tee /tmp/claude-1000/-home-ddc-projects-mobile/4fd42840-40a4-4618-8cee-fd38e096776c/scratchpad/tsc-app.log)",
+      "Bash(git fetch *)"
     ],
     "additionalDirectories": [
       "/home/ddc/projects/backend",
