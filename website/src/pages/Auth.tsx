@@ -129,8 +129,26 @@ export function SignUp() {
             {agreed && <Check size={11} className="text-white" strokeWidth={3.5} />}
           </span>
           <span className="text-sm text-gray-600 dark:text-slate-400">
-            I agree to the <span className="font-semibold text-blue-600 dark:text-blue-400">Terms of Service</span> and{' '}
-            <span className="font-semibold text-blue-600 dark:text-blue-400">Privacy Policy</span>
+            I agree to the{' '}
+            <a
+              href="/terms"
+              target="_blank"
+              rel="noopener"
+              onClick={(e) => e.stopPropagation()}
+              className="font-semibold text-blue-600 underline dark:text-blue-400"
+            >
+              Terms of Service
+            </a>{' '}
+            and{' '}
+            <a
+              href="/privacy"
+              target="_blank"
+              rel="noopener"
+              onClick={(e) => e.stopPropagation()}
+              className="font-semibold text-blue-600 underline dark:text-blue-400"
+            >
+              Privacy Policy
+            </a>
           </span>
         </button>
         <Btn label="Create Account" onClick={() => navigate('/onboarding')} />

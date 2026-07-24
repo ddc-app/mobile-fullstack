@@ -4,7 +4,6 @@ import { AdminLayout } from './layouts/AdminLayout';
 import { AppLayout } from './layouts/AppLayout';
 import {
   AdminDashboard,
-  ApplicantReview,
   Pipeline,
   PostSlot,
   QuestionThread,
@@ -20,6 +19,7 @@ import { Explore, OpportunityApplied, OpportunityDetail } from './pages/Explore'
 import { Home } from './pages/Home';
 import { Landing } from './pages/Landing';
 import { Learn, Module } from './pages/Learn';
+import { Privacy, Terms } from './pages/Legal';
 import { MentorLayout } from './layouts/MentorLayout';
 import {
   MentorApplicants,
@@ -31,6 +31,7 @@ import {
 } from './pages/Mentor';
 import { AskQuestion, MentorProfile, Mentors } from './pages/Mentors';
 import { MentorNotifications, StudentNotifications } from './pages/Notifications';
+import { PublicNotFound, ShellNotFound } from './pages/NotFound';
 import { EditProfile, Portfolio, Profile } from './pages/Profile';
 import {
   Applications,
@@ -51,6 +52,8 @@ export default function App() {
       <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/careers/:id" element={<CareerPath />} />
       <Route path="/testimonials" element={<Testimonials />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/privacy" element={<Privacy />} />
 
       <Route path="/app" element={<AppLayout />}>
         <Route index element={<Home />} />
@@ -75,6 +78,7 @@ export default function App() {
         <Route path="profile" element={<Profile />} />
         <Route path="profile/edit" element={<EditProfile />} />
         <Route path="portfolio" element={<Portfolio />} />
+        <Route path="*" element={<ShellNotFound to="/app" label="Back to Home" />} />
       </Route>
 
       <Route path="/mentor" element={<MentorLayout />}>
@@ -85,6 +89,7 @@ export default function App() {
         <Route path="questions" element={<MentorQuestions />} />
         <Route path="notifications" element={<MentorNotifications />} />
         <Route path="profile" element={<MentorMyProfile />} />
+        <Route path="*" element={<ShellNotFound to="/mentor" label="Back to My Shifts" />} />
       </Route>
 
       <Route path="/admin" element={<AdminLayout />}>
@@ -92,11 +97,13 @@ export default function App() {
         <Route path="applications" element={<AdminApplications />} />
         <Route path="approvals" element={<AdminApprovals />} />
         <Route path="post-slot" element={<PostSlot />} />
-        <Route path="applicants/:id" element={<ApplicantReview />} />
         <Route path="questions" element={<Questions />} />
         <Route path="questions/:id" element={<QuestionThread />} />
         <Route path="pipeline" element={<Pipeline />} />
+        <Route path="*" element={<ShellNotFound to="/admin" label="Back to Dashboard" />} />
       </Route>
+
+      <Route path="*" element={<PublicNotFound />} />
     </Routes>
   );
 }

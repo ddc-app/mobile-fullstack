@@ -69,7 +69,14 @@ export function PublicFooter() {
           </Link>
         </div>
         <p className="text-xs text-gray-400 dark:text-slate-600">
-          © 2026 shadow360 · Made for future healthcare heroes
+          © 2026 shadow360 · Made for future healthcare heroes ·{' '}
+          <Link to="/terms" className="hover:text-gray-600 dark:hover:text-slate-400">
+            Terms
+          </Link>{' '}
+          ·{' '}
+          <Link to="/privacy" className="hover:text-gray-600 dark:hover:text-slate-400">
+            Privacy
+          </Link>
         </p>
       </div>
     </footer>

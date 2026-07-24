@@ -247,52 +247,6 @@ export function PostSlot() {
   );
 }
 
-const REVIEW_SECTIONS = [
-  {
-    label: 'Personal Statement',
-    text: "I've always been drawn to emergency medicine because of its fast-paced environment and the direct impact it has on patients' lives. This shadowing experience will help me understand what that path looks like.",
-  },
-  {
-    label: 'Relevant Experience',
-    text: 'Volunteered at a local hospital for 6 months. Completed CPR certification. Participated in health science club for 2 years.',
-  },
-  {
-    label: 'Why This Opportunity',
-    text: "St. Mary's has an excellent reputation for student mentorship and I'm eager to learn from the emergency team specifically.",
-  },
-];
-
-export function ApplicantReview() {
-  const navigate = useNavigate();
-  return (
-    <div className="mx-auto max-w-2xl">
-      <PageTitle title="Applicant Review" sub="ER Shadow Shift · Jul 15" />
-      <Card className="!p-8">
-        <div className="flex items-center gap-4 rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 p-4">
-          <Av initials="MT" color="bg-amber-500" size="lg" />
-          <div className="flex-1">
-            <p className="font-bold text-gray-900 dark:text-slate-100">Maya Thompson</p>
-            <p className="text-xs font-medium text-gray-500 dark:text-slate-400">10th Grade · Westside High</p>
-          </div>
-          <Tag label="Score: 87" tone="blue" />
-        </div>
-        <div className="mt-6 flex flex-col gap-6">
-          {REVIEW_SECTIONS.map((s) => (
-            <div key={s.label}>
-              <SectionLabel>{s.label}</SectionLabel>
-              <p className="leading-relaxed text-gray-700 dark:text-slate-300">{s.text}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-8 flex gap-3">
-          <Btn label="Decline" variant="danger" onClick={() => navigate('/admin')} className="flex-1" />
-          <Btn label="Approve" onClick={() => navigate('/admin')} className="flex-1" />
-        </div>
-      </Card>
-    </div>
-  );
-}
-
 export function Questions() {
   return (
     <div className="mx-auto max-w-3xl">
