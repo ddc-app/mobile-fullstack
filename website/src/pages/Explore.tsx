@@ -5,8 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { loadResult } from '../lib/assessment';
-import { STUDENT } from '../lib/data';
-import { liveShiftById, submitApplication, useLiveShifts } from '../lib/program';
+import { demoCertify, liveShiftById, useLiveShifts } from '../lib/program';
 import {
   DAYS,
   EXPERIENCES,
@@ -87,13 +86,20 @@ export function Explore() {
       {!eligible && (
         <Card className="mb-6 flex items-center gap-3 border-amber-200! bg-amber-50/60! dark:border-amber-900/60! dark:bg-amber-950/20!">
           <span className="text-lg">🔓</span>
-          <p className="text-sm text-gray-700 dark:text-slate-300">
+          <p className="flex-1 text-sm text-gray-700 dark:text-slate-300">
             You can browse shifts now, finish the{' '}
             <Link to="/app/learn" className="font-bold text-blue-600 underline dark:text-blue-400">
               Readiness Academy
             </Link>{' '}
             and pass the assessment to unlock applying.
           </p>
+          <button
+            type="button"
+            onClick={demoCertify}
+            className="shrink-0 cursor-pointer rounded-xl border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-100 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/40"
+          >
+            Demo: certify me
+          </button>
         </Card>
       )}
 
@@ -304,20 +310,7 @@ export function OpportunityDetail() {
         </div>
 
         {eligible ? (
-          <Btn
-            label="Apply Now"
-            onClick={() => {
-              submitApplication(shift.id, {
-                name: STUDENT.name,
-                initials: STUDENT.initials,
-                school: STUDENT.school,
-                grade: STUDENT.grade,
-              });
-              navigate('/app/applied', {
-                state: { title: shift.title, location: `${shift.practice} · ${shift.location}`, date: `${shift.day} · ${shift.date}` },
-              });
-            }}
-          />
+          <Btn label="Apply Now" onClick={() => navigate(`/app/apply/${shift.id}`)} />
         ) : (
           <div className="rounded-2xl bg-gray-50 p-4 text-center dark:bg-slate-800/50">
             <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
@@ -327,6 +320,13 @@ export function OpportunityDetail() {
               Complete the Academy modules and pass the readiness assessment, then come back to apply.
             </p>
             <Btn label="Go to the Academy" variant="secondary" to="/app/learn" className="mt-3" />
+            <button
+              type="button"
+              onClick={demoCertify}
+              className="mt-3 cursor-pointer text-xs font-bold text-gray-400 underline hover:text-gray-600 dark:text-slate-500 dark:hover:text-slate-300"
+            >
+              Demo: skip ahead, certify me instantly
+            </button>
           </div>
         )}
       </Card>

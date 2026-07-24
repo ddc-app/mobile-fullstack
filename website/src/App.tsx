@@ -11,6 +11,7 @@ import {
   Questions,
 } from './pages/Admin';
 import { AdminApplications, AdminApprovals } from './pages/AdminProgram';
+import { ApplyForm } from './pages/Apply';
 import { Login, Onboarding, SignUp } from './pages/Auth';
 import { Advisor } from './pages/Advisor';
 import { Assessment } from './pages/Assessment';
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="assessment" element={<Assessment />} />
         <Route path="explore" element={<Explore />} />
         <Route path="opportunity/:id" element={<OpportunityDetail />} />
+        <Route path="apply/:id" element={<ApplyForm />} />
         <Route path="applied" element={<OpportunityApplied />} />
         <Route path="advisor" element={<Advisor />} />
         <Route path="mentors" element={<Mentors />} />

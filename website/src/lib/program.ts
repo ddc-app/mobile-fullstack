@@ -63,6 +63,32 @@ export function markAllNotificationsRead(audience: AppNotification['audience']) 
   );
 }
 
+// ── Demo helpers ────────────────────────────────────────────────────────────
+
+/**
+ * Demo shortcut: marks all nine Academy modules complete and the assessment
+ * passed, so reviewers can reach the post-certification experience (Apply,
+ * Schedule, etc.) without doing the full curriculum. Writes the same
+ * localStorage keys the real flows use, then reloads.
+ */
+export function demoCertify() {
+  const progress: Record<string, boolean> = {};
+  for (let i = 1; i <= 9; i++) progress[`m${i}`] = true;
+  localStorage.setItem('shadow360-academy-progress', JSON.stringify(progress));
+  localStorage.setItem(
+    'shadow360-assessment-result',
+    JSON.stringify({
+      pct: 92,
+      correct: 46,
+      total: 50,
+      passed: true,
+      date: new Date().toISOString(),
+      perModule: {},
+    }),
+  );
+  window.location.reload();
+}
+
 // ── Shifts (live) ───────────────────────────────────────────────────────────
 
 export interface LiveShift extends Shift {
@@ -221,6 +247,42 @@ export function resolveChangeRequest(id: string, approve: boolean, adminNote?: s
 
 // ── Applications (student applies → admin decides → mentor sees roster) ─────
 
+/**
+ * Short-answer questions on the application form — a few honest sentences
+ * instead of a formal statement of purpose.
+ */
+export const APPLICATION_QUESTIONS = [
+  {
+    id: 'why',
+    label: 'Why this shift?',
+    hint: 'What made you pick this one in particular?',
+    required: true,
+  },
+  {
+    id: 'learn',
+    label: 'What do you hope to see or learn?',
+    hint: 'A procedure, a role, how the team works, anything specific.',
+    required: true,
+  },
+  {
+    id: 'exposure',
+    label: 'Any healthcare exposure so far?',
+    hint: '"None yet" is a perfectly good answer, this just helps your mentor meet you where you are.',
+    required: true,
+  },
+  {
+    id: 'notes',
+    label: 'Anything we should know? (optional)',
+    hint: 'Accommodations, allergies, scheduling notes, or questions for the team.',
+    required: false,
+  },
+] as const;
+
+export interface ApplicationAnswer {
+  q: string;
+  a: string;
+}
+
 export interface ShiftApplication {
   id: string;
   shiftId: string;
@@ -232,6 +294,8 @@ export interface ShiftApplication {
   certified: boolean;
   status: 'pending' | 'approved' | 'declined';
   appliedAt: string;
+  /** Short-answer application responses (shown to admin and mentor). */
+  answers?: ApplicationAnswer[];
   /** Shift-day lifecycle: student checks in, reflects, completes; mentor verifies. */
   checkedInAt?: string;
   reflection?: string;
@@ -241,7 +305,7 @@ export interface ShiftApplication {
   mentorFeedback?: string;
 }
 
-const applicationsStore = createStore<ShiftApplication[]>('shadow360-applications-v3', () => [
+const applicationsStore = createStore<ShiftApplication[]>('shadow360-applications-v4', () => [
   {
     id: 'app-mine-1',
     shiftId: 'endoscopy-observation-jericho',
@@ -253,6 +317,11 @@ const applicationsStore = createStore<ShiftApplication[]>('shadow360-application
     certified: true,
     status: 'approved',
     appliedAt: 'Jul 10',
+    answers: [
+      { q: 'Why this shift?', a: 'I want to see the procedure side of GI, not just office visits, and this is the only endoscopy shift open.' },
+      { q: 'What do you hope to see or learn?', a: 'How the team keeps a scope procedure safe and calm for the patient.' },
+      { q: 'Any healthcare exposure so far?', a: 'I volunteered at a community health fair and finished all nine Academy modules.' },
+    ],
   },
   {
     id: 'app-mine-2',
@@ -265,6 +334,11 @@ const applicationsStore = createStore<ShiftApplication[]>('shadow360-application
     certified: true,
     status: 'pending',
     appliedAt: 'Jul 14',
+    answers: [
+      { q: 'Why this shift?', a: 'I want to see the same patients more than once, continuity of care is the part of medicine I am most curious about.' },
+      { q: 'What do you hope to see or learn?', a: 'How treatment plans change between visits.' },
+      { q: 'Any healthcare exposure so far?', a: 'One endoscopy observation shift coming up, plus the Academy.' },
+    ],
   },
   {
     id: 'app-1',
@@ -277,6 +351,11 @@ const applicationsStore = createStore<ShiftApplication[]>('shadow360-application
     certified: true,
     status: 'approved',
     appliedAt: 'Jul 12',
+    answers: [
+      { q: 'Why this shift?', a: 'GI is what got me interested in medicine, my grandmother sees a gastroenterologist and I want to understand her care.' },
+      { q: 'What do you hope to see or learn?', a: 'What a full clinic morning actually feels like.' },
+      { q: 'Any healthcare exposure so far?', a: 'None yet, this would be my first time in a clinic.' },
+    ],
     checkedInAt: '2026-07-21T12:00:00.000Z',
     completedAt: '2026-07-21T16:00:00.000Z',
     hours: 4,
@@ -295,6 +374,11 @@ const applicationsStore = createStore<ShiftApplication[]>('shadow360-application
     certified: true,
     status: 'pending',
     appliedAt: 'Jul 14',
+    answers: [
+      { q: 'Why this shift?', a: 'I am deciding between NP and MD and want to watch a physician-led clinic before I choose.' },
+      { q: 'What do you hope to see or learn?', a: 'How doctors explain hard news in plain language.' },
+      { q: 'Any healthcare exposure so far?', a: 'CPR certified, two years of health science club.' },
+    ],
   },
   {
     id: 'app-3',
@@ -307,6 +391,11 @@ const applicationsStore = createStore<ShiftApplication[]>('shadow360-application
     certified: true,
     status: 'pending',
     appliedAt: 'Jul 15',
+    answers: [
+      { q: 'Why this shift?', a: 'A full day would show me the pace of real clinic work, not just a highlight reel.' },
+      { q: 'What do you hope to see or learn?', a: 'Whether I actually enjoy the day-to-day, not just the idea of medicine.' },
+      { q: 'Any healthcare exposure so far?', a: 'None yet.' },
+    ],
   },
   {
     id: 'app-4',
@@ -319,12 +408,21 @@ const applicationsStore = createStore<ShiftApplication[]>('shadow360-application
     certified: false,
     status: 'pending',
     appliedAt: 'Jul 15',
+    answers: [
+      { q: 'Why this shift?', a: 'I think nursing might be my path and I want to shadow the nursing team specifically.' },
+      { q: 'What do you hope to see or learn?', a: 'What nurses handle that doctors never see.' },
+      { q: 'Any healthcare exposure so far?', a: 'My mom is a CNA, so I hear stories, but I have never observed.' },
+    ],
   },
 ]);
 
 export const useApplications = applicationsStore.use;
 
-export function submitApplication(shiftId: string, student: { name: string; initials: string; school: string; grade: string }) {
+export function submitApplication(
+  shiftId: string,
+  student: { name: string; initials: string; school: string; grade: string },
+  answers: ApplicationAnswer[],
+) {
   applicationsStore.set((list) => {
     if (list.some((a) => a.shiftId === shiftId && a.studentName === student.name)) return list;
     return [
@@ -339,6 +437,7 @@ export function submitApplication(shiftId: string, student: { name: string; init
         certified: true,
         status: 'pending',
         appliedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        answers,
       },
       ...list,
     ];

@@ -141,46 +141,65 @@ export function AdminApplications() {
   const row = (a: (typeof applications)[number], showActions: boolean) => {
     const shift = shifts.find((s) => s.id === a.shiftId);
     return (
-      <Card key={a.id} className="flex items-center gap-4">
-        <Av initials={a.initials} color={a.color} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="font-bold text-gray-900 dark:text-slate-100">{a.studentName}</p>
-            {a.certified ? (
-              <Tag label="Certified" tone="green" />
-            ) : (
-              <Tag label="Not certified" tone="red" />
-            )}
+      <Card key={a.id} className="flex flex-col gap-3">
+        <div className="flex items-center gap-4">
+          <Av initials={a.initials} color={a.color} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <p className="font-bold text-gray-900 dark:text-slate-100">{a.studentName}</p>
+              {a.certified ? (
+                <Tag label="Certified" tone="green" />
+              ) : (
+                <Tag label="Not certified" tone="red" />
+              )}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-slate-400">
+              {a.grade} · {a.school}
+            </p>
+            <p className="mt-0.5 text-xs text-gray-400 dark:text-slate-500">
+              {shift?.title ?? a.shiftId} · applied {a.appliedAt}
+            </p>
           </div>
-          <p className="text-xs text-gray-500 dark:text-slate-400">
-            {a.grade} · {a.school}
-          </p>
-          <p className="mt-0.5 text-xs text-gray-400 dark:text-slate-500">
-            {shift?.title ?? a.shiftId} · applied {a.appliedAt}
-          </p>
+          {showActions ? (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setApplicationStatus(a.id, 'approved')}
+                className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-bold text-white hover:bg-emerald-600"
+              >
+                <Check size={14} strokeWidth={3} /> Approve
+              </button>
+              <button
+                type="button"
+                onClick={() => setApplicationStatus(a.id, 'declined')}
+                className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gray-100 px-3.5 py-2 text-sm font-bold text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                <X size={14} strokeWidth={3} /> Decline
+              </button>
+            </div>
+          ) : (
+            <Tag
+              label={a.status[0].toUpperCase() + a.status.slice(1)}
+              tone={a.status === 'approved' ? 'green' : 'red'}
+            />
+          )}
         </div>
-        {showActions ? (
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setApplicationStatus(a.id, 'approved')}
-              className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-bold text-white hover:bg-emerald-600"
-            >
-              <Check size={14} strokeWidth={3} /> Approve
-            </button>
-            <button
-              type="button"
-              onClick={() => setApplicationStatus(a.id, 'declined')}
-              className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gray-100 px-3.5 py-2 text-sm font-bold text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-            >
-              <X size={14} strokeWidth={3} /> Decline
-            </button>
-          </div>
-        ) : (
-          <Tag
-            label={a.status[0].toUpperCase() + a.status.slice(1)}
-            tone={a.status === 'approved' ? 'green' : 'red'}
-          />
+        {a.answers && a.answers.length > 0 && (
+          <details className="rounded-xl bg-gray-50 dark:bg-slate-800/50" open={showActions}>
+            <summary className="cursor-pointer px-4 py-2.5 text-xs font-bold tracking-wider text-gray-500 uppercase select-none dark:text-slate-400">
+              Application answers ({a.answers.length})
+            </summary>
+            <div className="flex flex-col gap-3 px-4 pb-4">
+              {a.answers.map((ans) => (
+                <div key={ans.q}>
+                  <p className="text-xs font-bold text-gray-500 dark:text-slate-400">{ans.q}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-gray-700 dark:text-slate-300">
+                    {ans.a}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </details>
         )}
       </Card>
     );
