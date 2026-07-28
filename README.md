@@ -55,3 +55,11 @@ Join our community of developers creating universal apps.
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
 
+
+
+
+//add a mentor feedback section for each student from each mentor. 
+//add a request lor - a stanndard lor - students did x hours in y office with z mentor(s) from date to dates. performanc review
+//terms and condistion for the website and app - a standard one that says by using shadow360 you agree to share so and so information
+
+
