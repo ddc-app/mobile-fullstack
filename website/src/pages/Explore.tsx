@@ -1,10 +1,11 @@
-import { Calendar, Check, CheckCircle, Circle, Clock, MapPin, Sparkles, Users } from 'lucide-react';
+import { Calendar, Check, CheckCircle, Circle, Clock, HeartPulse, MapPin, Sparkles, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { loadResult } from '../lib/assessment';
+import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import { demoCertify, liveShiftById, useLiveShifts } from '../lib/program';
 import {
   DAYS,
@@ -338,6 +339,10 @@ export function OpportunityApplied() {
   const { state } = useLocation() as {
     state: { title?: string; location?: string; date?: string } | null;
   };
+  const healthDocs = useHealthDocs();
+  const healthDone = ALL_HEALTH_REQUIREMENTS.filter((r) => healthDocs[r.id]).length;
+  const healthTotal = ALL_HEALTH_REQUIREMENTS.length;
+  const healthComplete = healthDone === healthTotal;
   const rows = [
     { label: 'Opportunity', value: state?.title ?? 'Shadowing shift' },
     { label: 'Location', value: state?.location ?? 'Partner practice' },
@@ -366,7 +371,30 @@ export function OpportunityApplied() {
           The practice will review your application and confirm your spot. You&apos;ll get next steps
           with your confirmation.
         </p>
-        <div className="mt-8 flex w-full flex-col gap-3">
+
+        <Link
+          to="/app/health"
+          className={`mt-5 block w-full rounded-2xl border p-4 text-left transition-shadow hover:shadow-md ${
+            healthComplete
+              ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/20'
+              : 'border-amber-200 bg-amber-50/60 dark:border-amber-900/60 dark:bg-amber-950/20'
+          }`}
+        >
+          <p className="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-slate-100">
+            <HeartPulse
+              size={16}
+              className={healthComplete ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}
+            />
+            {healthComplete ? 'Health requirements complete' : 'Next step: health requirements'}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-slate-400">
+            {healthComplete
+              ? `All ${healthTotal} documents are in. You're clear for your first shift.`
+              : `${healthDone} of ${healthTotal} documents uploaded. Your physical, titers, and vaccine records must be in before your first shift, tap to upload them.`}
+          </p>
+        </Link>
+
+        <div className="mt-6 flex w-full flex-col gap-3">
           <Btn label="Back to Explore" to="/app/explore" />
           <Btn label="Track in My Applications" variant="ghost" to="/app/applications" />
         </div>

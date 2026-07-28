@@ -1,9 +1,10 @@
-import { Award, Calendar, CheckCircle, ChevronRight, Clock, Mail, MapPin } from 'lucide-react';
+import { Award, Calendar, CheckCircle, ChevronRight, Clock, HeartPulse, Mail, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
 import { STUDENT } from '../lib/data';
+import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import {
   checkInApplication,
   completeApplication,
@@ -46,6 +47,10 @@ export function Schedule() {
   const upcoming = apps.filter((a) => a.status === 'approved' && !a.completedAt);
   const pending = apps.filter((a) => a.status === 'pending');
   const past = apps.filter((a) => a.completedAt);
+
+  const healthDocs = useHealthDocs();
+  const healthDone = ALL_HEALTH_REQUIREMENTS.filter((r) => healthDocs[r.id]).length;
+  const healthMissing = ALL_HEALTH_REQUIREMENTS.length - healthDone;
 
   const shiftCard = (a: ShiftApplication, opts: { canCheckIn?: boolean; done?: boolean }) => {
     const s = liveShiftById(a.shiftId);
@@ -97,6 +102,22 @@ export function Schedule() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle title="My Schedule" sub="Your upcoming shadowing shifts." />
+
+      {apps.length > 0 && healthMissing > 0 && (
+        <Link
+          to="/app/health"
+          className="mb-6 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 transition-shadow hover:shadow-md dark:border-amber-900/60 dark:bg-amber-950/20"
+        >
+          <HeartPulse size={18} className="shrink-0 text-amber-600 dark:text-amber-400" />
+          <p className="text-sm text-gray-700 dark:text-slate-300">
+            <span className="font-bold">
+              {healthMissing} health document{healthMissing === 1 ? '' : 's'} still needed
+            </span>{' '}
+            before your first shift. Tap to upload your physical, titers, and vaccine records.
+          </p>
+        </Link>
+      )}
+
       <div className="flex flex-col gap-8">
         <div>
           <SectionLabel>Upcoming</SectionLabel>

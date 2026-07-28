@@ -62,7 +62,7 @@ export function Terms() {
         <p>
           You must be at least 13 years old to use shadow360. If you are under 18, a parent or
           guardian must consent to your participation, and certain activities (like attending a
-          shadowing shift) require their signed consent.
+          shadowing shift) require their signed consent. 
         </p>
         <p>
           You agree to provide accurate information about yourself, keep your login private, and
@@ -134,6 +134,9 @@ export function Terms() {
           Care. (Contact address pending.)
         </p>
       </Section>
+
+      
+
     </LegalShell>
   );
 }

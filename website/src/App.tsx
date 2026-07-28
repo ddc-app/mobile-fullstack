@@ -16,6 +16,7 @@ import { Advisor } from './pages/Advisor';
 import { Assessment } from './pages/Assessment';
 import { CareerPath } from './pages/CareerPath';
 import { Explore, OpportunityApplied, OpportunityDetail } from './pages/Explore';
+import { HealthRequirements } from './pages/Health';
 import { Home } from './pages/Home';
 import { Landing } from './pages/Landing';
 import { Learn, Module } from './pages/Learn';
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="opportunity/:id" element={<OpportunityDetail />} />
         <Route path="apply/:id" element={<ApplyForm />} />
         <Route path="applied" element={<OpportunityApplied />} />
+        <Route path="health" element={<HealthRequirements />} />
         <Route path="advisor" element={<Advisor />} />
         <Route path="mentors" element={<Mentors />} />
         <Route path="mentors/:id" element={<MentorProfile />} />
