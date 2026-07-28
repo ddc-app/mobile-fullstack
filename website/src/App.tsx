@@ -20,7 +20,7 @@ import { HealthRequirements } from './pages/Health';
 import { Home } from './pages/Home';
 import { Landing } from './pages/Landing';
 import { Learn, Module } from './pages/Learn';
-import { Privacy, Terms } from './pages/Legal';
+import { ConsentWaiver, Privacy, Terms } from './pages/Legal';
 import { MentorLayout } from './layouts/MentorLayout';
 import {
   MentorApplicants,
@@ -66,6 +66,7 @@ export default function App() {
         <Route path="apply/:id" element={<ApplyForm />} />
         <Route path="applied" element={<OpportunityApplied />} />
         <Route path="health" element={<HealthRequirements />} />
+        <Route path="consent" element={<ConsentWaiver />} />
         <Route path="advisor" element={<Advisor />} />
         <Route path="mentors" element={<Mentors />} />
         <Route path="mentors/:id" element={<MentorProfile />} />

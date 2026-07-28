@@ -1,7 +1,9 @@
-import { CheckCircle2, FileText, Info, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, FileText, Info, PenLine, Trash2, Upload } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useRef, useState } from 'react';
 
 import { Card, PageTitle, ProgressBar, SectionLabel, Tag } from '../components/ui';
+import { useConsent } from '../lib/consent';
 import {
   ALL_HEALTH_REQUIREMENTS,
   HEALTH_GROUPS,
@@ -90,6 +92,7 @@ function RequirementRow({ req }: { req: HealthRequirement }) {
 
 export function HealthRequirements() {
   const docs = useHealthDocs();
+  const consent = useConsent();
   const done = ALL_HEALTH_REQUIREMENTS.filter((r) => docs[r.id]).length;
   const total = ALL_HEALTH_REQUIREMENTS.length;
   const complete = done === total;
@@ -100,6 +103,32 @@ export function HealthRequirements() {
         title="Health Requirements"
         sub="Before your first shift, upload proof of each item below as a PDF. Your care team can't host you until these are in."
       />
+
+      {/* Consent & waiver */}
+      <Link
+        to="/app/consent"
+        className={`mb-4 flex items-center gap-3 rounded-2xl border p-4 transition-shadow hover:shadow-md ${
+          consent
+            ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/20'
+            : 'border-amber-200 bg-amber-50/60 dark:border-amber-900/60 dark:bg-amber-950/20'
+        }`}
+      >
+        <PenLine
+          size={18}
+          className={`shrink-0 ${consent ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}
+        />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold text-gray-900 dark:text-slate-100">
+            Consent, assumption of risk & release of liability
+          </p>
+          <p className="text-xs text-gray-600 dark:text-slate-400">
+            {consent
+              ? `Signed by ${consent.studentName}${consent.parentName ? ` and ${consent.parentName}` : ''} on ${consent.signedAt}`
+              : 'Not signed yet. You and your parent or guardian sign it electronically, tap to review and sign.'}
+          </p>
+        </div>
+        <Tag label={consent ? 'Signed' : 'Action needed'} tone={consent ? 'green' : 'amber'} />
+      </Link>
 
       {/* Progress */}
       <Card className="mb-6 flex items-center gap-4">

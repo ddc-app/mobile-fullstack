@@ -39,7 +39,7 @@ export const HEALTH_GROUPS: HealthGroup[] = [
       {
         id: 'meningitis',
         name: 'Meningitis Booster',
-        desc: 'Attach proof of meningitis vaccine and booster',
+        desc: 'Proof of meningitis vaccine and booster. The booster dose is given at age 16 for ongoing protection.',
       },
     ],
   },
