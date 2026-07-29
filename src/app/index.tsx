@@ -1,5 +1,5 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Star } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,7 +13,11 @@ export default function SplashScreen() {
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={styles.center}>
         <View style={styles.logo}>
-          <Star size={44} color={C.white} fill={C.white} />
+          <Image
+            source={require('@/assets/images/logo-mark.png')}
+            style={styles.logoMark}
+            contentFit="contain"
+          />
         </View>
         <View style={styles.titleWrap}>
           <Text style={styles.title}>shadow360</Text>
@@ -46,12 +50,19 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: C.primary,
+    backgroundColor: C.white,
+    borderWidth: 1,
+    borderColor: C.gray200,
+    padding: 16,
     shadowColor: '#000',
     shadowOpacity: 0.15,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
+  },
+  logoMark: {
+    width: '100%',
+    height: '100%',
   },
   titleWrap: {
     alignItems: 'center',
