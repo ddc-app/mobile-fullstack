@@ -5,13 +5,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Btn, Card, SectionLabel } from '../components/ui';
 import { ACADEMY_MODULES } from '../lib/academy';
 import {
-  buildExam,
-  EXAM_MINUTES,
-  PASS_PCT,
-  saveResult,
-  type AssessmentResult,
-  type ExamQuestion,
-} from '../lib/assessment';
+  ApiError,
+  saveAttemptAnswers,
+  startAttempt,
+  submitAttempt,
+  type Attempt,
+  type SubmitResult,
+} from '../lib/api';
+import { PASS_PCT, saveResult } from '../lib/assessment';
 
 function formatTime(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -53,53 +54,85 @@ function ScoreDonut({ pct }: { pct: number }) {
   );
 }
 
-function computeResult(exam: ExamQuestion[], answers: (number | null)[]): AssessmentResult {
-  const perModule: Record<string, { correct: number; total: number }> = {};
-  let correct = 0;
-  exam.forEach((q, i) => {
-    const pm = (perModule[q.module] ??= { correct: 0, total: 0 });
-    pm.total += 1;
-    if (answers[i] === q.correct) {
-      correct += 1;
-      pm.correct += 1;
-    }
-  });
-  const pct = Math.round((correct / exam.length) * 100);
-  return {
-    pct,
-    correct,
-    total: exam.length,
-    passed: pct >= PASS_PCT,
-    date: new Date().toISOString(),
-    perModule,
-  };
-}
-
+/**
+ * The exam is server-driven: the backend draws the 50 questions (without the
+ * answer key), stamps the 60-minute deadline, stores autosaved answers so the
+ * attempt survives a refresh, and scores on submit. This page is the UI shell
+ * around that attempt.
+ */
 export function Assessment() {
   const navigate = useNavigate();
-  const [exam] = useState<ExamQuestion[]>(() => buildExam());
-  const [answers, setAnswers] = useState<(number | null)[]>(() => exam.map(() => null));
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [qi, setQi] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(EXAM_MINUTES * 60);
+  const [secondsLeft, setSecondsLeft] = useState(0);
   const [confirming, setConfirming] = useState(false);
-  const [result, setResult] = useState<AssessmentResult | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<SubmitResult | null>(null);
   const [showAllReview, setShowAllReview] = useState(false);
   const submittedRef = useRef(false);
 
+  // Start (or resume) the server attempt.
+  useEffect(() => {
+    let active = true;
+    startAttempt()
+      .then((a) => {
+        if (!active) return;
+        setAttempt(a);
+        setAnswers(a.questions.map((q) => q.selected_index));
+        setSecondsLeft(a.seconds_remaining);
+      })
+      .catch((e) => {
+        if (!active) return;
+        setLoadError(
+          e instanceof ApiError && e.status === 401
+            ? 'Please log in to take the assessment.'
+            : 'Could not reach the backend. Is it running on :8000?',
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const answeredCount = answers.filter((a) => a !== null).length;
 
-  const submit = () => {
-    if (submittedRef.current) return;
+  const submit = async () => {
+    if (submittedRef.current || !attempt) return;
     submittedRef.current = true;
-    const r = computeResult(exam, answers);
-    saveResult(r);
-    setResult(r);
+    setSubmitting(true);
+    try {
+      // Flush every answer first — the server scores what IT has saved.
+      await saveAttemptAnswers(
+        attempt.id,
+        attempt.questions.map((q, i) => ({ question_id: q.question_id, selected_index: answers[i] })),
+      ).catch(() => {}); // past-deadline autosave is rejected; submit still scores saved answers
+      const r = await submitAttempt(attempt.id);
+      // Cache for the display pages (Home/Profile/Explore read this). The
+      // server's certificate is the source of truth; `certified` is sticky.
+      saveResult({
+        pct: r.score_pct,
+        correct: r.correct,
+        total: r.total,
+        passed: r.certified || r.passed,
+        date: new Date().toISOString(),
+        perModule: r.per_module,
+      });
+      setResult(r);
+    } catch {
+      submittedRef.current = false;
+      setLoadError('Submitting failed. Check your connection and try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
   const submitRef = useRef(submit);
   submitRef.current = submit;
 
+  // Countdown from the server-stamped deadline; auto-submit at zero.
   useEffect(() => {
-    if (result) return;
+    if (result || !attempt) return;
     const id = setInterval(() => {
       setSecondsLeft((s) => {
         if (s <= 1) {
@@ -111,12 +144,49 @@ export function Assessment() {
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [result]);
+  }, [result, attempt]);
+
+  const pick = (idx: number) => {
+    if (!attempt) return;
+    setAnswers((a) => {
+      const next = [...a];
+      next[qi] = idx;
+      return next;
+    });
+    // Autosave in the background so the attempt survives a refresh.
+    saveAttemptAnswers(attempt.id, [
+      { question_id: attempt.questions[qi].question_id, selected_index: idx },
+    ]).catch(() => {});
+  };
+
+  // ── Loading / error ───────────────────────────────────────────────────────
+  if (loadError && !result) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <Card className="!p-8 text-center">
+          <p className="text-sm font-semibold text-red-600 dark:text-red-400">{loadError}</p>
+          <div className="mt-5 flex flex-col gap-2.5">
+            <Btn label="Try again" onClick={() => navigate(0)} />
+            <Btn label="Back to Academy" variant="ghost" to="/app/learn" />
+          </div>
+        </Card>
+      </div>
+    );
+  }
+  if (!attempt) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <Card className="!p-8 text-center">
+          <p className="text-sm font-semibold text-gray-500 dark:text-slate-400">Preparing your exam…</p>
+        </Card>
+      </div>
+    );
+  }
 
   // ── Results ───────────────────────────────────────────────────────────────
   if (result) {
-    const missed = exam.map((q, i) => ({ q, i })).filter(({ q, i }) => answers[i] !== q.correct);
-    const review = showAllReview ? exam.map((q, i) => ({ q, i })) : missed;
+    const missed = result.review.map((q, i) => ({ q, i })).filter(({ q }) => !q.is_correct);
+    const review = showAllReview ? result.review.map((q, i) => ({ q, i })) : missed;
     return (
       <div className="mx-auto max-w-2xl">
         <Card className="flex flex-col items-center !p-8 text-center">
@@ -135,9 +205,14 @@ export function Assessment() {
               ? 'You met the Shadow360 readiness standard. Your certificate and badge are on the way.'
               : `You need ${PASS_PCT}% to pass. Review the modules below and try again, you can retake it anytime.`}
           </p>
+          {result.certificate && (
+            <p className="mt-2 text-xs font-bold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
+              Certificate {result.certificate.serial}
+            </p>
+          )}
 
           <div className="mt-4 flex flex-col items-center gap-2 sm:flex-row sm:gap-8">
-            <ScoreDonut pct={result.pct} />
+            <ScoreDonut pct={result.score_pct} />
             <div className="flex gap-6 sm:flex-col sm:gap-3 sm:text-left">
               <div>
                 <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{result.correct}</p>
@@ -158,8 +233,8 @@ export function Assessment() {
         <Card className="mt-6">
           <SectionLabel>Performance by module</SectionLabel>
           <div className="flex flex-col gap-3.5">
-            {ACADEMY_MODULES.filter((m) => result.perModule[m.id]).map((m) => {
-              const pm = result.perModule[m.id];
+            {ACADEMY_MODULES.filter((m) => result.per_module[m.id]).map((m) => {
+              const pm = result.per_module[m.id];
               const pct = Math.round((pm.correct / pm.total) * 100);
               return (
                 <div key={m.id}>
@@ -195,45 +270,43 @@ export function Assessment() {
             </Card>
           ) : (
             <div className="flex flex-col gap-3">
-              {review.map(({ q, i }) => {
-                const chosen = answers[i];
-                const isCorrect = chosen === q.correct;
-                return (
-                  <Card key={q.id}>
-                    <div className="flex items-start gap-3">
-                      <span
-                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                          isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/40' : 'bg-red-50 dark:bg-red-950/40'
-                        }`}
-                      >
-                        {isCorrect ? (
-                          <Check size={14} className="text-emerald-500" strokeWidth={3} />
-                        ) : (
-                          <X size={14} className="text-red-500" strokeWidth={3} />
-                        )}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-gray-900 dark:text-slate-100">
-                          Q{i + 1}. {q.question}
+              {review.map(({ q, i }) => (
+                <Card key={q.question_id}>
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                        q.is_correct ? 'bg-emerald-50 dark:bg-emerald-950/40' : 'bg-red-50 dark:bg-red-950/40'
+                      }`}
+                    >
+                      {q.is_correct ? (
+                        <Check size={14} className="text-emerald-500" strokeWidth={3} />
+                      ) : (
+                        <X size={14} className="text-red-500" strokeWidth={3} />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-gray-900 dark:text-slate-100">
+                        Q{i + 1}. {q.prompt}
+                      </p>
+                      <p className="mt-1.5 text-sm">
+                        <span className="font-semibold text-gray-400 dark:text-slate-500">Your answer: </span>
+                        <span className={q.is_correct ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'font-semibold text-red-600 dark:text-red-400'}>
+                          {q.your_index === null ? 'Not answered' : q.options[q.your_index]}
+                        </span>
+                      </p>
+                      {!q.is_correct && (
+                        <p className="mt-0.5 text-sm">
+                          <span className="font-semibold text-gray-400 dark:text-slate-500">Correct: </span>
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">{q.options[q.correct_index]}</span>
                         </p>
-                        <p className="mt-1.5 text-sm">
-                          <span className="font-semibold text-gray-400 dark:text-slate-500">Your answer: </span>
-                          <span className={isCorrect ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'font-semibold text-red-600 dark:text-red-400'}>
-                            {chosen === null ? 'Not answered' : q.options[chosen]}
-                          </span>
-                        </p>
-                        {!isCorrect && (
-                          <p className="mt-0.5 text-sm">
-                            <span className="font-semibold text-gray-400 dark:text-slate-500">Correct: </span>
-                            <span className="font-semibold text-emerald-600 dark:text-emerald-400">{q.options[q.correct]}</span>
-                          </p>
-                        )}
+                      )}
+                      {q.explanation && (
                         <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-slate-400">{q.explanation}</p>
-                      </div>
+                      )}
                     </div>
-                  </Card>
-                );
-              })}
+                  </div>
+                </Card>
+              ))}
             </div>
           )}
         </div>
@@ -251,9 +324,10 @@ export function Assessment() {
   }
 
   // ── Exam ──────────────────────────────────────────────────────────────────
-  const q = exam[qi];
+  const q = attempt.questions[qi];
+  const total = attempt.questions.length;
   const lowTime = secondsLeft < 5 * 60;
-  const isLast = qi === exam.length - 1;
+  const isLast = qi === total - 1;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -263,7 +337,7 @@ export function Assessment() {
             Readiness Assessment
           </p>
           <p className="mt-0.5 text-sm font-semibold text-gray-500 dark:text-slate-400">
-            Question {qi + 1} of {exam.length} · {answeredCount} answered
+            Question {qi + 1} of {total} · {answeredCount} answered
           </p>
         </div>
         <span
@@ -280,7 +354,7 @@ export function Assessment() {
       <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-slate-700">
         <div
           className="h-1.5 rounded-full bg-emerald-500 transition-all duration-300"
-          style={{ width: `${((qi + 1) / exam.length) * 100}%` }}
+          style={{ width: `${((qi + 1) / total) * 100}%` }}
         />
       </div>
 
@@ -291,7 +365,7 @@ export function Assessment() {
             <p className="mt-1 text-sm leading-relaxed text-gray-700 dark:text-slate-300">{q.situation}</p>
           </div>
         )}
-        <h2 className="text-lg leading-snug font-extrabold text-gray-900 dark:text-slate-100">{q.question}</h2>
+        <h2 className="text-lg leading-snug font-extrabold text-gray-900 dark:text-slate-100">{q.prompt}</h2>
         <div className="mt-5 flex flex-col gap-3">
           {q.options.map((opt, idx) => {
             const selected = answers[qi] === idx;
@@ -299,13 +373,7 @@ export function Assessment() {
               <button
                 key={opt}
                 type="button"
-                onClick={() =>
-                  setAnswers((a) => {
-                    const next = [...a];
-                    next[qi] = idx;
-                    return next;
-                  })
-                }
+                onClick={() => pick(idx)}
                 className={`cursor-pointer rounded-2xl border-2 p-4 text-left text-sm font-semibold transition-colors ${
                   selected
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
@@ -333,7 +401,7 @@ export function Assessment() {
         ) : (
           <button
             type="button"
-            onClick={() => setQi((i) => Math.min(exam.length - 1, i + 1))}
+            onClick={() => setQi((i) => Math.min(total - 1, i + 1))}
             className="flex cursor-pointer items-center gap-1 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
           >
             Next <ChevronRight size={16} />
@@ -343,7 +411,7 @@ export function Assessment() {
 
       {/* Question navigator */}
       <div className="mt-6 flex flex-wrap gap-1.5">
-        {exam.map((_, i) => (
+        {attempt.questions.map((_, i) => (
           <button
             key={i}
             type="button"
@@ -363,7 +431,7 @@ export function Assessment() {
       </div>
 
       <p className="mt-4 text-center text-xs text-gray-400 dark:text-slate-500">
-        You can revisit and change answers anytime before submitting.{' '}
+        Answers save automatically — you can refresh or come back and pick up where you left off.{' '}
         <Link to="/app/module/m10" className="font-semibold text-gray-500 underline dark:text-slate-400">
           Exit without submitting
         </Link>
@@ -378,12 +446,12 @@ export function Assessment() {
           >
             <h3 className="text-lg font-extrabold text-gray-900 dark:text-slate-100">Submit your exam?</h3>
             <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">
-              {answeredCount === exam.length
-                ? `All ${exam.length} questions answered. Ready to see your score?`
-                : `You've answered ${answeredCount} of ${exam.length}. Unanswered questions count as incorrect.`}
+              {answeredCount === total
+                ? `All ${total} questions answered. Ready to see your score?`
+                : `You've answered ${answeredCount} of ${total}. Unanswered questions count as incorrect.`}
             </p>
             <div className="mt-5 flex flex-col gap-2.5">
-              <Btn label="Submit and see results" onClick={submit} />
+              <Btn label={submitting ? 'Scoring…' : 'Submit and see results'} onClick={submitting ? undefined : submit} />
               <Btn label="Keep working" variant="secondary" onClick={() => setConfirming(false)} />
             </div>
           </div>

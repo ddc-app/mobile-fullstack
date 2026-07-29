@@ -121,3 +121,69 @@ export async function getAcademyProgress(): Promise<Record<string, boolean>> {
 export function completeModule(code: string): Promise<unknown> {
   return request('POST', `/academy/modules/${code}/complete`);
 }
+
+// --- Assessment ---
+// The server draws the exam (no answer key in the payload), enforces the
+// 60-minute deadline, and scores on submit.
+
+export interface AttemptQuestion {
+  question_id: number;
+  module_code: string;
+  situation: string | null;
+  prompt: string;
+  options: string[];
+  selected_index: number | null; // saved answer, for resume
+}
+
+export interface Attempt {
+  id: number;
+  started_at: string;
+  expires_at: string;
+  seconds_remaining: number;
+  submitted: boolean;
+  questions: AttemptQuestion[];
+  score_pct: number | null;
+  passed: boolean | null;
+  per_module: Record<string, { correct: number; total: number }> | null;
+}
+
+export interface ReviewItem {
+  question_id: number;
+  module_code: string;
+  prompt: string;
+  options: string[];
+  your_index: number | null;
+  correct_index: number;
+  is_correct: boolean;
+  explanation: string | null;
+}
+
+export interface SubmitResult {
+  attempt_id: number;
+  score_pct: number;
+  passed: boolean;
+  correct: number;
+  total: number;
+  per_module: Record<string, { correct: number; total: number }>;
+  certified: boolean;
+  certificate: { serial: string; issued_at: string } | null;
+  review: ReviewItem[];
+}
+
+/** Start a new attempt, or resume the open one (server decides). */
+export function startAttempt(): Promise<Attempt> {
+  return request<Attempt>('POST', '/assessment/attempts');
+}
+
+/** Autosave answers (indexes into each question's shuffled options). */
+export function saveAttemptAnswers(
+  attemptId: number,
+  answers: { question_id: number; selected_index: number | null }[],
+): Promise<Attempt> {
+  return request<Attempt>('PATCH', `/assessment/attempts/${attemptId}/answers`, { answers });
+}
+
+/** Submit for server-side scoring; issues the certificate at >= 85%. */
+export function submitAttempt(attemptId: number): Promise<SubmitResult> {
+  return request<SubmitResult>('POST', `/assessment/attempts/${attemptId}/submit`);
+}
