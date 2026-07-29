@@ -1,8 +1,9 @@
 import { Award, Calendar, CheckCircle, ChevronRight, Clock, HeartPulse, Mail, MapPin } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
+import { getMyApplications, submitReflection } from '../lib/api';
 import { STUDENT } from '../lib/data';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import {
@@ -249,7 +250,16 @@ export function Reflection() {
           label="Submit Reflection"
           onClick={() => {
             if (!text.trim()) return;
-            completeApplication(app.id, text.trim(), hours);
+            const reflection = text.trim();
+            completeApplication(app.id, reflection, hours);
+            // Best-effort mirror to the backend: match the server application
+            // by shift slug (works once it's approved server-side).
+            getMyApplications()
+              .then((list) => {
+                const match = list.find((sa) => sa.shift.id === app.shiftId);
+                if (match) return submitReflection(match.id, reflection);
+              })
+              .catch(() => {});
             navigate(`/app/shift-complete?app=${app.id}`);
           }}
           className="mt-5 w-full"
@@ -401,6 +411,18 @@ const APP_STATUS_LABEL: Record<string, string> = {
 
 export function Applications() {
   const apps = useMyApps();
+  // Overlay the backend's status (by shift slug) so real approvals/declines
+  // made against the API show through, even though the list itself is local.
+  const [serverStatus, setServerStatus] = useState<Record<string, string>>({});
+  useEffect(() => {
+    getMyApplications()
+      .then((list) => {
+        const byShift: Record<string, string> = {};
+        for (const a of list) byShift[a.shift.id] = a.status;
+        setServerStatus(byShift);
+      })
+      .catch(() => {});
+  }, []);
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle title="My Applications" sub="Track everything you've applied to." />
@@ -426,7 +448,9 @@ export function Applications() {
             <tbody>
               {apps.map((a, i) => {
                 const s = liveShiftById(a.shiftId);
-                const label = a.completedAt ? 'Completed' : APP_STATUS_LABEL[a.status];
+                const remote = serverStatus[a.shiftId];
+                const status = remote && APP_STATUS_LABEL[remote] ? remote : a.status;
+                const label = a.completedAt ? 'Completed' : APP_STATUS_LABEL[status];
                 return (
                   <tr
                     key={a.id}

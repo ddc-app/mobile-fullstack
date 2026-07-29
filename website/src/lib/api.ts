@@ -244,3 +244,52 @@ export function applyToShift(slug: string): Promise<unknown> {
 export function putAvailability(days: string[], blocks: string[]): Promise<unknown> {
   return request('PUT', '/me/availability', { days, blocks });
 }
+
+// --- My applications & post-shift ---
+
+export interface MyApplication {
+  id: number;
+  status: string; // pending | approved | declined | canceled
+  applied_at: string;
+  reviewed_at: string | null;
+  shift: {
+    id: string; // slug
+    title: string;
+    location: string | null;
+    day: string | null;
+    block: string | null;
+    date: string | null;
+  };
+  reflection: string | null;
+  hours_verified: number | null;
+}
+
+export function getMyApplications(): Promise<MyApplication[]> {
+  return request<MyApplication[]>('GET', '/me/applications');
+}
+
+/** Student reflection on an approved shift (server application id). */
+export function submitReflection(applicationId: number, text: string): Promise<unknown> {
+  return request('POST', `/applications/${applicationId}/reflection`, { text });
+}
+
+// --- Compliance documents ---
+
+export type DocumentKind = 'hipaa' | 'parent_consent' | 'vaccination';
+
+export interface MyDocuments {
+  hipaa_signed: boolean;
+  parent_consent_signed: boolean;
+  vaccination_signed: boolean;
+  parent_consent_required: boolean;
+  missing_documents: string[];
+}
+
+export function getMyDocuments(): Promise<MyDocuments> {
+  return request<MyDocuments>('GET', '/me/documents');
+}
+
+/** Record a signed document server-side (unlocks the apply gate). */
+export function signDocument(kind: DocumentKind): Promise<MyDocuments> {
+  return request<MyDocuments>('POST', '/me/documents', { kind });
+}

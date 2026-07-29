@@ -1,5 +1,5 @@
 import { CheckCircle2, Download, FileSignature, FileText, Trash2, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { Card, PageTitle, SectionLabel, Tag } from '../components/ui';
@@ -10,12 +10,28 @@ import {
   useAgreementUploads,
   type AgreementForm,
 } from '../lib/agreements';
+import { getMyDocuments, signDocument, type DocumentKind } from '../lib/api';
 
-function AgreementRow({ form }: { form: AgreementForm }) {
+/** Which backend document each agreement form signs. */
+const KIND_BY_FORM: Record<string, DocumentKind> = {
+  consent: 'parent_consent',
+  hipaa: 'hipaa',
+};
+
+function AgreementRow({
+  form,
+  serverSigned,
+  onSigned,
+}: {
+  form: AgreementForm;
+  serverSigned: boolean;
+  onSigned: (formId: string) => void;
+}) {
   const uploads = useAgreementUploads();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState(false);
   const upload = uploads[form.id];
+  const signed = Boolean(upload) || serverSigned;
 
   const onFile = (file: File | undefined) => {
     if (!file) return;
@@ -25,6 +41,7 @@ function AgreementRow({ form }: { form: AgreementForm }) {
     }
     setError(false);
     recordAgreementUpload(form.id, file);
+    onSigned(form.id); // records the signature server-side (unlocks applying)
   };
 
   return (
@@ -32,19 +49,19 @@ function AgreementRow({ form }: { form: AgreementForm }) {
       <div className="flex items-start gap-3">
         <span
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-            upload
+            signed
               ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
               : 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400'
           }`}
         >
-          {upload ? <CheckCircle2 size={19} /> : <FileSignature size={18} />}
+          {signed ? <CheckCircle2 size={19} /> : <FileSignature size={18} />}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <p className="text-sm leading-snug font-bold text-gray-900 dark:text-slate-100">
               {form.name}
             </p>
-            <Tag label={upload ? 'Uploaded' : 'Action needed'} tone={upload ? 'green' : 'amber'} />
+            <Tag label={signed ? (upload ? 'Uploaded' : 'On file') : 'Action needed'} tone={signed ? 'green' : 'amber'} />
           </div>
           <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">{form.desc}</p>
           {upload && (
@@ -53,6 +70,11 @@ function AgreementRow({ form }: { form: AgreementForm }) {
               <span className="font-normal text-gray-400 dark:text-slate-500">
                 · {upload.sizeKb} KB · uploaded {upload.uploadedAt}
               </span>
+            </p>
+          )}
+          {!upload && serverSigned && (
+            <p className="mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              Signed and on file with the program.
             </p>
           )}
           {error && <p className="mt-2 text-xs font-semibold text-red-500">PDF files only.</p>}
@@ -103,7 +125,25 @@ function AgreementRow({ form }: { form: AgreementForm }) {
 
 export function Agreements() {
   const uploads = useAgreementUploads();
-  const done = AGREEMENT_FORMS.filter((f) => uploads[f.id]).length;
+  const [serverSigned, setServerSigned] = useState<Record<string, boolean>>({});
+
+  // The backend is the authority the apply gate checks — reflect its state here.
+  useEffect(() => {
+    getMyDocuments()
+      .then((d) =>
+        setServerSigned({ consent: d.parent_consent_signed, hipaa: d.hipaa_signed }),
+      )
+      .catch(() => {}); // not signed in — rows fall back to local uploads only
+  }, []);
+
+  const onSigned = (formId: string) => {
+    const kind = KIND_BY_FORM[formId];
+    if (!kind) return;
+    setServerSigned((s) => ({ ...s, [formId]: true })); // optimistic
+    signDocument(kind).catch(() => {});
+  };
+
+  const done = AGREEMENT_FORMS.filter((f) => uploads[f.id] || serverSigned[f.id]).length;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -139,7 +179,12 @@ export function Agreements() {
       </div>
       <div className="flex flex-col gap-4">
         {AGREEMENT_FORMS.map((form) => (
-          <AgreementRow key={form.id} form={form} />
+          <AgreementRow
+            key={form.id}
+            form={form}
+            serverSigned={Boolean(serverSigned[form.id])}
+            onSigned={onSigned}
+          />
         ))}
       </div>
 
