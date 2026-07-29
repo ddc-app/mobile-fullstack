@@ -293,3 +293,67 @@ export function getMyDocuments(): Promise<MyDocuments> {
 export function signDocument(kind: DocumentKind): Promise<MyDocuments> {
   return request<MyDocuments>('POST', '/me/documents', { kind });
 }
+
+// --- Admin (requires an admin account) ---
+
+export interface AdminApplication {
+  id: number;
+  status: string; // pending | approved | declined | canceled
+  applied_at: string;
+  reviewed_at: string | null;
+  student: { id: number; name: string; email: string; school: string | null };
+  shift: {
+    id: string;
+    title: string;
+    location: string | null;
+    day: string | null;
+    block: string | null;
+    date: string | null;
+  };
+}
+
+export function getAdminApplications(): Promise<AdminApplication[]> {
+  return request<AdminApplication[]>('GET', '/admin/applications');
+}
+
+/** Approve consumes a spot; a full shift returns 409. */
+export function reviewApplication(
+  id: number,
+  action: 'approve' | 'decline',
+): Promise<AdminApplication> {
+  return request<AdminApplication>('PATCH', `/applications/${id}`, { action });
+}
+
+export interface PipelineStudent {
+  id: number;
+  name: string;
+  email: string;
+  school: string | null;
+  modules_completed: number;
+  certified: boolean;
+  eligible: boolean;
+  applications: Record<string, number>;
+  total_hours: number;
+}
+
+export function getPipeline(): Promise<PipelineStudent[]> {
+  return request<PipelineStudent[]>('GET', '/admin/pipeline');
+}
+
+export interface AdminShiftCreate {
+  title: string;
+  about: string;
+  experience: string;
+  day: string;
+  block: string;
+  date?: string;
+  spots?: number;
+  practice?: string;
+  location?: string;
+  mentor?: string;
+  mentor_role?: string;
+}
+
+export function adminPostShift(fields: AdminShiftCreate): Promise<ApiShift> {
+  return request<ApiShift>('POST', '/shifts', fields);
+}

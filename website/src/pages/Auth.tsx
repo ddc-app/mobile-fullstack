@@ -4,9 +4,9 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Btn, Field, Logo } from '../components/ui';
-import { ApiError, login as apiLogin, setToken, signup as apiSignup } from '../lib/api';
+import { ApiError, getMe, login as apiLogin, setToken, signup as apiSignup } from '../lib/api';
 import { TRACKS, type TrackId } from '../lib/data';
-import { setRole, type Role } from '../lib/session';
+import { ROLE_HOME, setRole, type Role } from '../lib/session';
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
@@ -46,13 +46,22 @@ export function Login() {
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
+    // The mentor portal is still a local demo persona — no backend account.
+    if (role === 'mentor') {
+      setRole('mentor');
+      navigate(ROLE_HOME.mentor);
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
       const { access_token } = await apiLogin(email, password);
       setToken(access_token);
-      setRole(role);
-      navigate('/account');
+      // The server's role is the truth (the picker is just a hint).
+      const me = await getMe();
+      const serverRole: Role = me.user.role === 'admin' ? 'admin' : 'student';
+      setRole(serverRole);
+      navigate(serverRole === 'admin' ? '/admin' : '/account');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Something went wrong. Is the backend running on :8000?');
     } finally {

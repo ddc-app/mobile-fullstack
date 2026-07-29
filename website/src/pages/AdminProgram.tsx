@@ -4,9 +4,15 @@
  * decisions here immediately affect the mentor portal and student Explore.
  */
 import { Check, FileEdit, Inbox, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Av, Card, PageTitle, SectionLabel, Tag } from '../components/ui';
+import {
+  ApiError,
+  getAdminApplications,
+  reviewApplication,
+  type AdminApplication,
+} from '../lib/api';
 import {
   resolveChangeRequest,
   setApplicationStatus,
@@ -15,6 +21,15 @@ import {
   useLiveShifts,
 } from '../lib/program';
 import { timeBlockById } from '../lib/shifts';
+
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
 const noteCls =
   'rounded-xl bg-gray-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-slate-100';
@@ -132,85 +147,109 @@ export function AdminApprovals() {
 // ─── Applications desk ───────────────────────────────────────────────────────
 
 export function AdminApplications() {
-  const applications = useApplications();
-  const shifts = useLiveShifts();
+  // Live server records are the source of truth; the local demo store is only
+  // consulted to mirror decisions so the mentor portal's roster stays coherent.
+  const localApps = useApplications();
+  const [serverApps, setServerApps] = useState<AdminApplication[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
 
-  const pending = applications.filter((a) => a.status === 'pending');
-  const decided = applications.filter((a) => a.status !== 'pending');
+  const refresh = () =>
+    getAdminApplications()
+      .then((list) => {
+        setServerApps(list);
+        setError(null);
+      })
+      .catch((e) =>
+        setError(
+          e instanceof ApiError && e.status === 403
+            ? 'Log in with the admin account to see live applications.'
+            : 'Could not reach the backend.',
+        ),
+      );
+  useEffect(() => {
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const row = (a: (typeof applications)[number], showActions: boolean) => {
-    const shift = shifts.find((s) => s.id === a.shiftId);
-    return (
-      <Card key={a.id} className="flex flex-col gap-3">
-        <div className="flex items-center gap-4">
-          <Av initials={a.initials} color={a.color} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <p className="font-bold text-gray-900 dark:text-slate-100">{a.studentName}</p>
-              {a.certified ? (
-                <Tag label="Certified" tone="green" />
-              ) : (
-                <Tag label="Not certified" tone="red" />
-              )}
-            </div>
-            <p className="text-xs text-gray-500 dark:text-slate-400">
-              {a.grade} · {a.school}
-            </p>
-            <p className="mt-0.5 text-xs text-gray-400 dark:text-slate-500">
-              {shift?.title ?? a.shiftId} · applied {a.appliedAt}
-            </p>
-          </div>
-          {showActions ? (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setApplicationStatus(a.id, 'approved')}
-                className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-bold text-white hover:bg-emerald-600"
-              >
-                <Check size={14} strokeWidth={3} /> Approve
-              </button>
-              <button
-                type="button"
-                onClick={() => setApplicationStatus(a.id, 'declined')}
-                className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gray-100 px-3.5 py-2 text-sm font-bold text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-              >
-                <X size={14} strokeWidth={3} /> Decline
-              </button>
-            </div>
-          ) : (
-            <Tag
-              label={a.status[0].toUpperCase() + a.status.slice(1)}
-              tone={a.status === 'approved' ? 'green' : 'red'}
-            />
-          )}
-        </div>
-        {a.answers && a.answers.length > 0 && (
-          <details className="rounded-xl bg-gray-50 dark:bg-slate-800/50" open={showActions}>
-            <summary className="cursor-pointer px-4 py-2.5 text-xs font-bold tracking-wider text-gray-500 uppercase select-none dark:text-slate-400">
-              Application answers ({a.answers.length})
-            </summary>
-            <div className="flex flex-col gap-3 px-4 pb-4">
-              {a.answers.map((ans) => (
-                <div key={ans.q}>
-                  <p className="text-xs font-bold text-gray-500 dark:text-slate-400">{ans.q}</p>
-                  <p className="mt-0.5 text-sm leading-relaxed text-gray-700 dark:text-slate-300">
-                    {ans.a}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </details>
-        )}
-      </Card>
-    );
+  const decide = async (app: AdminApplication, action: 'approve' | 'decline') => {
+    setBusyId(app.id);
+    setError(null);
+    try {
+      await reviewApplication(app.id, action);
+      // Mirror into the local demo store (matching by shift) for the mentor portal.
+      const local = localApps.find((a) => a.shiftId === app.shift.id && a.status === 'pending');
+      if (local) setApplicationStatus(local.id, action === 'approve' ? 'approved' : 'declined');
+      await refresh();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Action failed — try again.');
+    } finally {
+      setBusyId(null);
+    }
   };
+
+  const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+  const pending = serverApps.filter((a) => a.status === 'pending');
+  const decided = serverApps.filter((a) => a.status !== 'pending');
+
+  const row = (a: AdminApplication, showActions: boolean) => (
+    <Card key={a.id} className="flex flex-col gap-3">
+      <div className="flex items-center gap-4">
+        <Av initials={initialsOf(a.student.name)} color="bg-blue-600" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <p className="font-bold text-gray-900 dark:text-slate-100">{a.student.name}</p>
+            {/* The server gate only accepts certified students, so this is guaranteed. */}
+            <Tag label="Certified" tone="green" />
+          </div>
+          <p className="text-xs text-gray-500 dark:text-slate-400">
+            {a.student.email}
+            {a.student.school ? ` · ${a.student.school}` : ''}
+          </p>
+          <p className="mt-0.5 text-xs text-gray-400 dark:text-slate-500">
+            {a.shift.title} · applied {fmtDate(a.applied_at)}
+          </p>
+        </div>
+        {showActions ? (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={busyId === a.id}
+              onClick={() => decide(a, 'approve')}
+              className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
+            >
+              <Check size={14} strokeWidth={3} /> Approve
+            </button>
+            <button
+              type="button"
+              disabled={busyId === a.id}
+              onClick={() => decide(a, 'decline')}
+              className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gray-100 px-3.5 py-2 text-sm font-bold text-gray-600 hover:bg-gray-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              <X size={14} strokeWidth={3} /> Decline
+            </button>
+          </div>
+        ) : (
+          <Tag
+            label={a.status[0].toUpperCase() + a.status.slice(1)}
+            tone={a.status === 'approved' ? 'green' : 'red'}
+          />
+        )}
+      </div>
+    </Card>
+  );
 
   return (
     <div>
       <PageTitle
         title="Applications"
-        sub="Student applications across all shifts. Check certification before approving."
+        sub="Live student applications from the database. Only certified, document-complete students can apply."
       />
+      {error && (
+        <Card className="mb-4 text-sm font-semibold text-red-600 dark:text-red-400">{error}</Card>
+      )}
       <SectionLabel>Pending ({pending.length})</SectionLabel>
       <div className="flex flex-col gap-3">
         {pending.length === 0 && (

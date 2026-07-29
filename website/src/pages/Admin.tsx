@@ -1,9 +1,10 @@
 import { ChevronRight, Send } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
-import { PIPELINE, QUESTIONS } from '../lib/data';
+import { ApiError, adminPostShift, getPipeline, type PipelineStudent } from '../lib/api';
+import { QUESTIONS } from '../lib/data';
 import { adminCreateShift, useApplications, useChangeRequests, useLiveShifts } from '../lib/program';
 import {
   DAYS,
@@ -144,22 +145,50 @@ export function PostSlot() {
   const [spots, setSpots] = useState('2');
   const [about, setAbout] = useState('');
 
-  const publish = () => {
-    if (!title.trim()) return;
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+
+  const publish = async () => {
+    if (!title.trim() || publishing) return;
     const m = SLOT_MENTORS.find((x) => x.name === mentor) ?? SLOT_MENTORS[0];
-    adminCreateShift({
-      title: title.trim(),
-      mentor: m.name,
-      mentorRole: m.role,
-      location,
-      experience,
-      day,
-      block,
-      date: date || 'TBD',
-      spots: Number(spots) || 1,
-      about,
-    });
-    navigate('/admin');
+    setPublishError(null);
+    setPublishing(true);
+    try {
+      // The real shift — lands in the database and on students' Explore.
+      await adminPostShift({
+        title: title.trim(),
+        about: about || 'Details to follow.',
+        experience,
+        day,
+        block,
+        date: date || 'TBD',
+        spots: Number(spots) || 1,
+        practice: 'Digestive Disease Care',
+        location,
+        mentor: m.name,
+        mentor_role: m.role,
+      });
+      // Mirror into the local demo store so the mentor portal sees it too.
+      adminCreateShift({
+        title: title.trim(),
+        mentor: m.name,
+        mentorRole: m.role,
+        location,
+        experience,
+        day,
+        block,
+        date: date || 'TBD',
+        spots: Number(spots) || 1,
+        about,
+      });
+      navigate('/admin');
+    } catch (e) {
+      setPublishError(
+        e instanceof ApiError ? e.message : 'Could not publish — is the backend running?',
+      );
+    } finally {
+      setPublishing(false);
+    }
   };
 
   return (
@@ -238,9 +267,12 @@ export function PostSlot() {
             className={`resize-none ${postSlotInput}`}
           />
         </label>
+        {publishError && (
+          <p className="text-sm font-semibold text-red-600 dark:text-red-400">{publishError}</p>
+        )}
         <div className="mt-2 flex gap-3">
           <Btn label="Cancel" variant="secondary" to="/admin" className="flex-1" />
-          <Btn label="Publish" onClick={publish} className="flex-1" />
+          <Btn label={publishing ? 'Publishing…' : 'Publish'} onClick={publish} className="flex-1" />
         </div>
       </Card>
     </div>
@@ -336,63 +368,118 @@ export function QuestionThread() {
   );
 }
 
+const pipelineInitials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
 export function Pipeline() {
-  const [year, setYear] = useState('All');
-  const years = ['All', '2026', '2027', '2028'];
-  const rows = PIPELINE.filter((s) => year === 'All' || String(s.year) === year);
+  const [students, setStudents] = useState<PipelineStudent[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'all' | 'certified' | 'eligible'>('all');
+
+  useEffect(() => {
+    getPipeline()
+      .then((list) =>
+        // Most-progressed students first.
+        setStudents([...list].sort((a, b) => b.total_hours - a.total_hours || Number(b.certified) - Number(a.certified) || b.modules_completed - a.modules_completed)),
+      )
+      .catch((e) =>
+        setError(
+          e instanceof ApiError && e.status === 403
+            ? 'Log in with the admin account to see the pipeline.'
+            : 'Could not reach the backend.',
+        ),
+      );
+  }, []);
+
+  const rows = students.filter((s) =>
+    filter === 'all' ? true : filter === 'certified' ? s.certified : s.eligible,
+  );
+  const filters = [
+    { id: 'all', label: 'All students' },
+    { id: 'certified', label: 'Certified' },
+    { id: 'eligible', label: 'Eligible' },
+  ] as const;
+
   return (
     <div className="mx-auto max-w-4xl">
       <PageTitle
         title="Talent Pipeline"
-        sub="Students building toward healthcare careers in your community."
+        sub="Every registered student, live from the database: progress, certification, and verified hours."
         right={
           <div className="flex gap-2">
-            {years.map((y) => (
+            {filters.map((f) => (
               <button
-                key={y}
+                key={f.id}
                 type="button"
-                onClick={() => setYear(y)}
+                onClick={() => setFilter(f.id)}
                 className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold ${
-                  year === y ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-600'
+                  filter === f.id ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-600'
                 }`}
               >
-                {y === 'All' ? 'All years' : `'${y.slice(2)}`}
+                {f.label}
               </button>
             ))}
           </div>
         }
       />
+      {error && (
+        <Card className="mb-4 text-sm font-semibold text-red-600 dark:text-red-400">{error}</Card>
+      )}
       <Card className="!p-0">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-gray-200 dark:border-slate-700 text-xs font-extrabold tracking-widest text-gray-400 dark:text-slate-500 uppercase">
               <th className="px-5 py-4">Student</th>
-              <th className="px-5 py-4">Class</th>
+              <th className="hidden px-5 py-4 sm:table-cell">School</th>
+              <th className="px-5 py-4">Modules</th>
+              <th className="px-5 py-4">Status</th>
               <th className="px-5 py-4">Hours</th>
-              <th className="hidden px-5 py-4 sm:table-cell">Interests</th>
             </tr>
           </thead>
           <tbody>
+            {rows.length === 0 && !error && (
+              <tr>
+                <td colSpan={5} className="px-5 py-6 text-sm text-gray-500 dark:text-slate-400">
+                  No students yet.
+                </td>
+              </tr>
+            )}
             {rows.map((s, i) => (
               <tr
-                key={s.name}
+                key={s.id}
                 className={`${i < rows.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''} hover:bg-gray-50 dark:hover:bg-slate-800`}
               >
                 <td className="px-5 py-3.5">
                   <span className="flex items-center gap-3">
-                    <Av initials={s.initials} color={s.color} size="sm" />
-                    <span className="font-bold text-gray-900 dark:text-slate-100">{s.name}</span>
+                    <Av initials={pipelineInitials(s.name)} color="bg-blue-600" size="sm" />
+                    <span className="min-w-0">
+                      <span className="block font-bold text-gray-900 dark:text-slate-100">{s.name}</span>
+                      <span className="block truncate text-xs text-gray-400 dark:text-slate-500">{s.email}</span>
+                    </span>
                   </span>
                 </td>
-                <td className="px-5 py-3.5 font-semibold text-gray-400 dark:text-slate-500">&rsquo;{String(s.year).slice(2)}</td>
-                <td className="px-5 py-3.5 font-bold text-blue-600 dark:text-blue-400">{s.hours}h</td>
-                <td className="hidden px-5 py-3.5 sm:table-cell">
-                  <span className="flex flex-wrap gap-1.5">
-                    {s.tags.map((t) => (
-                      <Tag key={t} label={t} />
-                    ))}
-                  </span>
+                <td className="hidden px-5 py-3.5 text-gray-500 sm:table-cell dark:text-slate-400">
+                  {s.school ?? '—'}
                 </td>
+                <td className="px-5 py-3.5 font-semibold text-gray-700 dark:text-slate-300">
+                  {s.modules_completed}/9
+                </td>
+                <td className="px-5 py-3.5">
+                  {s.eligible ? (
+                    <Tag label="Eligible" tone="green" />
+                  ) : s.certified ? (
+                    <Tag label="Certified" tone="blue" />
+                  ) : (
+                    <Tag label="In progress" tone="amber" />
+                  )}
+                </td>
+                <td className="px-5 py-3.5 font-bold text-blue-600 dark:text-blue-400">{s.total_hours}h</td>
               </tr>
             ))}
           </tbody>
