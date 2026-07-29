@@ -20,7 +20,9 @@ import { HealthRequirements } from './pages/Health';
 import { Home } from './pages/Home';
 import { Landing } from './pages/Landing';
 import { Learn, Module } from './pages/Learn';
-import { ConsentWaiver, Privacy, Terms } from './pages/Legal';
+import { Agreements } from './pages/Agreements';
+import { ConsentFormDoc, HipaaFormDoc } from './pages/Forms';
+import { Privacy, Terms } from './pages/Legal';
 import { MentorLayout } from './layouts/MentorLayout';
 import {
   MentorApplicants,
@@ -55,6 +57,8 @@ export default function App() {
       <Route path="/testimonials" element={<Testimonials />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/forms/consent" element={<ConsentFormDoc />} />
+      <Route path="/forms/hipaa" element={<HipaaFormDoc />} />
 
       <Route path="/app" element={<AppLayout />}>
         <Route index element={<Home />} />
@@ -66,7 +70,7 @@ export default function App() {
         <Route path="apply/:id" element={<ApplyForm />} />
         <Route path="applied" element={<OpportunityApplied />} />
         <Route path="health" element={<HealthRequirements />} />
-        <Route path="consent" element={<ConsentWaiver />} />
+        <Route path="agreements" element={<Agreements />} />
         <Route path="advisor" element={<Advisor />} />
         <Route path="mentors" element={<Mentors />} />
         <Route path="mentors/:id" element={<MentorProfile />} />

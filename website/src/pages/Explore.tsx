@@ -1,10 +1,11 @@
-import { Calendar, Check, CheckCircle, Circle, Clock, HeartPulse, MapPin, Sparkles, Users } from 'lucide-react';
+import { Calendar, Check, CheckCircle, Circle, Clock, FileSignature, HeartPulse, MapPin, Sparkles, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { loadResult } from '../lib/assessment';
+import { AGREEMENT_FORMS, useAgreementUploads } from '../lib/agreements';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import { demoCertify, liveShiftById, useLiveShifts } from '../lib/program';
 import {
@@ -343,6 +344,9 @@ export function OpportunityApplied() {
   const healthDone = ALL_HEALTH_REQUIREMENTS.filter((r) => healthDocs[r.id]).length;
   const healthTotal = ALL_HEALTH_REQUIREMENTS.length;
   const healthComplete = healthDone === healthTotal;
+  const agreementUploads = useAgreementUploads();
+  const agreementsDone = AGREEMENT_FORMS.filter((f) => agreementUploads[f.id]).length;
+  const agreementsComplete = agreementsDone === AGREEMENT_FORMS.length;
   const rows = [
     { label: 'Opportunity', value: state?.title ?? 'Shadowing shift' },
     { label: 'Location', value: state?.location ?? 'Partner practice' },
@@ -391,6 +395,28 @@ export function OpportunityApplied() {
             {healthComplete
               ? `All ${healthTotal} documents are in. You're clear for your first shift.`
               : `${healthDone} of ${healthTotal} documents uploaded. Your physical, titers, and vaccine records must be in before your first shift, tap to upload them.`}
+          </p>
+        </Link>
+
+        <Link
+          to="/app/agreements"
+          className={`mt-3 block w-full rounded-2xl border p-4 text-left transition-shadow hover:shadow-md ${
+            agreementsComplete
+              ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/20'
+              : 'border-amber-200 bg-amber-50/60 dark:border-amber-900/60 dark:bg-amber-950/20'
+          }`}
+        >
+          <p className="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-slate-100">
+            <FileSignature
+              size={16}
+              className={agreementsComplete ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}
+            />
+            {agreementsComplete ? 'Agreements signed and uploaded' : 'Sign your agreements'}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-slate-400">
+            {agreementsComplete
+              ? 'Both signed forms are on file.'
+              : `${agreementsDone} of ${AGREEMENT_FORMS.length} uploaded. Download the consent & liability waiver and the HIPAA agreement, sign them with your parent or guardian, and upload them back.`}
           </p>
         </Link>
 
