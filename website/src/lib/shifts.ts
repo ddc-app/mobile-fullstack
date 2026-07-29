@@ -8,6 +8,8 @@
  */
 import { useEffect, useState } from 'react';
 
+import { putAvailability } from './api';
+
 // ── Schedule vocabulary ─────────────────────────────────────────────────────
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -284,6 +286,8 @@ export function useShiftPrefs() {
 
   useEffect(() => {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    // Mirror to the backend so /me and server-side recommendations know it.
+    putAvailability(prefs.days, prefs.blocks).catch(() => {});
   }, [prefs]);
 
   const toggleDay = (d: DayCode) =>

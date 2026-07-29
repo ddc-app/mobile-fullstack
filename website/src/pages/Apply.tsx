@@ -1,17 +1,12 @@
 import { Calendar, Check, Clock, Users } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { Card, PageTitle, SectionLabel } from '../components/ui';
+import { ApiError, applyToShift, getShiftDetail, type ApiShiftDetail } from '../lib/api';
 import { STUDENT } from '../lib/data';
-import {
-  APPLICATION_QUESTIONS,
-  liveShiftById,
-  submitApplication,
-  useApplications,
-  useLiveShifts,
-} from '../lib/program';
-import { experienceById, timeBlockById } from '../lib/shifts';
+import { APPLICATION_QUESTIONS, submitApplication } from '../lib/program';
+import { experienceById, timeBlockById, type ExperienceId, type TimeBlockId } from '../lib/shifts';
 
 const ANSWER_MAX = 280;
 
@@ -24,17 +19,20 @@ const CONFIRMATIONS = [
 export function ApplyForm() {
   const { id } = useParams();
   const navigate = useNavigate();
-  useLiveShifts();
-  const shift = liveShiftById(id);
-  const exp = experienceById(shift.experience);
-  const block = timeBlockById(shift.block);
-  const alreadyApplied = useApplications().some(
-    (a) => a.shiftId === shift.id && a.studentName === STUDENT.name,
-  );
+  const [detail, setDetail] = useState<ApiShiftDetail | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState<boolean[]>(CONFIRMATIONS.map(() => false));
   const [showErrors, setShowErrors] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    getShiftDetail(id ?? '')
+      .then(setDetail)
+      .catch(() => setLoadError(true));
+  }, [id]);
 
   const missingAnswers = APPLICATION_QUESTIONS.filter(
     (q) => q.required && !(answers[q.id] ?? '').trim(),
@@ -42,32 +40,79 @@ export function ApplyForm() {
   const allConfirmed = confirmed.every(Boolean);
   const ready = missingAnswers.length === 0 && allConfirmed;
 
-  const submit = () => {
+  const submit = async () => {
+    if (!detail) return;
     if (!ready) {
       setShowErrors(true);
       return;
     }
-    submitApplication(
-      shift.id,
-      {
-        name: STUDENT.name,
-        initials: STUDENT.initials,
-        school: STUDENT.school,
-        grade: STUDENT.grade,
-      },
-      APPLICATION_QUESTIONS.filter((q) => (answers[q.id] ?? '').trim()).map((q) => ({
-        q: q.label,
-        a: (answers[q.id] ?? '').trim(),
-      })),
-    );
-    navigate('/app/applied', {
-      state: {
-        title: shift.title,
-        location: `${shift.practice} · ${shift.location}`,
-        date: `${shift.day} · ${shift.date}`,
-      },
-    });
+    setServerError(null);
+    setBusy(true);
+    try {
+      // The real, server-gated application (re-checks eligibility + documents).
+      await applyToShift(detail.id);
+      // Mirror into the local demo store so the admin/mentor portals see it too.
+      submitApplication(
+        detail.id,
+        {
+          name: STUDENT.name,
+          initials: STUDENT.initials,
+          school: STUDENT.school,
+          grade: STUDENT.grade,
+        },
+        APPLICATION_QUESTIONS.filter((q) => (answers[q.id] ?? '').trim()).map((q) => ({
+          q: q.label,
+          a: (answers[q.id] ?? '').trim(),
+        })),
+      );
+      navigate('/app/applied', {
+        state: {
+          title: detail.title,
+          location: `${detail.practice ?? ''} · ${detail.location ?? ''}`,
+          date: `${detail.day ?? ''} · ${detail.date ?? ''}`,
+        },
+      });
+    } catch (e) {
+      setServerError(
+        e instanceof ApiError ? e.message : 'Could not submit. Check your connection and try again.',
+      );
+    } finally {
+      setBusy(false);
+    }
   };
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <Card className="!p-8 text-center text-sm font-semibold text-gray-700 dark:text-slate-300">
+          This shift isn't available anymore.
+        </Card>
+      </div>
+    );
+  }
+  if (!detail) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <Card className="!p-8 text-center text-sm font-semibold text-gray-500 dark:text-slate-400">
+          Loading…
+        </Card>
+      </div>
+    );
+  }
+
+  const shift = {
+    id: detail.id,
+    title: detail.title,
+    practice: detail.practice ?? '',
+    location: detail.location ?? '',
+    mentor: detail.mentor ?? '',
+    day: detail.day ?? 'TBD',
+    date: detail.date ?? 'TBD',
+    spots: detail.spots_remaining,
+  };
+  const exp = experienceById((detail.experience ?? 'intro') as ExperienceId);
+  const block = timeBlockById((detail.block ?? 'morning') as TimeBlockId);
+  const alreadyApplied = detail.already_applied;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -196,17 +241,20 @@ export function ApplyForm() {
                 : 'Please confirm the items above to submit.'}
             </p>
           )}
+          {serverError && (
+            <p className="mt-4 text-center text-sm font-semibold text-red-500">{serverError}</p>
+          )}
 
           <button
             type="button"
-            onClick={submit}
+            onClick={busy ? undefined : submit}
             className={`mt-6 w-full cursor-pointer rounded-2xl px-5 py-3.5 text-sm font-bold text-white transition-all duration-200 ${
-              ready
+              ready && !busy
                 ? 'bg-blue-600 hover:-translate-y-px hover:bg-blue-700 active:translate-y-0'
                 : 'bg-gray-300 dark:bg-slate-700'
             }`}
           >
-            Submit application
+            {busy ? 'Submitting…' : 'Submit application'}
           </button>
           <p className="mt-3 text-center text-xs text-gray-400 dark:text-slate-500">
             Your answers go to the program admin and your mentor, {shift.mentor}.

@@ -1,13 +1,11 @@
 import { Calendar, Check, CheckCircle, Circle, Clock, FileSignature, HeartPulse, MapPin, Sparkles, Users } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
-import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
-import { loadResult } from '../lib/assessment';
 import { AGREEMENT_FORMS, useAgreementUploads } from '../lib/agreements';
+import { getMe, getShifts, getShiftDetail, type ApiShift, type ApiShiftDetail } from '../lib/api';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
-import { demoCertify, liveShiftById, useLiveShifts } from '../lib/program';
 import {
   DAYS,
   EXPERIENCES,
@@ -17,16 +15,45 @@ import {
   matchesPrefs,
   timeBlockById,
   useShiftPrefs,
+  type DayCode,
   type ExperienceId,
   type Shift,
+  type TimeBlockId,
 } from '../lib/shifts';
 
+/** Server-computed eligibility from GET /me — the authoritative gate. */
 function useEligibility() {
-  const { progress } = useAcademyProgress();
-  const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
-  const modulesDone = modules.every((m) => progress[m.id]);
-  const assessmentPassed = loadResult()?.passed ?? false;
-  return { modulesDone, assessmentPassed, eligible: modulesDone && assessmentPassed };
+  const [state, setState] = useState({ modulesDone: false, assessmentPassed: false, eligible: false });
+  useEffect(() => {
+    getMe()
+      .then((me) =>
+        setState({
+          modulesDone: me.eligibility.modules_complete,
+          assessmentPassed: me.eligibility.certified,
+          eligible: me.eligibility.eligible,
+        }),
+      )
+      .catch(() => {}); // not signed in — stays locked
+  }, []);
+  return state;
+}
+
+/** Map a backend shift onto the UI's Shift shape (spots = spots remaining). */
+function toShift(s: ApiShift): Shift {
+  return {
+    id: s.id,
+    title: s.title,
+    practice: s.practice ?? '',
+    location: s.location ?? '',
+    mentor: s.mentor ?? '',
+    mentorRole: s.mentor_role ?? '',
+    experience: (s.experience ?? 'intro') as ExperienceId,
+    day: (s.day ?? 'Mon') as DayCode,
+    block: (s.block ?? 'morning') as TimeBlockId,
+    date: s.date ?? 'TBD',
+    spots: s.spots_remaining,
+    about: s.about,
+  };
 }
 
 function ShiftCard({ shift, recommended }: { shift: Shift; recommended?: boolean }) {
@@ -70,7 +97,14 @@ export function Explore() {
   const { prefs, toggleDay, toggleBlock } = useShiftPrefs();
   const [tierFilter, setTierFilter] = useState<ExperienceId | 'all'>('all');
   const { eligible } = useEligibility();
-  const openShifts = useLiveShifts().filter((s) => s.status === 'open');
+  const [openShifts, setOpenShifts] = useState<Shift[]>([]);
+
+  // Published shifts come from the backend (with live spots-remaining).
+  useEffect(() => {
+    getShifts()
+      .then((list) => setOpenShifts(list.filter((s) => !s.is_full).map(toShift)))
+      .catch(() => {});
+  }, []);
 
   const hasPrefs = prefs.days.length > 0 || prefs.blocks.length > 0;
   const filtered =
@@ -95,13 +129,6 @@ export function Explore() {
             </Link>{' '}
             and pass the assessment to unlock applying.
           </p>
-          <button
-            type="button"
-            onClick={demoCertify}
-            className="shrink-0 cursor-pointer rounded-xl border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-100 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/40"
-          >
-            Demo: certify me
-          </button>
         </Card>
       )}
 
@@ -228,15 +255,45 @@ export function Explore() {
 export function OpportunityDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  useLiveShifts(); // re-render when the live shift data changes
-  const shift = liveShiftById(id);
+  const [detail, setDetail] = useState<ApiShiftDetail | null>(null);
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    getShiftDetail(id ?? '')
+      .then(setDetail)
+      .catch(() => setLoadError(true));
+  }, [id]);
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <Card className="!p-8 text-center">
+          <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
+            This shift isn't available anymore.
+          </p>
+          <Btn label="Back to Explore" variant="secondary" to="/app/explore" className="mt-4" />
+        </Card>
+      </div>
+    );
+  }
+  if (!detail) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <Card className="!p-8 text-center">
+          <p className="text-sm font-semibold text-gray-500 dark:text-slate-400">Loading shift…</p>
+        </Card>
+      </div>
+    );
+  }
+
+  const shift = toShift(detail);
   const exp = experienceById(shift.experience);
   const block = timeBlockById(shift.block);
-  const { modulesDone, assessmentPassed, eligible } = useEligibility();
+  const reqs = detail.requirements;
 
   const autoRequirements = [
-    { label: 'Completed Shadow360 modules', done: modulesDone, to: '/app/learn' },
-    { label: 'Passed readiness assessment', done: assessmentPassed, to: '/app/module/m10' },
+    { label: 'Completed Shadow360 modules', done: reqs.modules_complete, to: '/app/learn' },
+    { label: 'Passed readiness assessment', done: reqs.certified, to: '/app/module/m10' },
   ];
 
   return (
@@ -311,8 +368,33 @@ export function OpportunityDetail() {
           </p>
         </div>
 
-        {eligible ? (
+        {detail.already_applied ? (
+          <div className="rounded-2xl bg-emerald-50 p-4 text-center dark:bg-emerald-950/30">
+            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+              You've applied to this shift{detail.application_status ? ` — status: ${detail.application_status}` : ''}
+            </p>
+            <Btn label="Track in My Applications" variant="secondary" to="/app/applications" className="mt-3" />
+          </div>
+        ) : detail.can_apply ? (
           <Btn label="Apply Now" onClick={() => navigate(`/app/apply/${shift.id}`)} />
+        ) : detail.is_full ? (
+          <div className="rounded-2xl bg-gray-50 p-4 text-center dark:bg-slate-800/50">
+            <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">This shift is full</p>
+            <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+              New shifts open all the time — keep an eye on Explore.
+            </p>
+            <Btn label="Back to Explore" variant="secondary" to="/app/explore" className="mt-3" />
+          </div>
+        ) : reqs.eligible && reqs.missing_documents.length > 0 ? (
+          <div className="rounded-2xl bg-amber-50 p-4 text-center dark:bg-amber-950/30">
+            <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
+              One more step: sign your required documents
+            </p>
+            <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+              Missing: {reqs.missing_documents.join(', ').replace(/_/g, ' ')}. Once they're in, you can apply.
+            </p>
+            <Btn label="Go to Agreements" variant="secondary" to="/app/agreements" className="mt-3" />
+          </div>
         ) : (
           <div className="rounded-2xl bg-gray-50 p-4 text-center dark:bg-slate-800/50">
             <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
@@ -322,13 +404,6 @@ export function OpportunityDetail() {
               Complete the Academy modules and pass the readiness assessment, then come back to apply.
             </p>
             <Btn label="Go to the Academy" variant="secondary" to="/app/learn" className="mt-3" />
-            <button
-              type="button"
-              onClick={demoCertify}
-              className="mt-3 cursor-pointer text-xs font-bold text-gray-400 underline hover:text-gray-600 dark:text-slate-500 dark:hover:text-slate-300"
-            >
-              Demo: skip ahead, certify me instantly
-            </button>
           </div>
         )}
       </Card>

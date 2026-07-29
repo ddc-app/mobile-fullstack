@@ -187,3 +187,60 @@ export function saveAttemptAnswers(
 export function submitAttempt(attemptId: number): Promise<SubmitResult> {
   return request<SubmitResult>('POST', `/assessment/attempts/${attemptId}/submit`);
 }
+
+// --- Shifts & applications ---
+
+export interface ApiShift {
+  id: string; // slug
+  title: string;
+  practice: string | null;
+  location: string | null;
+  mentor: string | null;
+  mentor_role: string | null;
+  experience: string | null; // intro | standard | longitudinal
+  day: string | null;
+  block: string | null;
+  date: string | null;
+  about: string;
+  spots_total: number;
+  spots_remaining: number;
+  is_full: boolean;
+  recommended: boolean;
+}
+
+export interface ShiftRequirements {
+  modules_complete: boolean;
+  certified: boolean;
+  eligible: boolean;
+  parent_consent_required: boolean;
+  hipaa_signed: boolean;
+  parent_consent_signed: boolean;
+  vaccination_signed: boolean;
+  missing_documents: string[];
+  checklist: string[];
+}
+
+export interface ApiShiftDetail extends ApiShift {
+  requirements: ShiftRequirements;
+  already_applied: boolean;
+  application_status: string | null;
+  can_apply: boolean;
+}
+
+export function getShifts(): Promise<ApiShift[]> {
+  return request<ApiShift[]>('GET', '/shifts');
+}
+
+export function getShiftDetail(slug: string): Promise<ApiShiftDetail> {
+  return request<ApiShiftDetail>('GET', `/shifts/${slug}`);
+}
+
+/** Server-gated apply: 403 with a reason when ineligible, 409 when dup/full. */
+export function applyToShift(slug: string): Promise<unknown> {
+  return request('POST', `/shifts/${slug}/applications`);
+}
+
+/** Persist availability server-side (drives shift recommendations + /me). */
+export function putAvailability(days: string[], blocks: string[]): Promise<unknown> {
+  return request('PUT', '/me/availability', { days, blocks });
+}
