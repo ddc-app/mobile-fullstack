@@ -91,6 +91,7 @@ export default function ProfileScreen() {
           <Btn label="My Applications" variant="ghost" onPress={() => router.push('/applications')} />
           <Btn label="My Schedule" variant="ghost" onPress={() => router.push('/schedule')} />
           <Btn label="Health Requirements" variant="ghost" onPress={() => router.push('/health')} />
+          <Btn label="Agreements" variant="ghost" onPress={() => router.push('/consent')} />
           <Btn label="Mentor Connect" variant="ghost" onPress={() => router.push('/mentor-connect')} />
         </View>
       </ScrollView>

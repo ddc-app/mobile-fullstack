@@ -1,11 +1,9 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { useRouter } from 'expo-router';
-import { CheckCircle2, FileText, Info, PenLine, Trash2, Upload } from 'lucide-react-native';
+import { CheckCircle2, FileText, Info, Trash2, Upload } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader, ProgressBar, Tag } from '@/components/ui-kit';
-import { useConsent } from '@/constants/consent';
 import { Palette as C } from '@/constants/design';
 import {
   ALL_HEALTH_REQUIREMENTS,
@@ -70,10 +68,8 @@ function RequirementRow({ req }: { req: HealthRequirement }) {
 }
 
 export default function HealthScreen() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const docs = useHealthDocs();
-  const consent = useConsent();
   const done = ALL_HEALTH_REQUIREMENTS.filter((r) => docs[r.id]).length;
   const total = ALL_HEALTH_REQUIREMENTS.length;
   const complete = done === total;
@@ -86,32 +82,6 @@ export default function HealthScreen() {
           Before your first shift, upload proof of each item below as a PDF. Your care team can't
           host you until these are in.
         </Text>
-
-        {/* Consent & waiver */}
-        <Pressable
-          onPress={() => router.push('/consent')}
-          style={[
-            styles.consentCard,
-            consent
-              ? { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' }
-              : { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
-          ]}
-        >
-          <PenLine size={18} color={consent ? C.green : '#D97706'} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.consentTitle}>Consent, assumption of risk & release of liability</Text>
-            <Text style={styles.consentSub}>
-              {consent
-                ? `Signed by ${consent.studentName}${consent.parentName ? ` and ${consent.parentName}` : ''} on ${consent.signedAt}`
-                : 'Not signed yet. You and your parent or guardian sign it electronically, tap to review and sign.'}
-            </Text>
-          </View>
-          <Tag
-            label={consent ? 'Signed' : 'Action needed'}
-            bg={consent ? C.greenLight : C.amberLight}
-            color={consent ? C.green : C.amber}
-          />
-        </Pressable>
 
         {/* Progress */}
         <View style={styles.progressCard}>
@@ -173,25 +143,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: C.gray500,
-  },
-  consentCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 14,
-  },
-  consentTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  consentSub: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: C.gray600,
-    marginTop: 2,
   },
   progressCard: {
     backgroundColor: C.white,
