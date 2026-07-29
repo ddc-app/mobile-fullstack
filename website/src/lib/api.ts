@@ -92,3 +92,32 @@ export interface Me {
 export function getMe(): Promise<Me> {
   return request<Me>('GET', '/me');
 }
+
+// --- Academy ---
+
+export interface ModuleSummary {
+  code: string;
+  number: number;
+  title: string;
+  completed: boolean;
+}
+
+interface AcademyList {
+  modules: ModuleSummary[];
+  completed_count: number;
+  total_required: number;
+  modules_complete: boolean;
+}
+
+/** Server-recorded completion, as a map of module code -> completed. */
+export async function getAcademyProgress(): Promise<Record<string, boolean>> {
+  const data = await request<AcademyList>('GET', '/academy/modules');
+  const map: Record<string, boolean> = {};
+  for (const m of data.modules) map[m.code] = m.completed;
+  return map;
+}
+
+/** Idempotently mark a module complete (writes a server record). */
+export function completeModule(code: string): Promise<unknown> {
+  return request('POST', `/academy/modules/${code}/complete`);
+}

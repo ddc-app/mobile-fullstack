@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 
 import type { SpotArtName, StepArtName } from '../components/AcademyArt';
+import { completeModule, getAcademyProgress } from './api';
 
 export interface QuizQuestion {
   question: string;
@@ -1929,24 +1930,38 @@ export function academyModuleById(id: string | undefined): AcademyModule {
   return ACADEMY_MODULES.find((m) => m.id === id) ?? ACADEMY_MODULES[0];
 }
 
-const PROGRESS_KEY = 'shadow360-academy-progress';
-
-function readProgress(): Record<string, boolean> {
-  try {
-    return JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? '{}');
-  } catch {
-    return {};
-  }
-}
-
+/**
+ * Module completion now lives on the server (it feeds shadowing eligibility and
+ * can't be edited from the browser). This hook fetches the student's completions
+ * on mount and writes them back via the API, keeping the same shape the pages
+ * already consume: { progress, markComplete }.
+ */
 export function useAcademyProgress() {
-  const [progress, setProgress] = useState<Record<string, boolean>>(() => readProgress());
+  const [progress, setProgress] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
-  }, [progress]);
+    let active = true;
+    getAcademyProgress()
+      .then((map) => {
+        if (active) setProgress(map);
+      })
+      .catch(() => {
+        // Not signed in / backend unreachable — leave progress empty.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const markComplete = (id: string) => setProgress((p) => ({ ...p, [id]: true }));
+  const markComplete = (id: string) => {
+    setProgress((p) => ({ ...p, [id]: true })); // optimistic
+    completeModule(id).catch(() => {
+      // Failed — resync from the server so we don't show a false "complete".
+      getAcademyProgress()
+        .then(setProgress)
+        .catch(() => {});
+    });
+  };
 
   return { progress, markComplete };
 }
