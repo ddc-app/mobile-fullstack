@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -12,6 +12,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader, Btn } from '@/components/ui-kit';
 import { Palette as C } from '@/constants/design';
+import {
+  completeApplication,
+  hoursForShift,
+  liveShiftById,
+  useApplications,
+} from '@/constants/program';
 
 const MAX = 500;
 
@@ -19,6 +25,28 @@ export default function ReflectionScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
+  const { app: appParam } = useLocalSearchParams<{ app?: string }>();
+  const apps = useApplications();
+  const app =
+    apps.find((a) => a.id === appParam) ?? apps.find((a) => a.checkedInAt && !a.completedAt);
+
+  if (!app) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <BackHeader title="Post-Shift Reflection" />
+        <View style={styles.body}>
+          <View style={styles.shiftInfo}>
+            <Text style={styles.shiftInfoText}>
+              Check in to a shift first, then reflect on it here.
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  const s = liveShiftById(app.shiftId);
+  const hours = hoursForShift(s);
 
   return (
     <KeyboardAvoidingView
@@ -28,7 +56,9 @@ export default function ReflectionScreen() {
       <BackHeader title="Post-Shift Reflection" />
       <View style={styles.body}>
         <View style={styles.shiftInfo}>
-          <Text style={styles.shiftInfoText}>ER Shadow Shift · July 15, 2026 · 4 hrs</Text>
+          <Text style={styles.shiftInfoText}>
+            {s.title} · {s.date} · {hours} hrs
+          </Text>
         </View>
         <Text style={styles.prompt}>What did you observe, learn, or find surprising today?</Text>
         <View style={styles.textareaWrap}>
@@ -47,7 +77,14 @@ export default function ReflectionScreen() {
         </View>
       </View>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Btn label="Submit Reflection" onPress={() => router.replace('/shift-complete')} />
+        <Btn
+          label="Submit Reflection"
+          onPress={() => {
+            if (!text.trim()) return;
+            completeApplication(app.id, text.trim(), hours);
+            router.replace({ pathname: '/shift-complete', params: { app: app.id } });
+          }}
+        />
       </View>
     </KeyboardAvoidingView>
   );

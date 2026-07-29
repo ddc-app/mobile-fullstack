@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Mail } from 'lucide-react-native';
 import { useState } from 'react';
 import {
@@ -13,6 +13,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Av, BackHeader, Btn } from '@/components/ui-kit';
 import { Palette as C } from '@/constants/design';
+import { liveShiftById, useApplications } from '@/constants/program';
+
+const initialsOf = (name: string) =>
+  name
+    .replace(/^Dr\.\s*/, '')
+    .split(/\s+/)
+    .map((w) => w[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
 const MAX = 300;
 
@@ -21,6 +32,11 @@ export default function RequestLetterScreen() {
   const insets = useSafeAreaInsets();
   const [note, setNote] = useState('');
   const [sent, setSent] = useState(false);
+  const { app: appParam } = useLocalSearchParams<{ app?: string }>();
+  const apps = useApplications();
+  const app =
+    apps.find((a) => a.id === appParam) ?? [...apps].reverse().find((a) => a.completedAt);
+  const shift = liveShiftById(app?.shiftId);
 
   if (sent) {
     return (
@@ -30,7 +46,7 @@ export default function RequestLetterScreen() {
         </View>
         <Text style={styles.sentTitle}>Request Sent!</Text>
         <Text style={styles.sentSub}>
-          Dr. Priya Sharma has been notified. Once she writes your letter, it will appear in your
+          {shift.mentor} has been notified. Once your letter is written, it will appear in your
           portfolio and you&apos;ll get a notification.
         </Text>
         <View style={styles.spacer} />
@@ -47,14 +63,19 @@ export default function RequestLetterScreen() {
       <BackHeader title="Request a Letter" />
       <View style={styles.body}>
         <View style={styles.supervisorCard}>
-          <Av size={44} initials="PS" color={C.primary} />
+          <Av size={44} initials={initialsOf(shift.mentor)} color={C.primary} />
           <View style={styles.supervisorBody}>
-            <Text style={styles.supName}>Dr. Priya Sharma</Text>
-            <Text style={styles.supRole}>Emergency Physician · St. Mary&apos;s Medical Center</Text>
+            <Text style={styles.supName}>{shift.mentor}</Text>
+            <Text style={styles.supRole}>
+              {shift.mentorRole} · {shift.practice}
+            </Text>
           </View>
         </View>
         <View style={styles.shiftInfo}>
-          <Text style={styles.shiftInfoText}>ER Shadow Shift · July 15, 2026 · 4 hrs</Text>
+          <Text style={styles.shiftInfoText}>
+            {shift.title} · {shift.date}
+            {app?.hours ? ` · ${app.hours} hrs` : ''}
+          </Text>
         </View>
         <Text style={styles.prompt}>Add a note (optional)</Text>
         <View>

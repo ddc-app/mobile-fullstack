@@ -4,31 +4,36 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Av, Btn, ProgressBar, Tag } from '@/components/ui-kit';
+import { ACADEMY_MODULES, useAcademyProgress } from '@/constants/academy';
 import { Palette as C } from '@/constants/design';
-
-const STATS = [
-  { label: 'Hours', v: '12' },
-  { label: 'Shifts', v: '3' },
-  { label: 'Modules', v: '8' },
-];
-
-const EXPERIENCE = [
-  { title: 'ER Shadow Shift', date: 'Jun 20, 2026', hours: '4 hrs' },
-  { title: 'Pediatrics Observation', date: 'May 10, 2026', hours: '3 hrs' },
-  { title: 'Anatomy Seminar', date: 'Apr 5, 2026', hours: '2 hrs' },
-];
+import { STUDENT, liveShiftById, useApplications } from '@/constants/program';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { progress } = useAcademyProgress();
+  const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
+  const doneModules = modules.filter((m) => progress[m.id]);
+  const academyPct = Math.round((doneModules.length / modules.length) * 100);
+  const completed = useApplications().filter((a) => a.completedAt);
+  const verifiedHours = completed
+    .filter((a) => a.hoursVerified)
+    .reduce((sum, a) => sum + (a.hours ?? 0), 0);
+  const stats = [
+    { label: 'Hours', v: String(verifiedHours) },
+    { label: 'Shifts', v: String(completed.length) },
+    { label: 'Modules', v: `${doneModules.length}/${modules.length}` },
+  ];
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Av size={76} initials="AD" color={C.primary} />
-        <Text style={styles.name}>Ananeah Dhanamjay</Text>
-        <Text style={styles.school}>11th Grade · Syosset High School</Text>
+        <Av size={76} initials={STUDENT.initials} color={C.primary} />
+        <Text style={styles.name}>{STUDENT.name}</Text>
+        <Text style={styles.school}>
+          {STUDENT.grade} · {STUDENT.school}
+        </Text>
         <View style={styles.statsRow}>
-          {STATS.map((s) => (
+          {stats.map((s) => (
             <View key={s.label} style={styles.stat}>
               <Text style={styles.statValue}>{s.v}</Text>
               <Text style={styles.statLabel}>{s.label}</Text>
@@ -44,32 +49,40 @@ export default function ProfileScreen() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View>
           <Text style={styles.sectionTitle}>Experience</Text>
-          {EXPERIENCE.map((e) => (
-            <View key={e.title} style={styles.expCard}>
-              <CheckCircle size={16} color={C.green} />
-              <View style={styles.expBody}>
-                <Text style={styles.expTitle}>{e.title}</Text>
-                <Text style={styles.expSub}>
-                  {e.date} · {e.hours}
-                </Text>
+          {completed.length === 0 && (
+            <Text style={styles.expSub}>Completed shifts will appear here.</Text>
+          )}
+          {completed.map((a) => {
+            const shift = liveShiftById(a.shiftId);
+            return (
+              <View key={a.id} style={styles.expCard}>
+                <CheckCircle size={16} color={a.hoursVerified ? C.green : C.amber} />
+                <View style={styles.expBody}>
+                  <Text style={styles.expTitle}>{shift.title}</Text>
+                  <Text style={styles.expSub}>
+                    {shift.practice} · {shift.date} · {a.hours}h{' '}
+                    {a.hoursVerified ? 'verified' : 'pending'}
+                  </Text>
+                </View>
               </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
         <View>
           <Text style={styles.sectionTitle}>Completed Modules</Text>
           <View style={styles.modules}>
-            {['EM Module 1', 'Vital Signs', 'Ethics 101'].map((m) => (
-              <Tag key={m} label={m} bg={C.greenLight} color={C.green} />
+            {doneModules.length === 0 && <Text style={styles.expSub}>None yet.</Text>}
+            {doneModules.map((m) => (
+              <Tag key={m.id} label={m.title} bg={C.greenLight} color={C.green} />
             ))}
           </View>
         </View>
         <View>
           <View style={styles.trackRow}>
-            <Text style={styles.trackTitle}>Healthcare Track Progress</Text>
-            <Text style={styles.trackPct}>60%</Text>
+            <Text style={styles.trackTitle}>Academy Progress</Text>
+            <Text style={styles.trackPct}>{academyPct}%</Text>
           </View>
-          <ProgressBar pct={60} />
+          <ProgressBar pct={academyPct} />
         </View>
         <View style={styles.actions}>
           <Btn label="Download Portfolio" onPress={() => router.push('/portfolio')} />
@@ -77,8 +90,8 @@ export default function ProfileScreen() {
           {/* Entry points not present in the prototype (it used a debug drawer) */}
           <Btn label="My Applications" variant="ghost" onPress={() => router.push('/applications')} />
           <Btn label="My Schedule" variant="ghost" onPress={() => router.push('/schedule')} />
+          <Btn label="Health Requirements" variant="ghost" onPress={() => router.push('/health')} />
           <Btn label="Mentor Connect" variant="ghost" onPress={() => router.push('/mentor-connect')} />
-          <Btn label="Admin Dashboard" variant="ghost" onPress={() => router.push('/admin')} />
         </View>
       </ScrollView>
     </View>

@@ -1,23 +1,54 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Award, CheckCircle } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Av, Btn } from '@/components/ui-kit';
 import { Palette as C } from '@/constants/design';
+import { liveShiftById, useApplications } from '@/constants/program';
 
-const ROWS = [
-  { label: 'Shift', value: 'ER Shadow Shift' },
-  { label: 'Hours logged', value: '4 hrs' },
-  { label: 'Supervisor', value: 'Dr. Priya Sharma' },
-];
+const initialsOf = (name: string) =>
+  name
+    .replace(/^Dr\.\s*/, '')
+    .split(/\s+/)
+    .map((w) => w[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
 export default function ShiftCompleteScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { app: appParam } = useLocalSearchParams<{ app?: string }>();
+  const apps = useApplications();
+  const app =
+    apps.find((a) => a.id === appParam) ?? [...apps].reverse().find((a) => a.completedAt);
+
+  if (!app) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top + 48 }]}>
+        <Text style={styles.sub}>No completed shift yet.</Text>
+      </View>
+    );
+  }
+
+  const s = liveShiftById(app.shiftId);
+  const rows = [
+    { label: 'Shift', value: s.title },
+    { label: 'Hours logged', value: `${app.hours} hrs · pending verification` },
+    { label: 'Supervisor', value: s.mentor },
+  ];
+
   return (
-    <View
-      style={[styles.container, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{
+        paddingTop: insets.top + 48,
+        paddingBottom: insets.bottom + 24,
+        paddingHorizontal: 20,
+        flexGrow: 1,
+      }}
     >
       <View style={styles.top}>
         <View style={styles.badge}>
@@ -25,12 +56,13 @@ export default function ShiftCompleteScreen() {
         </View>
         <Text style={styles.title}>Shift Complete!</Text>
         <Text style={styles.sub}>
-          Your reflection was submitted and 4 hours were added to your portfolio.
+          Your reflection was submitted. {app.hours} hours were logged and will appear in your
+          portfolio once your mentor verifies them.
         </Text>
       </View>
       <View style={styles.table}>
-        {ROWS.map((r, i) => (
-          <View key={r.label} style={[styles.row, i < ROWS.length - 1 && styles.rowBorder]}>
+        {rows.map((r, i) => (
+          <View key={r.label} style={[styles.row, i < rows.length - 1 && styles.rowBorder]}>
             <Text style={styles.rowLabel}>{r.label}</Text>
             <Text style={styles.rowValue}>{r.value}</Text>
           </View>
@@ -44,14 +76,14 @@ export default function ShiftCompleteScreen() {
           <Text style={styles.lorTitle}>Make it count</Text>
         </View>
         <Text style={styles.lorText}>
-          You worked with <Text style={styles.lorName}>Dr. Priya Sharma</Text> today. Students who
+          You worked with <Text style={styles.lorName}>{s.mentor}</Text> today. Students who
           request a letter of recommendation right after a shift are far more likely to get one.
         </Text>
         <View style={styles.lorSupervisor}>
-          <Av size={36} initials="PS" color={C.primary} />
+          <Av size={36} initials={initialsOf(s.mentor)} color={C.primary} />
           <View>
-            <Text style={styles.supName}>Dr. Priya Sharma</Text>
-            <Text style={styles.supRole}>Emergency Physician · Shift Supervisor</Text>
+            <Text style={styles.supName}>{s.mentor}</Text>
+            <Text style={styles.supRole}>{s.mentorRole} · Shift Supervisor</Text>
           </View>
         </View>
       </View>
@@ -59,11 +91,11 @@ export default function ShiftCompleteScreen() {
       <View style={styles.actions}>
         <Btn
           label="Request Letter of Recommendation"
-          onPress={() => router.push('/request-letter')}
+          onPress={() => router.push({ pathname: '/request-letter', params: { app: app.id } })}
         />
         <Btn label="Back to Home" variant="ghost" onPress={() => router.dismissTo('/(tabs)/home')} />
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -71,7 +103,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: C.white,
-    paddingHorizontal: 20,
   },
   top: {
     alignItems: 'center',
@@ -108,6 +139,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
@@ -120,9 +152,11 @@ const styles = StyleSheet.create({
     color: C.gray500,
   },
   rowValue: {
+    flex: 1,
     fontSize: 14,
     fontWeight: '700',
     color: C.gray900,
+    textAlign: 'right',
   },
   lorCard: {
     borderRadius: 16,
@@ -176,6 +210,7 @@ const styles = StyleSheet.create({
   },
   spacer: {
     flex: 1,
+    minHeight: 16,
   },
   actions: {
     gap: 12,

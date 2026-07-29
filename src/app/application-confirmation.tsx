@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CheckCircle } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { CheckCircle, HeartPulse } from 'lucide-react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Btn } from '@/components/ui-kit';
 import { Palette as C } from '@/constants/design';
+import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '@/constants/health';
 
 export default function ApplicationConfirmationScreen() {
   const router = useRouter();
@@ -37,9 +38,41 @@ export default function ApplicationConfirmationScreen() {
       <Text style={styles.note}>
         Confirm attendance once approved. You&apos;ll receive a notification with next steps.
       </Text>
+      <HealthNextStep />
       <View style={styles.spacer} />
       <Btn label="Back to Explore" onPress={() => router.dismissTo('/(tabs)/explore')} />
     </View>
+  );
+}
+
+function HealthNextStep() {
+  const router = useRouter();
+  const docs = useHealthDocs();
+  const done = ALL_HEALTH_REQUIREMENTS.filter((r) => docs[r.id]).length;
+  const total = ALL_HEALTH_REQUIREMENTS.length;
+  const complete = done === total;
+  return (
+    <Pressable
+      onPress={() => router.push('/health')}
+      style={[
+        styles.healthCard,
+        complete
+          ? { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' }
+          : { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
+      ]}
+    >
+      <View style={styles.healthTitleRow}>
+        <HeartPulse size={15} color={complete ? '#059669' : '#D97706'} />
+        <Text style={styles.healthTitle}>
+          {complete ? 'Health requirements complete' : 'Next step: health requirements'}
+        </Text>
+      </View>
+      <Text style={styles.healthSub}>
+        {complete
+          ? `All ${total} documents are in. You're clear for your first shift.`
+          : `${done} of ${total} documents uploaded. Your physical, titers, and vaccine records must be in before your first shift, tap to upload them.`}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -107,5 +140,27 @@ const styles = StyleSheet.create({
   },
   spacer: {
     flex: 1,
+  },
+  healthCard: {
+    marginTop: 16,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 14,
+    gap: 4,
+  },
+  healthTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  healthTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: C.gray900,
+  },
+  healthSub: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: C.gray600,
   },
 });

@@ -4,22 +4,23 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { markModulesComplete } from '@/constants/academy';
+import { setDemoResult } from '@/constants/assessment';
 import { Palette as C } from '@/constants/design';
+import { demoCertify, useLiveShifts, type LiveShift } from '@/constants/program';
 import {
   DAYS,
   EXPERIENCES,
-  SHIFTS,
   TIME_BLOCKS,
   experienceById,
   matchesPrefs,
   timeBlockById,
   useShiftPrefs,
   type ExperienceId,
-  type Shift,
 } from '@/constants/shifts';
 import { useEligibility } from '@/hooks/use-eligibility';
 
-function ShiftCard({ shift, recommended }: { shift: Shift; recommended?: boolean }) {
+function ShiftCard({ shift, recommended }: { shift: LiveShift; recommended?: boolean }) {
   const router = useRouter();
   const exp = experienceById(shift.experience);
   const block = timeBlockById(shift.block);
@@ -78,8 +79,10 @@ export default function ExploreScreen() {
   const [tierFilter, setTierFilter] = useState<ExperienceId | 'all'>('all');
   const { eligible } = useEligibility();
 
+  const openShifts = useLiveShifts().filter((s) => s.status === 'open');
   const hasPrefs = prefs.days.length > 0 || prefs.blocks.length > 0;
-  const filtered = tierFilter === 'all' ? SHIFTS : SHIFTS.filter((s) => s.experience === tierFilter);
+  const filtered =
+    tierFilter === 'all' ? openShifts : openShifts.filter((s) => s.experience === tierFilter);
   const recommended = filtered.filter((s) => matchesPrefs(s, prefs));
   const others = filtered.filter((s) => !recommended.includes(s));
 
@@ -95,14 +98,22 @@ export default function ExploreScreen() {
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
         {!eligible && (
-          <Pressable style={styles.unlockBanner} onPress={() => router.push('/(tabs)/learn')}>
-            <Text style={{ fontSize: 16 }}>🔓</Text>
-            <Text style={styles.unlockText}>
-              You can browse shifts now. Finish the{' '}
-              <Text style={{ fontWeight: '700', color: C.primary }}>Readiness Academy</Text> and pass
-              the assessment to unlock applying.
-            </Text>
-          </Pressable>
+          <View style={styles.unlockBanner}>
+            <Pressable style={styles.unlockMain} onPress={() => router.push('/(tabs)/learn')}>
+              <Text style={{ fontSize: 16 }}>🔓</Text>
+              <Text style={styles.unlockText}>
+                You can browse shifts now. Finish the{' '}
+                <Text style={{ fontWeight: '700', color: C.primary }}>Readiness Academy</Text> and
+                pass the assessment to unlock applying.
+              </Text>
+            </Pressable>
+            <Pressable
+              style={styles.demoBtn}
+              onPress={() => demoCertify(markModulesComplete, setDemoResult)}
+            >
+              <Text style={styles.demoBtnText}>Demo: certify me</Text>
+            </Pressable>
+          </View>
         )}
 
         {/* Experience tiers */}
@@ -252,14 +263,30 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   unlockBanner: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'center',
     backgroundColor: '#FFFBEB',
     borderWidth: 1,
     borderColor: '#FDE68A',
     borderRadius: 16,
     padding: 14,
+    gap: 10,
+  },
+  unlockMain: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'center',
+  },
+  demoBtn: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: '#FCD34D',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  demoBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#B45309',
   },
   unlockText: {
     flex: 1,

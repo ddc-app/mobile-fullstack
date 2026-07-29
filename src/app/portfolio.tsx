@@ -3,40 +3,52 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Av, BackHeader, ProgressBar, Tag } from '@/components/ui-kit';
+import { ACADEMY_MODULES, useAcademyProgress } from '@/constants/academy';
+import { useAssessmentResult } from '@/constants/assessment';
 import { Palette as C } from '@/constants/design';
-
-const STATS = [
-  { label: 'Hours', v: '12' },
-  { label: 'Shifts', v: '3' },
-  { label: 'Modules', v: '8' },
-];
-
-const EXPERIENCE = [
-  { title: 'ER Shadow Shift', org: "St. Mary's Medical Center", date: 'Jun 20, 2026', hours: '4 hrs' },
-  { title: 'Pediatrics Observation', org: "Children's Hospital", date: 'May 10, 2026', hours: '3 hrs' },
-  { title: 'Anatomy Seminar', org: 'University Hospital', date: 'Apr 5, 2026', hours: '2 hrs' },
-];
+import { STUDENT, liveShiftById, useApplications } from '@/constants/program';
 
 export default function PortfolioScreen() {
   const insets = useSafeAreaInsets();
+  const { progress } = useAcademyProgress();
+  const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
+  const doneModules = modules.filter((m) => progress[m.id]);
+  const academyPct = Math.round((doneModules.length / modules.length) * 100);
+  const certified = useAssessmentResult().result?.passed ?? false;
+
+  const completed = useApplications().filter((a) => a.completedAt);
+  const verifiedHours = completed
+    .filter((a) => a.hoursVerified)
+    .reduce((sum, a) => sum + (a.hours ?? 0), 0);
+  const latestReflection = [...completed].reverse().find((a) => a.reflection);
+
+  const stats = [
+    { label: 'Verified hours', v: String(verifiedHours) },
+    { label: 'Shifts', v: String(completed.length) },
+    { label: 'Modules', v: `${doneModules.length}/${modules.length}` },
+  ];
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackHeader title="Portfolio" />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.sheet}>
           <View style={styles.sheetHeader}>
-            <Av size={64} initials="AD" color={C.primary} />
+            <Av size={64} initials={STUDENT.initials} color={C.primary} />
             <View style={styles.sheetHeaderText}>
-              <Text style={styles.name}>Ananeah Dhanamjay</Text>
-              <Text style={styles.school}>11th Grade · Syosset High School</Text>
+              <Text style={styles.name}>{STUDENT.name}</Text>
+              <Text style={styles.school}>
+                {STUDENT.grade} · {STUDENT.school}
+              </Text>
               <View style={styles.trackRow}>
                 <Star size={12} color={C.amber} fill={C.amber} />
-                <Text style={styles.track}>Healthcare Track · 60% complete</Text>
+                <Text style={styles.track}>
+                  {certified ? 'Shadow360 Ready · Certified' : `Readiness Academy · ${academyPct}% complete`}
+                </Text>
               </View>
             </View>
           </View>
           <View style={styles.statsRow}>
-            {STATS.map((s) => (
+            {stats.map((s) => (
               <View key={s.label} style={styles.stat}>
                 <Text style={styles.statValue}>{s.v}</Text>
                 <Text style={styles.statLabel}>{s.label}</Text>
@@ -45,39 +57,55 @@ export default function PortfolioScreen() {
           </View>
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>CLINICAL EXPERIENCE</Text>
-            {EXPERIENCE.map((e) => (
-              <View key={e.title} style={styles.expRow}>
-                <CheckCircle size={14} color={C.green} />
-                <View style={styles.expBody}>
-                  <Text style={styles.expTitle}>{e.title}</Text>
-                  <Text style={styles.expSub}>
-                    {e.org} · {e.date} · {e.hours}
-                  </Text>
+            {completed.length === 0 && (
+              <Text style={styles.expSub}>Your completed shifts will appear here.</Text>
+            )}
+            {completed.map((a) => {
+              const shift = liveShiftById(a.shiftId);
+              return (
+                <View key={a.id} style={styles.expRow}>
+                  <CheckCircle size={14} color={a.hoursVerified ? C.green : C.amber} />
+                  <View style={styles.expBody}>
+                    <Text style={styles.expTitle}>{shift.title}</Text>
+                    <Text style={styles.expSub}>
+                      {shift.practice} · {shift.date} · {a.hours}h{' '}
+                      {a.hoursVerified ? 'verified' : 'pending'}
+                    </Text>
+                    {a.mentorFeedback ? (
+                      <Text style={styles.expFeedback}>
+                        "{a.mentorFeedback}" · {shift.mentor}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>COMPLETED MODULES</Text>
             <View style={styles.modules}>
-              {['EM Module 1', 'Vital Signs', 'Ethics 101'].map((m) => (
-                <Tag key={m} label={m} bg={C.greenLight} color={C.green} />
+              {doneModules.length === 0 && <Text style={styles.expSub}>None yet.</Text>}
+              {doneModules.map((m) => (
+                <Tag key={m.id} label={m.title} bg={C.greenLight} color={C.green} />
               ))}
             </View>
           </View>
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>REFLECTION HIGHLIGHT</Text>
-            <View style={styles.quote}>
-              <Text style={styles.quoteText}>
-                Watching the ED team coordinate a trauma response showed me how much communication
-                matters in medicine. I want to be part of a team like that.
-              </Text>
-              <Text style={styles.quoteAuthor}>ER Shadow Shift reflection, Jun 2026</Text>
-            </View>
+            {latestReflection ? (
+              <View style={styles.quote}>
+                <Text style={styles.quoteText}>{latestReflection.reflection}</Text>
+                <Text style={styles.quoteAuthor}>
+                  {liveShiftById(latestReflection.shiftId).title} reflection
+                </Text>
+              </View>
+            ) : (
+              <Text style={styles.expSub}>After your first shift, your reflection shows up here.</Text>
+            )}
           </View>
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>TRACK PROGRESS</Text>
-            <ProgressBar pct={60} />
+            <Text style={styles.sectionLabel}>ACADEMY PROGRESS</Text>
+            <ProgressBar pct={academyPct} />
           </View>
         </View>
       </ScrollView>
@@ -192,6 +220,12 @@ const styles = StyleSheet.create({
   expSub: {
     fontSize: 12,
     color: C.gray500,
+  },
+  expFeedback: {
+    fontSize: 12,
+    fontStyle: 'italic',
+    color: C.gray600,
+    marginTop: 2,
   },
   modules: {
     flexDirection: 'row',

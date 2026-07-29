@@ -93,7 +93,7 @@ export default function AssessmentScreen() {
     submittedRef.current = true;
     setConfirming(false);
     const r = computeResult(exam, answers);
-    saveResult(r).then(setResult);
+    setResult(saveResult(r));
   };
   const submitRef = useRef(submit);
   submitRef.current = submit;

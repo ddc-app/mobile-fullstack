@@ -1,79 +1,62 @@
+import { useRouter } from 'expo-router';
 import { Calendar, ChevronRight } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader, Tag } from '@/components/ui-kit';
 import { Palette as C } from '@/constants/design';
+import { liveShiftById, useApplications } from '@/constants/program';
 
-type Status = 'Approved' | 'Pending' | 'Waitlisted' | 'Declined';
-
-const STATUS_STYLE: Record<Status, { bg: string; color: string }> = {
-  Approved: { bg: C.greenLight, color: C.green },
-  Pending: { bg: C.amberLight, color: C.amber },
-  Waitlisted: { bg: C.gray100, color: C.gray500 },
-  Declined: { bg: C.dangerLight, color: C.danger },
-};
-
-const APPLICATIONS: {
-  title: string;
-  org: string;
-  date: string;
-  applied: string;
-  status: Status;
-}[] = [
-  {
-    title: 'ER Shadow Shift',
-    org: "St. Mary's Medical Center",
-    date: 'Jul 15, 2026',
-    applied: 'Applied Jul 2',
-    status: 'Approved',
-  },
-  {
-    title: 'Pediatrics Observation',
-    org: "Children's Hospital",
-    date: 'Jul 24, 2026',
-    applied: 'Applied Jul 8',
-    status: 'Pending',
-  },
-  {
-    title: 'Surgery Suite Tour',
-    org: 'University Hospital',
-    date: 'Aug 2, 2026',
-    applied: 'Applied Jul 9',
-    status: 'Waitlisted',
-  },
-  {
-    title: 'Radiology Lab Visit',
-    org: 'City Imaging Center',
-    date: 'Jun 12, 2026',
-    applied: 'Applied May 30',
-    status: 'Declined',
-  },
-];
+const STATUS_STYLE = {
+  approved: { label: 'Approved', bg: C.greenLight, color: C.green },
+  pending: { label: 'Pending', bg: C.amberLight, color: C.amber },
+  declined: { label: 'Declined', bg: C.dangerLight, color: C.danger },
+} as const;
 
 export default function ApplicationsScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
+  const apps = useApplications();
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackHeader title="My Applications" />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        {APPLICATIONS.map((a) => {
-          const s = STATUS_STYLE[a.status];
+        {apps.length === 0 && (
+          <Pressable style={styles.card} onPress={() => router.push('/(tabs)/explore')}>
+            <Text style={styles.cardSub}>
+              You haven't applied to anything yet.{' '}
+              <Text style={{ fontWeight: '700', color: C.primary }}>Explore open shifts</Text>
+            </Text>
+          </Pressable>
+        )}
+        {apps.map((a) => {
+          const shift = liveShiftById(a.shiftId);
+          const s = a.completedAt
+            ? { label: 'Completed', bg: C.gray100, color: C.gray500 }
+            : STATUS_STYLE[a.status];
           return (
-            <Pressable key={a.title} style={styles.card}>
+            <Pressable
+              key={a.id}
+              style={styles.card}
+              onPress={() => router.push(`/opportunity/${shift.id}`)}
+            >
               <View style={styles.cardTop}>
                 <View style={styles.cardBody}>
-                  <Text style={styles.cardTitle}>{a.title}</Text>
-                  <Text style={styles.cardSub}>{a.org}</Text>
+                  <Text style={styles.cardTitle}>{shift.title}</Text>
+                  <Text style={styles.cardSub}>
+                    {shift.practice} · {shift.location}
+                  </Text>
                 </View>
-                <Tag label={a.status} bg={s.bg} color={s.color} />
+                <Tag label={s.label} bg={s.bg} color={s.color} />
               </View>
               <View style={styles.cardBottom}>
                 <View style={styles.metaItem}>
                   <Calendar size={11} color={C.gray400} />
-                  <Text style={styles.metaText}>{a.date}</Text>
+                  <Text style={styles.metaText}>
+                    {shift.day} · {shift.date}
+                  </Text>
                 </View>
-                <Text style={styles.metaText}>{a.applied}</Text>
+                <Text style={styles.metaText}>Applied {a.appliedAt}</Text>
                 <View style={styles.flexSpacer} />
                 <ChevronRight size={14} color={C.gray300} />
               </View>

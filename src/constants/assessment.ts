@@ -2,8 +2,7 @@
  * Shadow360 Readiness Assessment — native data layer.
  * PORTED from website/src/lib/assessment.ts (keep the bank in sync).
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import { createStore } from '@/constants/store';
 
 
 export interface AssessmentQuestion {
@@ -696,31 +695,21 @@ export interface AssessmentResult {
   perModule: Record<string, { correct: number; total: number }>;
 }
 
-const RESULT_KEY = 'shadow360-assessment-result';
+const resultStore = createStore<AssessmentResult | null>('shadow360-assessment-result', () => null);
 
-export async function loadResult(): Promise<AssessmentResult | null> {
-  try {
-    const raw = await AsyncStorage.getItem(RESULT_KEY);
-    return raw ? (JSON.parse(raw) as AssessmentResult) : null;
-  } catch {
-    return null;
-  }
+export function setDemoResult(result: AssessmentResult) {
+  resultStore.set(() => result);
 }
 
-export async function saveResult(result: AssessmentResult): Promise<AssessmentResult> {
-  const prev = await loadResult();
+export function saveResult(result: AssessmentResult): AssessmentResult {
+  const prev = resultStore.get();
   // Keep the passed flag sticky: once earned, a later retake can't take it away.
   const merged = { ...result, passed: result.passed || (prev?.passed ?? false) };
-  await AsyncStorage.setItem(RESULT_KEY, JSON.stringify(merged));
+  resultStore.set(() => merged);
   return merged;
 }
 
-/** Load-once hook plus a refresh for after a new attempt is saved. */
 export function useAssessmentResult() {
-  const [result, setResult] = useState<AssessmentResult | null>(null);
-  const refresh = useCallback(() => {
-    loadResult().then(setResult);
-  }, []);
-  useEffect(refresh, [refresh]);
-  return { result, refresh };
+  const result = resultStore.use();
+  return { result };
 }

@@ -4,7 +4,6 @@
  * Differences from the web version: lucide-react-native icons, hex color tones
  * instead of Tailwind classes, AsyncStorage instead of localStorage.
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Award,
   Building2,
@@ -24,9 +23,10 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
 import type { SpotArtName, StepArtName } from '@/components/academy-art';
+import { createStore } from '@/constants/store';
 
 
 export interface QuizQuestion {
@@ -1909,31 +1909,19 @@ export function academyModuleById(id: string | undefined): AcademyModule {
   return ACADEMY_MODULES.find((m) => m.id === id) ?? ACADEMY_MODULES[0];
 }
 
-const PROGRESS_KEY = 'shadow360-academy-progress';
+const progressStore = createStore<Record<string, boolean>>('shadow360-academy-progress', () => ({}));
+
+export function markModulesComplete(ids: string[]) {
+  progressStore.set((p) => {
+    const next = { ...p };
+    ids.forEach((id) => (next[id] = true));
+    return next;
+  });
+}
 
 export function useAcademyProgress() {
-  const [progress, setProgress] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    AsyncStorage.getItem(PROGRESS_KEY).then((raw) => {
-      if (raw) {
-        try {
-          setProgress(JSON.parse(raw));
-        } catch {
-          // ignore corrupt data
-        }
-      }
-    });
-  }, []);
-
-  const markComplete = useCallback((id: string) => {
-    setProgress((p) => {
-      const next = { ...p, [id]: true };
-      AsyncStorage.setItem(PROGRESS_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, []);
-
+  const progress = progressStore.use();
+  const markComplete = useCallback((id: string) => markModulesComplete([id]), []);
   return { progress, markComplete };
 }
 

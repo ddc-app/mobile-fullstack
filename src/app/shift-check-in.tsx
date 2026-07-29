@@ -1,24 +1,52 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CheckCircle, Clock } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader } from '@/components/ui-kit';
 import { Palette as C } from '@/constants/design';
+import { checkInApplication, liveShiftById, useApplications } from '@/constants/program';
+import { timeBlockById } from '@/constants/shifts';
 
 export default function ShiftCheckInScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { app: appParam } = useLocalSearchParams<{ app?: string }>();
+  const apps = useApplications();
+  const app =
+    apps.find((a) => a.id === appParam) ??
+    apps.find((a) => a.status === 'approved' && !a.completedAt);
+
+  if (!app) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <BackHeader title="" />
+        <View style={styles.body}>
+          <View style={styles.shiftCard}>
+            <Text style={styles.shiftSub}>
+              No confirmed shift to check in to. Apply to a shift on Explore first.
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  const s = liveShiftById(app.shiftId);
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <BackHeader title="" />
       <View style={styles.body}>
         <View style={styles.shiftCard}>
-          <Text style={styles.shiftTitle}>ER Shadow Shift</Text>
-          <Text style={styles.shiftSub}>St. Mary&apos;s Medical Center</Text>
+          <Text style={styles.shiftTitle}>{s.title}</Text>
+          <Text style={styles.shiftSub}>
+            {s.practice} · {s.location}
+          </Text>
           <View style={styles.shiftTimeRow}>
             <Clock size={11} color={C.gray400} />
-            <Text style={styles.shiftTime}>9:00 AM – 1:00 PM · July 15, 2026</Text>
+            <Text style={styles.shiftTime}>
+              {timeBlockById(s.block).hours} · {s.day}, {s.date}
+            </Text>
           </View>
         </View>
         <View style={styles.center}>
@@ -31,7 +59,10 @@ export default function ShiftCheckInScreen() {
           </Text>
         </View>
         <Pressable
-          onPress={() => router.push('/reflection')}
+          onPress={() => {
+            checkInApplication(app.id);
+            router.push({ pathname: '/reflection', params: { app: app.id } });
+          }}
           style={[styles.checkInBtn, { marginBottom: insets.bottom + 40 }]}
         >
           <Text style={styles.checkInText}>Check In</Text>

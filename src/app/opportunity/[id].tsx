@@ -4,20 +4,19 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader, Btn } from '@/components/ui-kit';
+import { markModulesComplete } from '@/constants/academy';
+import { setDemoResult } from '@/constants/assessment';
 import { Palette as C } from '@/constants/design';
-import {
-  STATIC_REQUIREMENTS,
-  experienceById,
-  shiftById,
-  timeBlockById,
-} from '@/constants/shifts';
+import { demoCertify, liveShiftById, useLiveShifts } from '@/constants/program';
+import { STATIC_REQUIREMENTS, experienceById, timeBlockById } from '@/constants/shifts';
 import { useEligibility } from '@/hooks/use-eligibility';
 
 export default function OpportunityDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const shift = shiftById(id);
+  useLiveShifts(); // re-render when live shift data changes
+  const shift = liveShiftById(id);
   const exp = experienceById(shift.experience);
   const block = timeBlockById(shift.block);
   const { modulesDone, assessmentPassed, eligible } = useEligibility();
@@ -117,16 +116,7 @@ export default function OpportunityDetailScreen() {
           {eligible ? (
             <Btn
               label="Apply Now"
-              onPress={() =>
-                router.push({
-                  pathname: '/application-confirmation',
-                  params: {
-                    title: shift.title,
-                    location: `${shift.practice} · ${shift.location}`,
-                    date: `${shift.day} · ${shift.date}`,
-                  },
-                })
-              }
+              onPress={() => router.push(`/apply/${shift.id}`)}
               style={{ marginTop: 20 }}
             />
           ) : (
@@ -142,6 +132,9 @@ export default function OpportunityDetailScreen() {
                 onPress={() => router.push('/(tabs)/learn')}
                 style={{ marginTop: 10 }}
               />
+              <Pressable onPress={() => demoCertify(markModulesComplete, setDemoResult)}>
+                <Text style={styles.demoLink}>Demo: skip ahead, certify me instantly</Text>
+              </Pressable>
             </View>
           )}
         </View>
@@ -246,5 +239,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: C.gray900,
+  },
+  demoLink: {
+    marginTop: 10,
+    fontSize: 11,
+    fontWeight: '700',
+    color: C.gray400,
+    textDecorationLine: 'underline',
   },
 });
