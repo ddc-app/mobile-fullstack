@@ -10,6 +10,7 @@ import {
   Questions,
 } from './pages/Admin';
 import { AdminApplications, AdminApprovals } from './pages/AdminProgram';
+import { Account } from './pages/Account';
 import { ApplyForm } from './pages/Apply';
 import { Login, Onboarding, SignUp } from './pages/Auth';
 import { Advisor } from './pages/Advisor';
@@ -53,6 +54,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<SignUp />} />
       <Route path="/onboarding" element={<Onboarding />} />
+      <Route path="/account" element={<Account />} />
       <Route path="/careers/:id" element={<CareerPath />} />
       <Route path="/testimonials" element={<Testimonials />} />
       <Route path="/terms" element={<Terms />} />

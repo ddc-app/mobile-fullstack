@@ -137,19 +137,28 @@ export function Field({
   type = 'text',
   placeholder,
   defaultValue,
+  value,
+  onChange,
+  name,
 }: {
   label: string;
   type?: string;
   placeholder?: string;
   defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
+  name?: string;
 }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">{label}</span>
       <input
         type={type}
+        name={name}
         placeholder={placeholder ?? label}
         defaultValue={defaultValue}
+        value={value}
+        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
         className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
       />
     </label>

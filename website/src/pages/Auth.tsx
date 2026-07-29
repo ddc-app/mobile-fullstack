@@ -4,8 +4,9 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Btn, Field, Logo } from '../components/ui';
+import { ApiError, login as apiLogin, setToken, signup as apiSignup } from '../lib/api';
 import { TRACKS, type TrackId } from '../lib/data';
-import { ROLE_HOME, setRole, type Role } from '../lib/session';
+import { setRole, type Role } from '../lib/session';
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
@@ -39,6 +40,26 @@ const ROLES: { id: Role; label: string; icon: typeof GraduationCap; desc: string
 export function Login() {
   const navigate = useNavigate();
   const [role, setPicked] = useState<Role>('student');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const { access_token } = await apiLogin(email, password);
+      setToken(access_token);
+      setRole(role);
+      navigate('/account');
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Something went wrong. Is the backend running on :8000?');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <AuthShell>
       <h1 className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Log In</h1>
@@ -67,17 +88,15 @@ export function Login() {
         })}
       </div>
       <div className="mt-4 flex flex-col gap-4">
-        <Field label="Email" type="email" />
-        <Field label="Password" type="password" />
+        <Field label="Email" type="email" value={email} onChange={setEmail} />
+        <Field label="Password" type="password" value={password} onChange={setPassword} />
         <p className="-mt-1 cursor-pointer text-right text-sm font-semibold text-blue-600 dark:text-blue-400">
           Forgot password?
         </p>
+        {error && <p className="text-sm font-semibold text-red-600 dark:text-red-400">{error}</p>}
         <Btn
-          label={`Log In as ${ROLES.find((r) => r.id === role)?.label}`}
-          onClick={() => {
-            setRole(role);
-            navigate(ROLE_HOME[role]);
-          }}
+          label={busy ? 'Logging in…' : `Log In as ${ROLES.find((r) => r.id === role)?.label}`}
+          onClick={busy ? undefined : submit}
         />
       </div>
       <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">
@@ -93,23 +112,63 @@ export function Login() {
 export function SignUp() {
   const navigate = useNavigate();
   const [agreed, setAgreed] = useState(false);
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [school, setSchool] = useState('');
+  const [grade, setGrade] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    setError(null);
+    if (password !== confirm) return setError('Passwords do not match.');
+    if (password.length < 8) return setError('Password must be at least 8 characters.');
+    if (!grade) return setError('Please select your grade.');
+    if (!agreed) return setError('Please agree to the Terms to continue.');
+
+    setBusy(true);
+    try {
+      const { access_token } = await apiSignup({
+        email,
+        password,
+        full_name: `${first} ${last}`.trim(),
+        school_name: school,
+        education_level: 'high_school',
+        grade_or_year: parseInt(grade, 10), // '11th Grade' -> 11
+      });
+      setToken(access_token);
+      navigate('/account');
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Something went wrong. Is the backend running on :8000?');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <AuthShell>
       <h1 className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Sign Up</h1>
       <div className="mt-6 flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
-          <Field label="First Name" />
-          <Field label="Last Name" />
+          <Field label="First Name" value={first} onChange={setFirst} />
+          <Field label="Last Name" value={last} onChange={setLast} />
         </div>
-        <Field label="Email" type="email" />
+        <Field label="Email" type="email" value={email} onChange={setEmail} />
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Password" type="password" />
-          <Field label="Confirm Password" type="password" />
+          <Field label="Password" type="password" value={password} onChange={setPassword} />
+          <Field label="Confirm Password" type="password" value={confirm} onChange={setConfirm} />
         </div>
-        <Field label="School Name" />
+        <Field label="School Name" value={school} onChange={setSchool} />
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Grade</span>
-          <select className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+          <select
+            value={grade}
+            onChange={(e) => setGrade(e.target.value)}
+            className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+          >
             <option value="">Select grade</option>
             {['9th Grade', '10th Grade', '11th Grade', '12th Grade'].map((g) => (
               <option key={g}>{g}</option>
@@ -151,7 +210,8 @@ export function SignUp() {
             </a>
           </span>
         </button>
-        <Btn label="Create Account" onClick={() => navigate('/onboarding')} />
+        {error && <p className="text-sm font-semibold text-red-600 dark:text-red-400">{error}</p>}
+        <Btn label={busy ? 'Creating account…' : 'Create Account'} onClick={busy ? undefined : submit} />
       </div>
       <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">
         Already have an account?{' '}
