@@ -388,12 +388,19 @@ export function OpportunityDetail() {
         ) : reqs.eligible && reqs.missing_documents.length > 0 ? (
           <div className="rounded-2xl bg-amber-50 p-4 text-center dark:bg-amber-950/30">
             <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
-              One more step: sign your required documents
+              One more step: your required documents
             </p>
             <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
               Missing: {reqs.missing_documents.join(', ').replace(/_/g, ' ')}. Once they're in, you can apply.
             </p>
-            <Btn label="Go to Agreements" variant="secondary" to="/app/agreements" className="mt-3" />
+            <div className="mt-3 flex flex-col justify-center gap-2 sm:flex-row">
+              {(!reqs.hipaa_signed || (reqs.parent_consent_required && !reqs.parent_consent_signed)) && (
+                <Btn label="Sign Agreements" variant="secondary" to="/app/agreements" />
+              )}
+              {!reqs.vaccination_signed && (
+                <Btn label="Upload Health Records" variant="secondary" to="/app/health" />
+              )}
+            </div>
           </div>
         ) : (
           <div className="rounded-2xl bg-gray-50 p-4 text-center dark:bg-slate-800/50">
