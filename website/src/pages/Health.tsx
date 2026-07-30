@@ -2,6 +2,7 @@ import { CheckCircle2, FileText, Info, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { Card, PageTitle, ProgressBar, SectionLabel, Tag } from '../components/ui';
+import { signDocument } from '../lib/api';
 import {
   ALL_HEALTH_REQUIREMENTS,
   HEALTH_GROUPS,
@@ -25,6 +26,10 @@ function RequirementRow({ req }: { req: HealthRequirement }) {
     }
     setError(false);
     recordHealthUpload(req.id, file);
+    // When the last requirement lands, record the vaccination document
+    // server-side (that's the backend's compliance flag for health records).
+    const others = ALL_HEALTH_REQUIREMENTS.filter((r) => r.id !== req.id);
+    if (others.every((r) => docs[r.id])) signDocument('vaccination').catch(() => {});
   };
 
   return (

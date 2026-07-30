@@ -30,7 +30,27 @@ const dayNum = (date: string) => date.match(/\d+/)?.[0] ?? '–';
 
 function useMyApps() {
   const user = useUser();
-  return useApplications().filter((a) => a.studentName === user?.name);
+  // Overlay the backend's status (by shift) so a real approval/decline flows
+  // into the Schedule and shift-day screens, whichever browser it was made in.
+  const [serverStatus, setServerStatus] = useState<Record<string, string>>({});
+  useEffect(() => {
+    getMyApplications()
+      .then((list) => {
+        const byShift: Record<string, string> = {};
+        for (const a of list) byShift[a.shift.id] = a.status;
+        setServerStatus(byShift);
+      })
+      .catch(() => {});
+  }, []);
+
+  return useApplications()
+    .filter((a) => a.studentName === user?.name)
+    .map((a) => {
+      const remote = serverStatus[a.shiftId];
+      return remote === 'pending' || remote === 'approved' || remote === 'declined'
+        ? { ...a, status: remote as ShiftApplication['status'] }
+        : a;
+    });
 }
 
 /** Resolve the application a shift-day screen operates on: ?app= param, else a sensible fallback. */
