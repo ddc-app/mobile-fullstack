@@ -8,7 +8,8 @@
  */
 import { useEffect, useState } from 'react';
 
-import { putAvailability } from './api';
+// Explicit .ts extension so Node can load this file directly (seed pipeline).
+import { putAvailability } from './api.ts';
 
 // ── Schedule vocabulary ─────────────────────────────────────────────────────
 

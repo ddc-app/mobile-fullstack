@@ -5,7 +5,9 @@
  * server so it works out of the box. The JWT from login/signup is kept in
  * localStorage and attached to every request.
  */
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000';
+// Optional-chained so this module also loads under plain Node (no Vite env),
+// which the backend's seed-dump scripts rely on.
+const API_URL = (import.meta.env?.VITE_API_URL as string | undefined) ?? 'http://localhost:8000';
 
 const TOKEN_KEY = 'shadow360-token';
 

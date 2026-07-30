@@ -26,7 +26,9 @@ import {
 } from 'lucide-react';
 
 import type { SpotArtName, StepArtName } from '../components/AcademyArt';
-import { completeModule, getAcademyProgress } from './api';
+// Explicit .ts extension so Node can also load this file directly (the backend
+// seed pipeline imports it via scripts/dump_academy_modules.mjs).
+import { completeModule, getAcademyProgress } from './api.ts';
 
 export interface QuizQuestion {
   question: string;
@@ -190,9 +192,15 @@ const MODULE_1_LESSON: LessonBlock[] = [
             duties: 'Take histories, examine patients, diagnose, prescribe, and assist in procedures alongside physicians.',
           },
           {
-            name: 'Nurse (RN / NP)',
-            education: '2–4 yr nursing degree + licensing exam; NPs add a master’s or doctorate',
-            overview: 'Nurses are the constant presence at the bedside. Nurse Practitioners can also diagnose and manage care.',
+            name: 'Nurse Practitioner (NP)',
+            education: 'Nursing degree + RN license + a master’s or doctorate',
+            overview: 'Advanced practice nurses who can diagnose conditions and manage treatment.',
+            duties: 'Examine and diagnose patients, order and interpret tests, prescribe medications, and manage care plans.',
+          },
+          {
+            name: 'Registered Nurse (RN)',
+            education: '2–4 yr nursing degree + licensing exam',
+            overview: 'Nurses are the constant presence at the bedside.',
             duties: 'Monitor patients, give medications and treatments, educate families, and coordinate care.',
           },
           {
@@ -204,8 +212,9 @@ const MODULE_1_LESSON: LessonBlock[] = [
           {
             name: 'Certified Nursing Assistant (CNA)',
             education: 'State-approved program, a few weeks to a few months',
-            overview: 'CNAs provide hands-on daily care, especially in hospitals and long-term care.',
-            duties: 'Help patients with daily activities, take vitals, and report changes to the nursing team.',
+            overview:
+              'CNAs provide hands-on daily care, helping patients with bathing, dressing, eating, mobility, and other essential activities.',
+            duties: 'Monitor vital signs, report changes to nurses, and support patients’ safety, comfort, and dignity.',
           },
         ],
       },
@@ -255,15 +264,16 @@ const MODULE_1_LESSON: LessonBlock[] = [
           },
           {
             name: 'Pathologist',
-            education: 'Medical school + residency in pathology',
+            education: 'Medical school + 3–4 yr residency in pathology',
             overview: 'A physician who diagnoses disease from tissue and lab results.',
             duties: 'Examine biopsies, interpret lab data, and confirm diagnoses like cancer.',
           },
           {
             name: 'Cytotechnologist',
             education: "Bachelor's degree + specialized training",
-            overview: 'Specialists who spot abnormal cells early.',
-            duties: 'Examine cell samples (like Pap smears) for the earliest signs of disease.',
+            overview:
+              'Cytotechnologists examine cells under a microscope to identify abnormalities such as cancer.',
+            duties: 'Screen cell samples for abnormal cells — work that helps physicians detect diseases and make accurate diagnoses.',
           },
           {
             name: 'Histotechnologist',
@@ -322,12 +332,6 @@ const MODULE_1_LESSON: LessonBlock[] = [
             education: 'Certificate program, often a few months',
             overview: 'The specialists who draw blood for testing.',
             duties: 'Collect blood samples safely, label them, and keep patients at ease.',
-          },
-          {
-            name: 'EKG Technician',
-            education: 'Certificate program',
-            overview: "Records the heart's electrical activity.",
-            duties: 'Attach EKG leads, run the test, and prepare the results for the physician.',
           },
         ],
       },
