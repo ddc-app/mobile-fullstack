@@ -113,11 +113,27 @@ function CareerExplorer({ groups }: { groups: CareerGroup[] }) {
   );
 }
 
+/**
+ * Shuffle a question's options and remap `correct` to the new position.
+ * Quick checks and scenarios are authored with the answer first — without
+ * this, option A is always right.
+ */
+function shuffleOptions<T extends { options: string[]; correct: number }>(q: T): T {
+  const order = q.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return { ...q, options: order.map((i) => q.options[i]), correct: order.indexOf(q.correct) };
+}
+
 function ScenarioCard({ item, index, tone }: { item: ScenarioItem; index: number; tone: LessonTone }) {
+  // Shuffled once per mount so the order is stable while answering.
+  const [q] = useState(() => shuffleOptions(item));
   const [selected, setSelected] = useState<number | null>(null);
   const t = TONES[tone];
   const answered = selected !== null;
-  const gotIt = selected === item.correct;
+  const gotIt = selected === q.correct;
   return (
     <div className="rounded-2xl border border-gray-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
       <p className={`text-xs font-extrabold tracking-widest uppercase ${t.text}`}>Scenario {index + 1}</p>
@@ -126,8 +142,8 @@ function ScenarioCard({ item, index, tone }: { item: ScenarioItem; index: number
       </div>
       <p className="mt-3 text-sm font-bold text-gray-900 dark:text-slate-100">{item.question}</p>
       <div className="mt-3 flex flex-col gap-2">
-        {item.options.map((opt, idx) => {
-          const isCorrect = idx === item.correct;
+        {q.options.map((opt, idx) => {
+          const isCorrect = idx === q.correct;
           const isChosen = idx === selected;
           let style =
             'border-gray-200 bg-gray-50 text-gray-700 hover:border-gray-300 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:border-slate-500';
@@ -156,7 +172,7 @@ function ScenarioCard({ item, index, tone }: { item: ScenarioItem; index: number
           <p className={`text-sm font-bold ${gotIt ? 'text-emerald-700 dark:text-emerald-300' : t.text}`}>
             {gotIt ? 'Exactly right.' : "Here's the thing:"}
           </p>
-          <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-slate-300">{item.explanation}</p>
+          <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-slate-300">{q.explanation}</p>
         </div>
       )}
     </div>
@@ -550,10 +566,12 @@ function QuickCheck({
   solid: string;
   onFinish: (correct: number) => void;
 }) {
+  // Shuffle every question's options once per quiz run.
+  const [shuffledQuiz] = useState(() => quiz.map(shuffleOptions));
   const [qi, setQi] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
-  const question = quiz[qi];
+  const question = shuffledQuiz[qi];
   const answered = selected !== null;
   const isLast = qi === quiz.length - 1;
 
