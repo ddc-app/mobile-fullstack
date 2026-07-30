@@ -654,7 +654,7 @@ export function Module() {
 
 function ModuleLesson({ module }: { module: AcademyModule }) {
   const navigate = useNavigate();
-  const { progress, markComplete } = useAcademyProgress();
+  const { markComplete } = useAcademyProgress();
   const [phase, setPhase] = useState<'content' | 'quiz' | 'done'>('content');
   const [score, setScore] = useState(0);
   const Icon = module.icon;
@@ -728,6 +728,9 @@ function ModuleLesson({ module }: { module: AcademyModule }) {
             onFinish={(correct) => {
               setScore(correct);
               setPhase('done');
+              // Finishing the quick check IS completing the module — record it
+              // right away (idempotent) so no click is required.
+              markComplete(module.id);
             }}
           />
         </div>
@@ -738,18 +741,17 @@ function ModuleLesson({ module }: { module: AcademyModule }) {
           <span className={`flex h-16 w-16 items-center justify-center rounded-full ${module.bg}`}>
             <PartyPopper size={28} className={module.text} />
           </span>
-          <h2 className="mt-4 text-xl font-extrabold text-gray-900 dark:text-slate-100">Nice work!</h2>
+          <h2 className="mt-4 text-xl font-extrabold text-gray-900 dark:text-slate-100">
+            Module {module.number} complete! ✓
+          </h2>
           <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">
             You got {score} of {module.quiz.length} right on the quick check. That's just for fun, there's no
-            pass or fail here.
+            pass or fail here — your progress is saved.
           </p>
           <div className="mt-6 flex w-full flex-col gap-3">
             <Btn
-              label={progress[module.id] ? 'Module complete' : 'Mark module complete'}
-              onClick={() => {
-                markComplete(module.id);
-                navigate('/app/learn');
-              }}
+              label={module.number < 9 ? `Next: Module ${module.number + 1} →` : 'Continue to the Assessment →'}
+              onClick={() => navigate(`/app/module/m${module.number + 1}`)}
             />
             <Btn label="Back to Academy" variant="ghost" to="/app/learn" />
           </div>
