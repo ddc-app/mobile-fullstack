@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Btn, Field, Logo } from '../components/ui';
-import { ApiError, getMe, login as apiLogin, setToken, signup as apiSignup } from '../lib/api';
+import { ApiError, clearToken, getMe, login as apiLogin, setToken, signup as apiSignup } from '../lib/api';
 import { TRACKS, type TrackId } from '../lib/data';
 import { ROLE_HOME, setRole, type Role } from '../lib/session';
 import { clearUser } from '../lib/user';
@@ -62,6 +62,16 @@ export function Login() {
       // The server's role is the truth (the picker is just a hint).
       const me = await getMe();
       const serverRole: Role = me.user.role === 'admin' ? 'admin' : 'student';
+      if (role === 'admin' && serverRole !== 'admin') {
+        // Picked Admin but the account is a student — say so instead of
+        // silently landing them on the student portal.
+        clearToken();
+        clearUser();
+        setError(
+          `${me.user.email} is a student account, not an admin. Log in with the program's admin account, or pick Student.`,
+        );
+        return;
+      }
       setRole(serverRole);
       navigate(serverRole === 'admin' ? '/admin' : '/account');
     } catch (e) {
