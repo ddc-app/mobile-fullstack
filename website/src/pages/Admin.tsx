@@ -3,7 +3,15 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
-import { ApiError, adminPostShift, getPipeline, type PipelineStudent } from '../lib/api';
+import {
+  ApiError,
+  adminPostShift,
+  getAdminApplications,
+  getPipeline,
+  getShifts,
+  type ApiShift,
+  type PipelineStudent,
+} from '../lib/api';
 import { QUESTIONS } from '../lib/data';
 import { adminCreateShift, useApplications, useChangeRequests, useLiveShifts } from '../lib/program';
 import {
@@ -21,9 +29,43 @@ export function AdminDashboard() {
   const requests = useChangeRequests();
   const shifts = useLiveShifts();
 
-  const pendingApps = applications.filter((a) => a.status === 'pending').length;
+  // Live numbers from the backend (fall back to the local demo store while loading).
+  const [serverPending, setServerPending] = useState<number | null>(null);
+  const [serverShifts, setServerShifts] = useState<ApiShift[] | null>(null);
+  useEffect(() => {
+    getAdminApplications()
+      .then((list) => setServerPending(list.filter((a) => a.status === 'pending').length))
+      .catch(() => {});
+    getShifts()
+      .then(setServerShifts)
+      .catch(() => {});
+  }, []);
+
+  const pendingApps = serverPending ?? applications.filter((a) => a.status === 'pending').length;
   const pendingRequests = requests.filter((r) => r.status === 'pending').length;
-  const openShifts = shifts.filter((s) => s.status === 'open');
+  const openShifts = serverShifts
+    ? serverShifts
+        .filter((s) => !s.is_full)
+        .map((s) => ({
+          id: s.id,
+          title: s.title,
+          day: s.day ?? '',
+          date: s.date ?? '',
+          block: (s.block ?? 'morning') as TimeBlockId,
+          mentor: s.mentor ?? '',
+          spots: s.spots_remaining,
+        }))
+    : shifts
+        .filter((s) => s.status === 'open')
+        .map((s) => ({
+          id: s.id,
+          title: s.title,
+          day: s.day,
+          date: s.date,
+          block: s.block,
+          mentor: s.mentor,
+          spots: s.spots,
+        }));
 
   const actions = [
     {

@@ -4,14 +4,13 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
 import { getMyApplications, submitReflection, type MyApplication } from '../lib/api';
-import { useUser } from '../lib/user';
+import { useMyApps } from '../lib/myApps';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import {
   checkInApplication,
   completeApplication,
   hoursForShift,
   liveShiftById,
-  useApplications,
   type ShiftApplication,
 } from '../lib/program';
 import { timeBlockById } from '../lib/shifts';
@@ -27,31 +26,6 @@ const initialsOf = (name: string) =>
     .toUpperCase();
 
 const dayNum = (date: string) => date.match(/\d+/)?.[0] ?? '–';
-
-function useMyApps() {
-  const user = useUser();
-  // Overlay the backend's status (by shift) so a real approval/decline flows
-  // into the Schedule and shift-day screens, whichever browser it was made in.
-  const [serverStatus, setServerStatus] = useState<Record<string, string>>({});
-  useEffect(() => {
-    getMyApplications()
-      .then((list) => {
-        const byShift: Record<string, string> = {};
-        for (const a of list) byShift[a.shift.id] = a.status;
-        setServerStatus(byShift);
-      })
-      .catch(() => {});
-  }, []);
-
-  return useApplications()
-    .filter((a) => a.studentName === user?.name)
-    .map((a) => {
-      const remote = serverStatus[a.shiftId];
-      return remote === 'pending' || remote === 'approved' || remote === 'declined'
-        ? { ...a, status: remote as ShiftApplication['status'] }
-        : a;
-    });
-}
 
 /** Resolve the application a shift-day screen operates on: ?app= param, else a sensible fallback. */
 function useTargetApp(fallback: (apps: ShiftApplication[]) => ShiftApplication | undefined) {

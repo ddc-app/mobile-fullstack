@@ -5,7 +5,8 @@ import { Card, ProgressBar, SectionLabel, Tag } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { loadResult } from '../lib/assessment';
 import { STUDENT } from '../lib/data';
-import { liveShiftById, useApplications } from '../lib/program';
+import { useMyApps } from '../lib/myApps';
+import { liveShiftById } from '../lib/program';
 import { timeBlockById } from '../lib/shifts';
 import { useUser } from '../lib/user';
 
@@ -17,7 +18,7 @@ export function Home() {
   // Server verdict first; localStorage cache as a fallback while /me loads.
   const certified = user?.certified || (loadResult()?.passed ?? false);
 
-  const myApps = useApplications().filter((a) => a.studentName === user?.name);
+  const myApps = useMyApps();
   const verifiedHours = myApps.reduce((sum, a) => sum + (a.completedAt ? (a.hours ?? 0) : 0), 0);
   const upcomingApp = myApps.find((a) => a.status === 'approved' && !a.completedAt);
   const upcoming = upcomingApp ? liveShiftById(upcomingApp.shiftId) : null;

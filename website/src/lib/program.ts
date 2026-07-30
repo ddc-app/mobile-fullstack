@@ -6,10 +6,6 @@
  */
 import { SHIFTS, type Shift } from './shifts';
 import { createStore } from './store';
-import { currentUser } from './user';
-
-/** The logged-in student's name (for matching demo-store records). */
-const myName = () => currentUser()?.name;
 
 const slug = (s: string) =>
   s
@@ -232,7 +228,6 @@ export function resolveChangeRequest(id: string, approve: boolean, adminNote?: s
       .some(
         (a) =>
           a.shiftId === request.shiftId &&
-          a.studentName === myName() &&
           a.status !== 'declined',
       );
     if (affected) {
@@ -451,7 +446,7 @@ export function setApplicationStatus(id: string, status: ShiftApplication['statu
   const app = applicationsStore.get().find((a) => a.id === id);
   applicationsStore.set((list) => list.map((a) => (a.id === id ? { ...a, status } : a)));
 
-  if (app && app.studentName === myName() && (status === 'approved' || status === 'declined')) {
+  if (app && (status === 'approved' || status === 'declined')) {
     const shift = liveShiftById(app.shiftId);
     if (status === 'approved') {
       notify(
@@ -506,7 +501,7 @@ export function verifyHours(id: string, hours: number, feedback: string) {
     ),
   );
 
-  if (app && app.studentName === myName()) {
+  if (app) {
     const shift = liveShiftById(app.shiftId);
     notify(
       'student',
