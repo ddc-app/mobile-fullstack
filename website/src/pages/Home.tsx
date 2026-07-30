@@ -14,7 +14,8 @@ export function Home() {
   const { progress } = useAcademyProgress();
   const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
   const modulesDone = modules.filter((m) => progress[m.id]).length;
-  const certified = loadResult()?.passed ?? false;
+  // Server verdict first; localStorage cache as a fallback while /me loads.
+  const certified = user?.certified || (loadResult()?.passed ?? false);
 
   const myApps = useApplications().filter((a) => a.studentName === user?.name);
   const verifiedHours = myApps.reduce((sum, a) => sum + (a.completedAt ? (a.hours ?? 0) : 0), 0);

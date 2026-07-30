@@ -98,6 +98,15 @@ export function getMe(): Promise<Me> {
   return request<Me>('GET', '/me');
 }
 
+/** Edit name / school / grade (partial update). Returns the fresh /me. */
+export function updateProfile(fields: {
+  full_name?: string;
+  school_name?: string;
+  grade_or_year?: number;
+}): Promise<Me> {
+  return request<Me>('PUT', '/me/profile', fields);
+}
+
 // --- Academy ---
 
 export interface ModuleSummary {

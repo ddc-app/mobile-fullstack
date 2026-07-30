@@ -32,6 +32,7 @@ import {
   type ScenarioItem,
 } from '../lib/academy';
 import { EXAM_MINUTES, loadResult } from '../lib/assessment';
+import { useUser } from '../lib/user';
 
 const TONES: Record<LessonTone, { text: string; bg: string; solid: string; ring: string }> = {
   blue: { text: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-950/40', solid: 'bg-blue-500', ring: 'border-blue-500' },
@@ -755,7 +756,11 @@ const ASSESSMENT_REWARDS = [
 
 function AssessmentScreen({ module }: { module: AcademyModule }) {
   const navigate = useNavigate();
+  const user = useUser();
   const lastResult = loadResult();
+  // Certification is a server fact — show it even in a fresh browser with no
+  // local result cache.
+  const certified = user?.certified || (lastResult?.passed ?? false);
   const Icon = module.icon;
 
   return (
@@ -809,25 +814,27 @@ function AssessmentScreen({ module }: { module: AcademyModule }) {
         </div>
       </div>
 
-      {lastResult && (
+      {(lastResult || certified) && (
         <div className="mt-8 rounded-2xl border border-gray-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-bold tracking-widest text-gray-400 uppercase dark:text-slate-500">
-                Last attempt
+                {lastResult ? 'Last attempt' : 'Status'}
               </p>
               <p className="mt-0.5 text-sm font-bold text-gray-900 dark:text-slate-100">
-                {lastResult.pct}% · {lastResult.correct}/{lastResult.total} correct
+                {lastResult
+                  ? `${lastResult.pct}% · ${lastResult.correct}/${lastResult.total} correct`
+                  : 'Readiness Certificate earned'}
               </p>
             </div>
             <span
               className={`rounded-full px-3 py-1 text-xs font-bold ${
-                lastResult.passed
+                certified
                   ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
                   : 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
               }`}
             >
-              {lastResult.passed ? 'Passed' : 'Not passed yet'}
+              {certified ? 'Passed' : 'Not passed yet'}
             </span>
           </div>
         </div>
@@ -843,7 +850,7 @@ function AssessmentScreen({ module }: { module: AcademyModule }) {
           onClick={() => navigate('/app/assessment')}
           className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3.5 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-px hover:bg-emerald-600 active:translate-y-0"
         >
-          <Rocket size={16} /> {lastResult ? 'Retake Assessment' : 'Launch Assessment'}
+          <Rocket size={16} /> {lastResult || certified ? 'Retake Assessment' : 'Launch Assessment'}
         </button>
       </div>
     </div>

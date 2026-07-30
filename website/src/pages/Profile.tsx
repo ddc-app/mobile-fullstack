@@ -1,13 +1,14 @@
 import { CheckCircle, Download, Share2, Star } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, ProgressBar, SectionLabel, Tag } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { loadResult } from '../lib/assessment';
 import { STUDENT } from '../lib/data';
+import { updateProfile } from '../lib/api';
 import { liveShiftById, useApplications } from '../lib/program';
-import { useUser } from '../lib/user';
+import { clearUser, useUser } from '../lib/user';
 
 export function Profile() {
   const user = useUser();
@@ -124,8 +125,41 @@ export function EditProfile() {
   const toggle = (c: string) =>
     setInterests((s) => (s.includes(c) ? s.filter((x) => x !== c) : [...s, c]));
 
-  const [firstName = '', ...rest] = (user?.name ?? '').split(' ');
-  const lastName = rest.join(' ');
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const [school, setSchool] = useState('');
+  const [grade, setGrade] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Populate the form once the user loads.
+  useEffect(() => {
+    if (!user) return;
+    const [f = '', ...rest] = user.name.split(' ');
+    setFirst(f);
+    setLast(rest.join(' '));
+    setSchool(user.school);
+    setGrade(user.grade);
+  }, [user]);
+
+  const save = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const gradeNum = parseInt(grade, 10);
+      await updateProfile({
+        full_name: `${first} ${last}`.trim(),
+        school_name: school.trim() || undefined,
+        grade_or_year: Number.isNaN(gradeNum) ? undefined : gradeNum,
+      });
+      clearUser(); // refetch the fresh identity everywhere
+      navigate('/app/profile');
+    } catch {
+      setError('Could not save. Check your connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-xl">
@@ -140,22 +174,22 @@ export function EditProfile() {
         <div className="grid grid-cols-2 gap-4">
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">First Name</span>
-            <input key={`f-${firstName}`} defaultValue={firstName} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <input value={first} onChange={(e) => setFirst(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Last Name</span>
-            <input key={`l-${lastName}`} defaultValue={lastName} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <input value={last} onChange={(e) => setLast(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
           </label>
         </div>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">School Name</span>
-          <input key={`s-${user?.school}`} defaultValue={user?.school ?? ''} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input value={school} onChange={(e) => setSchool(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Grade</span>
           <select
-            key={`g-${user?.grade}`}
-            defaultValue={user?.grade ?? ''}
+            value={grade}
+            onChange={(e) => setGrade(e.target.value)}
             className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
           >
             {GRADES.map((g) => (
@@ -185,9 +219,10 @@ export function EditProfile() {
             })}
           </div>
         </div>
+        {error && <p className="text-center text-sm font-semibold text-red-500">{error}</p>}
         <div className="mt-2 flex gap-3">
           <Btn label="Cancel" variant="secondary" onClick={() => navigate('/app/profile')} className="flex-1" />
-          <Btn label="Save Changes" onClick={() => navigate('/app/profile')} className="flex-1" />
+          <Btn label={busy ? 'Saving…' : 'Save Changes'} onClick={busy ? undefined : save} className="flex-1" />
         </div>
       </Card>
     </div>
@@ -200,7 +235,7 @@ export function Portfolio() {
   const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
   const doneModules = modules.filter((m) => progress[m.id]);
   const academyPct = Math.round((doneModules.length / modules.length) * 100);
-  const certified = loadResult()?.passed ?? false;
+  const certified = user?.certified || (loadResult()?.passed ?? false);
 
   const completed = useApplications().filter(
     (a) => a.studentName === user?.name && a.completedAt,

@@ -14,7 +14,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { PublicFooter, PublicHeader } from '../components/PublicNav';
+import { PublicFooter, PublicHeader, useSessionTarget } from '../components/PublicNav';
 import { Reveal } from '../components/Reveal';
 import { CAREER_PATHS } from '../lib/careerPaths';
 
@@ -139,6 +139,7 @@ const STEPS = [
 ];
 
 export function Landing() {
+  const sessionTarget = useSessionTarget();
   return (
     <div>
       <PublicHeader />
@@ -185,10 +186,10 @@ export function Landing() {
                 <Download size={16} /> Download the App
               </a>
               <Link
-                to="/login"
+                to={sessionTarget ?? '/login'}
                 className="inline-flex items-center gap-2 rounded-2xl border border-white/20 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition-all hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/5 active:translate-y-0"
               >
-                <Monitor size={16} /> Use it in the Browser
+                <Monitor size={16} /> {sessionTarget ? 'Open the App' : 'Use it in the Browser'}
               </Link>
             </div>
           </div>

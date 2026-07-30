@@ -14,6 +14,10 @@ export interface AppUser {
   role: string; // student | admin
   school: string;
   grade: string; // display label, e.g. "11th Grade" or "Year 2"
+  // Server-computed eligibility (the authoritative flags).
+  certified: boolean;
+  modulesComplete: boolean;
+  eligible: boolean;
 }
 
 let cached: AppUser | null = null;
@@ -49,6 +53,9 @@ export function loadUser(): Promise<AppUser | null> {
         role: me.user.role,
         school: me.profile?.school ?? '',
         grade: gradeLabel(me.profile?.education_level, me.profile?.grade_or_year),
+        certified: me.eligibility.certified,
+        modulesComplete: me.eligibility.modules_complete,
+        eligible: me.eligibility.eligible,
       };
       listeners.forEach((fn) => fn(cached));
       return cached;

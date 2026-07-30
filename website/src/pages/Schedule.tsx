@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
-import { getMyApplications, submitReflection } from '../lib/api';
+import { getMyApplications, submitReflection, type MyApplication } from '../lib/api';
 import { useUser } from '../lib/user';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import {
@@ -410,24 +410,72 @@ const APP_STATUS_LABEL: Record<string, string> = {
   declined: 'Declined',
 };
 
+interface ApplicationRow {
+  key: string;
+  shiftId: string;
+  title: string;
+  subtitle: string;
+  day: string;
+  date: string;
+  appliedAt: string;
+  label: string;
+}
+
 export function Applications() {
-  const apps = useMyApps();
-  // Overlay the backend's status (by shift slug) so real approvals/declines
-  // made against the API show through, even though the list itself is local.
-  const [serverStatus, setServerStatus] = useState<Record<string, string>>({});
+  const localApps = useMyApps();
+  // The backend's records are the truth: they carry the real status, and they
+  // exist even in a fresh browser where the local demo store is empty.
+  const [serverApps, setServerApps] = useState<MyApplication[]>([]);
   useEffect(() => {
     getMyApplications()
-      .then((list) => {
-        const byShift: Record<string, string> = {};
-        for (const a of list) byShift[a.shift.id] = a.status;
-        setServerStatus(byShift);
-      })
+      .then(setServerApps)
       .catch(() => {});
   }, []);
+
+  const serverByShift = new Map(serverApps.map((a) => [a.shift.id, a]));
+  const localShiftIds = new Set(localApps.map((a) => a.shiftId));
+
+  const rows: ApplicationRow[] = [
+    // Local rows (rich demo data), with the server's status when it has one.
+    ...localApps.map((a): ApplicationRow => {
+      const s = liveShiftById(a.shiftId);
+      const remote = serverByShift.get(a.shiftId)?.status;
+      const status = remote && APP_STATUS_LABEL[remote] ? remote : a.status;
+      return {
+        key: a.id,
+        shiftId: a.shiftId,
+        title: s.title,
+        subtitle: `${s.practice} · ${s.location}`,
+        day: s.day,
+        date: s.date,
+        appliedAt: a.appliedAt,
+        label: a.completedAt ? 'Completed' : APP_STATUS_LABEL[status],
+      };
+    }),
+    // Server-only rows (e.g. applications made from another browser).
+    ...serverApps
+      .filter((a) => !localShiftIds.has(a.shift.id))
+      .map(
+        (a): ApplicationRow => ({
+          key: `srv-${a.id}`,
+          shiftId: a.shift.id,
+          title: a.shift.title,
+          subtitle: a.shift.location ?? '',
+          day: a.shift.day ?? '',
+          date: a.shift.date ?? '',
+          appliedAt: new Date(a.applied_at).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+          }),
+          label: APP_STATUS_LABEL[a.status] ?? a.status,
+        }),
+      ),
+  ];
+
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle title="My Applications" sub="Track everything you've applied to." />
-      {apps.length === 0 ? (
+      {rows.length === 0 ? (
         <Card className="text-sm text-gray-500 dark:text-slate-400">
           You haven&apos;t applied to anything yet.{' '}
           <Link to="/app/explore" className="font-bold text-blue-600 underline dark:text-blue-400">
@@ -447,42 +495,34 @@ export function Applications() {
               </tr>
             </thead>
             <tbody>
-              {apps.map((a, i) => {
-                const s = liveShiftById(a.shiftId);
-                const remote = serverStatus[a.shiftId];
-                const status = remote && APP_STATUS_LABEL[remote] ? remote : a.status;
-                const label = a.completedAt ? 'Completed' : APP_STATUS_LABEL[status];
-                return (
-                  <tr
-                    key={a.id}
-                    className={`${i < apps.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''} hover:bg-gray-50 dark:hover:bg-slate-800`}
-                  >
-                    <td className="px-5 py-4">
-                      <Link to={`/app/opportunity/${s.id}`}>
-                        <p className="font-bold text-gray-900 dark:text-slate-100">{s.title}</p>
-                        <p className="text-xs text-gray-500 dark:text-slate-400">
-                          {s.practice} · {s.location}
-                        </p>
-                      </Link>
-                    </td>
-                    <td className="hidden px-5 py-4 text-gray-500 sm:table-cell dark:text-slate-400">
-                      <span className="flex items-center gap-1.5">
-                        <Calendar size={12} className="text-gray-400 dark:text-slate-500" /> {s.day} ·{' '}
-                        {s.date}
-                      </span>
-                    </td>
-                    <td className="hidden px-5 py-4 text-gray-500 md:table-cell dark:text-slate-400">
-                      {a.appliedAt}
-                    </td>
-                    <td className="px-5 py-4">
-                      <Tag label={label} tone={statusTone(label)} />
-                    </td>
-                    <td className="px-2 py-4">
-                      <ChevronRight size={14} className="text-gray-300 dark:text-slate-600" />
-                    </td>
-                  </tr>
-                );
-              })}
+              {rows.map((r, i) => (
+                <tr
+                  key={r.key}
+                  className={`${i < rows.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''} hover:bg-gray-50 dark:hover:bg-slate-800`}
+                >
+                  <td className="px-5 py-4">
+                    <Link to={`/app/opportunity/${r.shiftId}`}>
+                      <p className="font-bold text-gray-900 dark:text-slate-100">{r.title}</p>
+                      <p className="text-xs text-gray-500 dark:text-slate-400">{r.subtitle}</p>
+                    </Link>
+                  </td>
+                  <td className="hidden px-5 py-4 text-gray-500 sm:table-cell dark:text-slate-400">
+                    <span className="flex items-center gap-1.5">
+                      <Calendar size={12} className="text-gray-400 dark:text-slate-500" /> {r.day} ·{' '}
+                      {r.date}
+                    </span>
+                  </td>
+                  <td className="hidden px-5 py-4 text-gray-500 md:table-cell dark:text-slate-400">
+                    {r.appliedAt}
+                  </td>
+                  <td className="px-5 py-4">
+                    <Tag label={r.label} tone={statusTone(r.label)} />
+                  </td>
+                  <td className="px-2 py-4">
+                    <ChevronRight size={14} className="text-gray-300 dark:text-slate-600" />
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </Card>
