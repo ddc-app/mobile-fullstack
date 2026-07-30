@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
 import { getMyApplications, submitReflection } from '../lib/api';
-import { STUDENT } from '../lib/data';
+import { useUser } from '../lib/user';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import {
   checkInApplication,
@@ -29,7 +29,8 @@ const initialsOf = (name: string) =>
 const dayNum = (date: string) => date.match(/\d+/)?.[0] ?? '–';
 
 function useMyApps() {
-  return useApplications().filter((a) => a.studentName === STUDENT.name);
+  const user = useUser();
+  return useApplications().filter((a) => a.studentName === user?.name);
 }
 
 /** Resolve the application a shift-day screen operates on: ?app= param, else a sensible fallback. */

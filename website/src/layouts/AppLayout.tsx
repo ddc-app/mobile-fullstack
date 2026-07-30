@@ -5,16 +5,18 @@ import {
   ClipboardList,
   Compass,
   Home,
+  LogOut,
   MessageCircle,
   User,
   Users,
 } from 'lucide-react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Av, Logo } from '../components/ui';
-import { STUDENT } from '../lib/data';
+import { clearToken, getToken } from '../lib/api';
 import { useNotifications } from '../lib/program';
+import { clearUser, useUser } from '../lib/user';
 
 const NAV = [
   { to: '/app', icon: Home, label: 'Home', end: true },
@@ -32,6 +34,17 @@ export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const unread = useNotifications().filter((n) => n.audience === 'student' && !n.read).length;
+  const user = useUser();
+
+  // The student app requires a real login.
+  if (!getToken()) return <Navigate to="/login" replace />;
+
+  const logout = () => {
+    clearToken();
+    clearUser();
+    navigate('/login');
+  };
+
   return (
     <div className="flex min-h-screen bg-canvas dark:bg-slate-950">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-6 md:flex">
@@ -62,7 +75,15 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="mb-2 flex justify-end">
+        <div className="mb-2 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={logout}
+            title="Log out"
+            className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-gray-400 hover:bg-gray-50 hover:text-gray-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+          >
+            <LogOut size={14} /> Log out
+          </button>
           <ThemeToggle />
         </div>
         <button
@@ -70,10 +91,14 @@ export function AppLayout() {
           onClick={() => navigate('/app/profile')}
           className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/50 p-3 text-left hover:bg-gray-100 dark:hover:bg-slate-700"
         >
-          <Av initials={STUDENT.initials} size="sm" />
+          <Av initials={user?.initials ?? '…'} size="sm" />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-bold text-gray-900 dark:text-slate-100">{STUDENT.name}</span>
-            <span className="block text-xs text-gray-500 dark:text-slate-400">{STUDENT.grade}</span>
+            <span className="block truncate text-sm font-bold text-gray-900 dark:text-slate-100">
+              {user?.name ?? 'Loading…'}
+            </span>
+            <span className="block text-xs text-gray-500 dark:text-slate-400">
+              {user?.grade || user?.email || ''}
+            </span>
           </span>
         </button>
       </aside>

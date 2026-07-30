@@ -7,14 +7,16 @@ import { loadResult } from '../lib/assessment';
 import { STUDENT } from '../lib/data';
 import { liveShiftById, useApplications } from '../lib/program';
 import { timeBlockById } from '../lib/shifts';
+import { useUser } from '../lib/user';
 
 export function Home() {
+  const user = useUser();
   const { progress } = useAcademyProgress();
   const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
   const modulesDone = modules.filter((m) => progress[m.id]).length;
   const certified = loadResult()?.passed ?? false;
 
-  const myApps = useApplications().filter((a) => a.studentName === STUDENT.name);
+  const myApps = useApplications().filter((a) => a.studentName === user?.name);
   const verifiedHours = myApps.reduce((sum, a) => sum + (a.completedAt ? (a.hours ?? 0) : 0), 0);
   const upcomingApp = myApps.find((a) => a.status === 'approved' && !a.completedAt);
   const upcoming = upcomingApp ? liveShiftById(upcomingApp.shiftId) : null;
@@ -23,7 +25,7 @@ export function Home() {
     <div>
       <div className="mb-6">
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-slate-100">
-          Good morning, {STUDENT.name}{' '}
+          Good morning, {user?.name.split(' ')[0] ?? 'there'}{' '}
           <span className="animate-wave inline-block origin-[70%_70%]">👋</span>
         </h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">

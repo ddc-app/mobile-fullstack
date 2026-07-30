@@ -7,6 +7,7 @@ import { Btn, Field, Logo } from '../components/ui';
 import { ApiError, getMe, login as apiLogin, setToken, signup as apiSignup } from '../lib/api';
 import { TRACKS, type TrackId } from '../lib/data';
 import { ROLE_HOME, setRole, type Role } from '../lib/session';
+import { clearUser } from '../lib/user';
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
@@ -57,6 +58,7 @@ export function Login() {
     try {
       const { access_token } = await apiLogin(email, password);
       setToken(access_token);
+      clearUser(); // drop any previous account's cached identity
       // The server's role is the truth (the picker is just a hint).
       const me = await getMe();
       const serverRole: Role = me.user.role === 'admin' ? 'admin' : 'student';
@@ -149,6 +151,7 @@ export function SignUp() {
         grade_or_year: parseInt(grade, 10), // '11th Grade' -> 11
       });
       setToken(access_token);
+      clearUser(); // fresh identity for the new account
       navigate('/account');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Something went wrong. Is the backend running on :8000?');

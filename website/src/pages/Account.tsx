@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Btn, Logo } from '../components/ui';
 import { ApiError, clearToken, getMe, getToken, type Me } from '../lib/api';
+import { clearUser } from '../lib/user';
 
 /**
  * Proof-of-connection screen: everything shown here comes straight from the
@@ -29,6 +30,7 @@ export function Account() {
 
   const logout = () => {
     clearToken();
+    clearUser();
     navigate('/login');
   };
 

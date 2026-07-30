@@ -87,6 +87,11 @@ export interface Me {
   user: { id: number; email: string; full_name: string; role: string };
   eligibility: Eligibility;
   availability: { days: string[]; blocks: string[] };
+  profile: {
+    school: string | null;
+    grade_or_year: number | null;
+    education_level: string | null;
+  } | null;
 }
 
 export function getMe(): Promise<Me> {

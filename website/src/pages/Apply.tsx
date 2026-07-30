@@ -4,8 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { Card, PageTitle, SectionLabel } from '../components/ui';
 import { ApiError, applyToShift, getShiftDetail, type ApiShiftDetail } from '../lib/api';
-import { STUDENT } from '../lib/data';
 import { APPLICATION_QUESTIONS, submitApplication } from '../lib/program';
+import { useUser } from '../lib/user';
 import { experienceById, timeBlockById, type ExperienceId, type TimeBlockId } from '../lib/shifts';
 
 const ANSWER_MAX = 280;
@@ -19,6 +19,7 @@ const CONFIRMATIONS = [
 export function ApplyForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const user = useUser();
   const [detail, setDetail] = useState<ApiShiftDetail | null>(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -55,10 +56,10 @@ export function ApplyForm() {
       submitApplication(
         detail.id,
         {
-          name: STUDENT.name,
-          initials: STUDENT.initials,
-          school: STUDENT.school,
-          grade: STUDENT.grade,
+          name: user?.name ?? 'Student',
+          initials: user?.initials ?? '?',
+          school: user?.school ?? '',
+          grade: user?.grade ?? '',
         },
         APPLICATION_QUESTIONS.filter((q) => (answers[q.id] ?? '').trim()).map((q) => ({
           q: q.label,

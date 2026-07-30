@@ -1,14 +1,16 @@
 import { Send, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { STUDENT } from '../lib/data';
+import { currentUser } from '../lib/user';
 
 type Msg = { from: 'ai' | 'user'; text: string };
 
-const INITIAL: Msg[] = [
+const firstName = () => currentUser()?.name.split(' ')[0] ?? 'there';
+
+const INITIAL_MESSAGES = (): Msg[] => [
   {
     from: 'ai',
-    text: `Hi ${STUDENT.name.split(' ')[0]}! I'm your AI Advisor. I'm here to help you navigate your healthcare career journey. What's on your mind?`,
+    text: `Hi ${firstName()}! I'm your AI Advisor. I'm here to help you navigate your healthcare career journey. What's on your mind?`,
   },
   { from: 'user', text: "I'm not sure if I should focus on emergency medicine or pediatrics." },
   {
@@ -20,7 +22,7 @@ const INITIAL: Msg[] = [
 const CHIPS = ['What careers fit me?', 'How do I prepare?', 'Tell me about pediatrics'];
 
 export function Advisor() {
-  const [msgs, setMsgs] = useState<Msg[]>(INITIAL);
+  const [msgs, setMsgs] = useState<Msg[]>(() => INITIAL_MESSAGES());
   const [input, setInput] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
 

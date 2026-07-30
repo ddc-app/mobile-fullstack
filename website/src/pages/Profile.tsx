@@ -7,13 +7,20 @@ import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { loadResult } from '../lib/assessment';
 import { STUDENT } from '../lib/data';
 import { liveShiftById, useApplications } from '../lib/program';
+import { useUser } from '../lib/user';
 
 export function Profile() {
+  const user = useUser();
   const { progress } = useAcademyProgress();
-  const doneModules = ACADEMY_MODULES.filter((m) => !m.assessment && progress[m.id]);
+  const allModules = ACADEMY_MODULES.filter((m) => !m.assessment);
+  const doneModules = allModules.filter((m) => progress[m.id]);
+  const trackPct = Math.round((doneModules.length / allModules.length) * 100);
   const completed = useApplications().filter(
-    (a) => a.studentName === STUDENT.name && a.completedAt,
+    (a) => a.studentName === user?.name && a.completedAt,
   );
+  const verifiedHours = completed
+    .filter((a) => a.hoursVerified)
+    .reduce((s, a) => s + (a.hours ?? 0), 0);
   return (
     <div>
       <PageTitle
@@ -27,16 +34,16 @@ export function Profile() {
       />
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="flex flex-col items-center !p-8 text-center">
-          <Av initials={STUDENT.initials} size="xl" />
-          <h2 className="mt-4 text-xl font-extrabold text-gray-900 dark:text-slate-100">{STUDENT.name}</h2>
+          <Av initials={user?.initials ?? '…'} size="xl" />
+          <h2 className="mt-4 text-xl font-extrabold text-gray-900 dark:text-slate-100">{user?.name ?? 'Loading…'}</h2>
           <p className="text-sm font-medium text-gray-500 dark:text-slate-400">
-            {STUDENT.grade} · {STUDENT.school}
+            {[user?.grade, user?.school].filter(Boolean).join(' · ') || user?.email}
           </p>
           <div className="mt-6 flex gap-8">
             {[
-              { label: 'Hours', v: STUDENT.hours },
-              { label: 'Shifts', v: STUDENT.shifts },
-              { label: 'Modules', v: STUDENT.modules },
+              { label: 'Hours', v: verifiedHours },
+              { label: 'Shifts', v: completed.length },
+              { label: 'Modules', v: doneModules.length },
             ].map((s) => (
               <div key={s.label}>
                 <p className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">{s.v}</p>
@@ -90,9 +97,9 @@ export function Profile() {
           <Card>
             <div className="mb-2 flex items-center justify-between">
               <SectionLabel>Healthcare Track Progress</SectionLabel>
-              <span className="text-sm font-bold text-blue-600 dark:text-blue-400">{STUDENT.trackPct}%</span>
+              <span className="text-sm font-bold text-blue-600 dark:text-blue-400">{trackPct}%</span>
             </div>
-            <ProgressBar pct={STUDENT.trackPct} />
+            <ProgressBar pct={trackPct} />
           </Card>
         </div>
       </div>
@@ -112,16 +119,20 @@ const INTERESTS = [
 
 export function EditProfile() {
   const navigate = useNavigate();
+  const user = useUser();
   const [interests, setInterests] = useState<string[]>(['Emergency Medicine', 'Pediatrics']);
   const toggle = (c: string) =>
     setInterests((s) => (s.includes(c) ? s.filter((x) => x !== c) : [...s, c]));
+
+  const [firstName = '', ...rest] = (user?.name ?? '').split(' ');
+  const lastName = rest.join(' ');
 
   return (
     <div className="mx-auto max-w-xl">
       <PageTitle title="Edit Profile" />
       <Card className="flex flex-col gap-4 !p-8">
         <div className="flex flex-col items-center gap-2">
-          <Av initials={STUDENT.initials} size="xl" />
+          <Av initials={user?.initials ?? '…'} size="xl" />
           <button type="button" className="cursor-pointer text-sm font-semibold text-blue-600 dark:text-blue-400">
             Change Photo
           </button>
@@ -129,21 +140,22 @@ export function EditProfile() {
         <div className="grid grid-cols-2 gap-4">
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">First Name</span>
-            <input defaultValue="Ananeah" className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <input key={`f-${firstName}`} defaultValue={firstName} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Last Name</span>
-            <input defaultValue="Dhanamjay" className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <input key={`l-${lastName}`} defaultValue={lastName} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
           </label>
         </div>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">School Name</span>
-          <input defaultValue={STUDENT.school} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input key={`s-${user?.school}`} defaultValue={user?.school ?? ''} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Grade</span>
           <select
-            defaultValue={STUDENT.grade}
+            key={`g-${user?.grade}`}
+            defaultValue={user?.grade ?? ''}
             className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
           >
             {GRADES.map((g) => (
@@ -183,6 +195,7 @@ export function EditProfile() {
 }
 
 export function Portfolio() {
+  const user = useUser();
   const { progress } = useAcademyProgress();
   const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
   const doneModules = modules.filter((m) => progress[m.id]);
@@ -190,7 +203,7 @@ export function Portfolio() {
   const certified = loadResult()?.passed ?? false;
 
   const completed = useApplications().filter(
-    (a) => a.studentName === STUDENT.name && a.completedAt,
+    (a) => a.studentName === user?.name && a.completedAt,
   );
   const latestReflection = [...completed].reverse().find((a) => a.reflection);
 
@@ -208,11 +221,11 @@ export function Portfolio() {
       />
       <Card className="!p-10">
         <div className="flex items-center gap-5">
-          <Av initials={STUDENT.initials} size="xl" />
+          <Av initials={user?.initials ?? '…'} size="xl" />
           <div>
-            <h2 className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">{STUDENT.name}</h2>
+            <h2 className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">{user?.name ?? 'Loading…'}</h2>
             <p className="text-sm font-medium text-gray-500 dark:text-slate-400">
-              {STUDENT.grade} · {STUDENT.school}
+              {[user?.grade, user?.school].filter(Boolean).join(' · ') || user?.email}
             </p>
             <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-gray-600 dark:text-slate-400">
               <Star size={12} className="fill-amber-400 text-amber-400" />
