@@ -483,18 +483,36 @@ export function getConsentGaps(): Promise<ConsentGap[]> {
   return request<ConsentGap[]>('GET', '/admin/consent-gaps');
 }
 
+/** Admin-only: the mentor roster (the ONLY payload that carries mentor emails). */
+export interface MentorRecord {
+  id: number;
+  external_id: string;
+  full_name: string;
+  role_title: string;
+  email: string | null;
+  default_practice: string | null;
+  default_location: string | null;
+  active: boolean;
+}
+
+export function getMentors(): Promise<MentorRecord[]> {
+  return request<MentorRecord[]>('GET', '/mentors');
+}
+
 export interface AdminShiftCreate {
   title: string;
   about: string;
   experience: string;
   day: string;
   block: string;
-  date?: string;
+  date?: string; // display label, e.g. "Aug 21"
+  shift_date?: string; // real ISO date — drives past-shift hiding
   spots?: number;
   practice?: string;
   location?: string;
   mentor?: string;
   mentor_role?: string;
+  mentor_id?: number; // linked roster record (preferred over the strings)
 }
 
 export function adminPostShift(fields: AdminShiftCreate): Promise<ApiShift> {

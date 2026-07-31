@@ -7,9 +7,11 @@ import {
   ApiError,
   adminPostShift,
   getAdminApplications,
+  getMentors,
   getPipeline,
   getShifts,
   type ApiShift,
+  type MentorRecord,
   type PipelineStudent,
 } from '../lib/api';
 import { QUESTIONS } from '../lib/data';
@@ -143,14 +145,6 @@ export function AdminDashboard() {
 const postSlotInput =
   'rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-slate-100';
 
-const SLOT_MENTORS = [
-  { name: 'Dr. Preeti Mehta', role: 'Gastroenterologist' },
-  { name: 'Dr. R. Patel', role: 'Gastroenterologist' },
-  { name: 'Uma Narayanan, RN', role: 'Nurse Practitioner' },
-  { name: 'S. Sharma', role: 'Practice Manager' },
-  { name: 'J. Skorki', role: 'Medical Laboratory Scientist' },
-];
-
 const SLOT_LOCATIONS = [
   'Lake Success, NY',
   'New Hyde Park, NY',
@@ -162,40 +156,77 @@ const SLOT_LOCATIONS = [
   'Riverhead, NY',
 ];
 
+/** Title fragments per time block: "Full Day with MD", "Morning with NP", … */
+const BLOCK_TITLE: Record<TimeBlockId, string> = {
+  morning: 'Morning',
+  afternoon: 'Afternoon',
+  full: 'Full Day',
+};
+
+/** "Aug 21" from an ISO date, for the display label alongside shift_date. */
+const dateLabel = (iso: string) =>
+  new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
 export function PostSlot() {
   const navigate = useNavigate();
-  const [title, setTitle] = useState('');
-  const [mentor, setMentor] = useState(SLOT_MENTORS[0].name);
+  // Shift names follow the convention "<block> with <credential>" — the admin
+  // picks the pieces, never types a title.
+  const [mentors, setMentors] = useState<MentorRecord[] | null>(null);
+  const [mentorId, setMentorId] = useState<number | null>(null);
   const [location, setLocation] = useState(SLOT_LOCATIONS[0]);
   const [experience, setExperience] = useState<ExperienceId>('intro');
   const [day, setDay] = useState<DayCode>('Mon');
   const [block, setBlock] = useState<TimeBlockId>('morning');
-  const [date, setDate] = useState('');
+  const [dateISO, setDateISO] = useState('');
   const [spots, setSpots] = useState('2');
   const [about, setAbout] = useState('');
 
   const [publishError, setPublishError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
 
+  useEffect(() => {
+    getMentors()
+      .then((list) => {
+        const active = list.filter((m) => m.active);
+        setMentors(active);
+        setMentorId((id) => id ?? active[0]?.id ?? null);
+      })
+      .catch((e) =>
+        setPublishError(
+          e instanceof ApiError && e.status === 403
+            ? 'Log in with the admin account to load the mentor roster.'
+            : 'Could not load the mentor roster — is the backend running?',
+        ),
+      );
+  }, []);
+
+  const mentor = mentors?.find((m) => m.id === mentorId) ?? null;
+  const title = mentor ? `${BLOCK_TITLE[block]} with ${mentor.role_title}` : '';
+  // A mentor with a fixed site (lab, ASC) gets their address as an option.
+  const locations = mentor?.default_location
+    ? [mentor.default_location, ...SLOT_LOCATIONS]
+    : SLOT_LOCATIONS;
+
   const publish = async () => {
-    if (!title.trim() || publishing) return;
-    const m = SLOT_MENTORS.find((x) => x.name === mentor) ?? SLOT_MENTORS[0];
+    if (!mentor || publishing) return;
     setPublishError(null);
     setPublishing(true);
     try {
       // The real shift — lands in the database and on students' Explore.
       await adminPostShift({
-        title: title.trim(),
+        title,
         about: about || 'Details to follow.',
         experience,
         day,
         block,
-        date: date || 'TBD',
+        date: dateISO ? dateLabel(dateISO) : 'TBD',
+        shift_date: dateISO || undefined,
         spots: Number(spots) || 1,
         practice: 'Digestive Disease Care',
         location,
-        mentor: m.name,
-        mentor_role: m.role,
+        mentor: mentor.full_name,
+        mentor_role: mentor.role_title,
+        mentor_id: mentor.id,
       });
       navigate('/admin');
     } catch (e) {
@@ -211,17 +242,19 @@ export function PostSlot() {
     <div className="mx-auto max-w-2xl">
       <PageTitle title="Post a Slot" sub="Publish a new shadowing shift. It appears on students' Explore immediately." />
       <Card className="flex flex-col gap-4 !p-8">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Shift title</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. GI Clinic Shadowing" className={postSlotInput} />
-        </label>
         <div className="grid grid-cols-2 gap-4">
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Mentor</span>
-            <select value={mentor} onChange={(e) => setMentor(e.target.value)} className={postSlotInput}>
-              {SLOT_MENTORS.map((m) => (
-                <option key={m.name} value={m.name}>
-                  {m.name} · {m.role}
+            <select
+              value={mentorId ?? ''}
+              onChange={(e) => setMentorId(Number(e.target.value))}
+              disabled={!mentors}
+              className={postSlotInput}
+            >
+              {!mentors && <option value="">Loading roster…</option>}
+              {mentors?.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.full_name} · {m.role_title}
                 </option>
               ))}
             </select>
@@ -229,7 +262,7 @@ export function PostSlot() {
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Location</span>
             <select value={location} onChange={(e) => setLocation(e.target.value)} className={postSlotInput}>
-              {SLOT_LOCATIONS.map((l) => (
+              {locations.map((l) => (
                 <option key={l}>{l}</option>
               ))}
             </select>
@@ -271,7 +304,15 @@ export function PostSlot() {
         </div>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Date</span>
-          <input value={date} onChange={(e) => setDate(e.target.value)} placeholder="e.g. Aug 21" className={postSlotInput} />
+          <input
+            type="date"
+            value={dateISO}
+            onChange={(e) => setDateISO(e.target.value)}
+            className={postSlotInput}
+          />
+          <span className="text-xs text-gray-400 dark:text-slate-500">
+            Leave empty for TBD. Past-dated shifts are hidden from students automatically.
+          </span>
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Description</span>
@@ -283,6 +324,15 @@ export function PostSlot() {
             className={`resize-none ${postSlotInput}`}
           />
         </label>
+        <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 dark:border-blue-900/60 dark:bg-blue-950/30">
+          <p className="text-xs font-bold tracking-wider text-blue-600 uppercase dark:text-blue-400">
+            Will be published as
+          </p>
+          <p className="mt-0.5 text-sm font-bold text-gray-900 dark:text-slate-100">
+            {title || '—'}
+            {mentor ? ` · ${mentor.full_name}` : ''}
+          </p>
+        </div>
         {publishError && (
           <p className="text-sm font-semibold text-red-600 dark:text-red-400">{publishError}</p>
         )}

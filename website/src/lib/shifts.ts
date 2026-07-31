@@ -299,6 +299,31 @@ export function useShiftPrefs() {
   return { prefs, toggleDay, toggleBlock };
 }
 
+/**
+ * What the backend seeds: ONE template shift showing the naming convention
+ * ("<block label> with <credential>"). Every other shift is posted by admins
+ * through Post a Slot, which picks a real mentor from the roster. The SHIFTS
+ * array above is NOT seeded anymore — it only feeds the demo-labeled mentor
+ * portal. Dumped by the backend's scripts/dump_shifts.mjs.
+ */
+export const SEED_SHIFTS: Shift[] = [
+  {
+    id: 'full-day-with-md',
+    title: 'Full Day with MD',
+    practice: 'Digestive Disease Care',
+    location: 'Lake Success, NY',
+    mentor: 'Dr. Preeti Mehta, MD',
+    mentorRole: 'MD',
+    experience: 'standard',
+    day: 'Fri',
+    block: 'full',
+    date: 'Aug 21',
+    spots: 2,
+    about:
+      'A full clinic day alongside a gastroenterologist: morning consults, procedure prep, and how the care team keeps the day moving. Template shift — admins post the rest from the roster.',
+  },
+];
+
 /** A shift is recommended when it fits both the preferred days and time blocks. */
 export function matchesPrefs(shift: Shift, prefs: ShiftPrefs): boolean {
   if (prefs.days.length === 0 && prefs.blocks.length === 0) return false;
