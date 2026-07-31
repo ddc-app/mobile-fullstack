@@ -262,9 +262,17 @@ export function getShiftDetail(slug: string): Promise<ApiShiftDetail> {
   return request<ApiShiftDetail>('GET', `/shifts/${slug}`);
 }
 
-/** Server-gated apply: 403 with a reason when ineligible, 409 when dup/full. */
-export function applyToShift(slug: string): Promise<unknown> {
-  return request('POST', `/shifts/${slug}/applications`);
+/** Server-gated apply: 403 with a reason when ineligible, 409 when dup/full.
+ * Answers are advisory context for the reviewing admin (max 8, 500 chars each). */
+export function applyToShift(
+  slug: string,
+  answers?: { q: string; a: string }[],
+): Promise<unknown> {
+  return request(
+    'POST',
+    `/shifts/${slug}/applications`,
+    answers && answers.length ? { answers } : undefined,
+  );
 }
 
 /** Persist availability server-side (drives shift recommendations + /me). */
@@ -348,6 +356,7 @@ export interface AdminApplication {
     block: string | null;
     date: string | null;
   };
+  answers: { q: string; a: string }[];
 }
 
 export function getAdminApplications(): Promise<AdminApplication[]> {

@@ -55,9 +55,14 @@ export function ApplyForm() {
     setBusy(true);
     try {
       // The server-gated application (re-checks eligibility + documents) is
-      // the only record. Note: the short answers aren't accepted by the
-      // backend yet — they're a prompt for the student, not stored anywhere.
-      await applyToShift(detail.id);
+      // the only record; the short answers ride along for the admin's review.
+      await applyToShift(
+        detail.id,
+        APPLICATION_QUESTIONS.filter((q) => (answers[q.id] ?? '').trim()).map((q) => ({
+          q: q.label,
+          a: (answers[q.id] ?? '').trim(),
+        })),
+      );
       navigate('/app/applied', {
         state: {
           title: detail.title,

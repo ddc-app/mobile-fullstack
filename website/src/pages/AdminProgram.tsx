@@ -244,6 +244,21 @@ export function AdminApplications() {
           />
         )}
       </div>
+      {a.answers.length > 0 && (
+        <details className="rounded-xl bg-gray-50 px-4 py-2.5 dark:bg-slate-800/50">
+          <summary className="cursor-pointer text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">
+            Their answers ({a.answers.length})
+          </summary>
+          <div className="mt-2 flex flex-col gap-2 pb-1">
+            {a.answers.map((ans) => (
+              <div key={ans.q}>
+                <p className="text-xs font-bold text-gray-700 dark:text-slate-300">{ans.q}</p>
+                <p className="text-sm text-gray-600 dark:text-slate-400">{ans.a}</p>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
     </Card>
   );
 
