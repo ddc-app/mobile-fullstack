@@ -90,7 +90,7 @@ export interface Eligibility {
 }
 
 export interface Me {
-  user: { id: number; email: string; full_name: string; role: string };
+  user: { id: number; email: string; full_name: string; role: string; email_verified: boolean };
   eligibility: Eligibility;
   availability: { days: string[]; blocks: string[] };
   profile: {

@@ -18,6 +18,7 @@ export interface AppUser {
   certified: boolean;
   modulesComplete: boolean;
   eligible: boolean;
+  emailVerified: boolean;
 }
 
 let cached: AppUser | null = null;
@@ -56,6 +57,7 @@ export function loadUser(): Promise<AppUser | null> {
         certified: me.eligibility.certified,
         modulesComplete: me.eligibility.modules_complete,
         eligible: me.eligibility.eligible,
+        emailVerified: me.user.email_verified,
       };
       listeners.forEach((fn) => fn(cached));
       return cached;

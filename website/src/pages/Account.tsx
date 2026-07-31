@@ -54,6 +54,18 @@ export function Account() {
               <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                 Live data from the backend and your database.
               </p>
+              {!me.user.email_verified && (
+                <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
+                  <p className="text-sm font-bold text-amber-800 dark:text-amber-300">
+                    One more step: verify your email
+                  </p>
+                  <p className="mt-1 text-xs text-gray-600 dark:text-slate-400">
+                    We sent a verification link to <span className="font-semibold">{me.user.email}</span>.
+                    You can learn and take the assessment right away, but you'll need to verify
+                    before applying to a shift.
+                  </p>
+                </div>
+              )}
               <dl className="mt-6 text-sm">
                 <Row k="Name" v={me.user.full_name} />
                 <Row k="Email" v={me.user.email} />

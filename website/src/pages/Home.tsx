@@ -34,6 +34,15 @@ export function Home() {
           Here&apos;s where you left off.
         </p>
       </div>
+      {user && user.role === 'student' && !user.emailVerified && (
+        <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
+          <p className="text-sm text-gray-700 dark:text-slate-300">
+            <span className="font-bold">Verify your email to unlock applying.</span> We sent a link
+            to {user.email} — learning and the assessment work without it, but shift applications
+            need a verified address.
+          </p>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <div className="grid grid-cols-3 gap-4">
