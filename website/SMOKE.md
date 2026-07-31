@@ -57,3 +57,6 @@ two-browser use.
 - Sidebar shows "Loading…" forever → /me failing: token/ver mismatch or 401
 - Empty Schedule/My Applications for a student who applied → /me/applications
   failing (these screens are server-fed now; there is no local fallback)
+- Sudden bounce to /login mid-session → silent refresh failed: the refresh
+  token was consumed elsewhere (another device) or revoked (password reset /
+  logout). Expected after those events; a bug only if it happens cold.

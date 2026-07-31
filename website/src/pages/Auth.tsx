@@ -56,8 +56,8 @@ export function Login() {
     setError(null);
     setBusy(true);
     try {
-      const { access_token } = await apiLogin(email, password);
-      setToken(access_token);
+      const { access_token, refresh_token } = await apiLogin(email, password);
+      setToken(access_token, refresh_token ?? null);
       clearUser(); // drop any previous account's cached identity
       // The server's role is the truth (the picker is just a hint).
       const me = await getMe();
@@ -175,7 +175,7 @@ export function SignUp() {
 
     setBusy(true);
     try {
-      const { access_token } = await apiSignup({
+      const { access_token, refresh_token } = await apiSignup({
         email,
         password,
         full_name: `${first} ${last}`.trim(),
@@ -184,7 +184,7 @@ export function SignUp() {
         grade_or_year: parseInt(grade, 10), // '11th Grade' -> 11
         dob,
       });
-      setToken(access_token);
+      setToken(access_token, refresh_token ?? null);
       clearUser(); // fresh identity for the new account
       navigate('/account');
     } catch (e) {

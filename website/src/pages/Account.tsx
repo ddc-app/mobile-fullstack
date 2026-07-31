@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Btn, Logo } from '../components/ui';
-import { ApiError, clearToken, getMe, getToken, type Me } from '../lib/api';
+import { ApiError, getMe, getToken, serverLogout, type Me } from '../lib/api';
 import { clearUser } from '../lib/user';
 
 /**
@@ -29,7 +29,7 @@ export function Account() {
   }, [navigate]);
 
   const logout = () => {
-    clearToken();
+    void serverLogout(); // best-effort server-side revocation
     clearUser();
     navigate('/login');
   };

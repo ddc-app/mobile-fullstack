@@ -14,7 +14,7 @@ import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-route
 
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Av, Logo } from '../components/ui';
-import { clearToken, getToken } from '../lib/api';
+import { getToken, serverLogout } from '../lib/api';
 import { useNotifications } from '../lib/program';
 import { clearUser, useUser } from '../lib/user';
 
@@ -40,7 +40,7 @@ export function AppLayout() {
   if (!getToken()) return <Navigate to="/login" replace />;
 
   const logout = () => {
-    clearToken();
+    void serverLogout(); // best-effort server-side revocation
     clearUser();
     navigate('/login');
   };

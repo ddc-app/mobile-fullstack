@@ -10,15 +10,22 @@
 const API_URL = (import.meta.env?.VITE_API_URL as string | undefined) ?? 'http://localhost:8000';
 
 const TOKEN_KEY = 'shadow360-token';
+// The refresh token lives in localStorage like the access token: lowest
+// friction, survives reloads, and matches how the app already stores auth.
+// Tradeoff (deliberate): localStorage is XSS-readable. If the SPA and API
+// ever share an origin, move it to an httpOnly cookie.
+const REFRESH_KEY = 'shadow360-refresh';
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
-export function setToken(token: string): void {
+export function setToken(token: string, refreshToken?: string | null): void {
   localStorage.setItem(TOKEN_KEY, token);
+  if (refreshToken) localStorage.setItem(REFRESH_KEY, refreshToken);
 }
 export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_KEY);
 }
 
 export class ApiError extends Error {
@@ -29,16 +36,79 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const token = getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
+// ── Silent refresh (single-flight) ──────────────────────────────────────────
+// Refresh tokens are single-use and rotated server-side, which fails badly
+// under concurrent 401s: the first refresh consumes the token and every other
+// concurrent attempt presents a dead one — logging the student out mid-exam,
+// exactly when autosave fires on every answer. So: ONE in-flight refresh,
+// shared by every concurrent 401; each request retries once with the new
+// token. Per-tab only — a second tab that rotates first is handled by
+// re-reading storage before giving up.
+let refreshInFlight: Promise<boolean> | null = null;
 
-  const resp = await fetch(`${API_URL}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+/** 401s on these are real failures (wrong password, dead reset link), not expiry. */
+const isAuthPath = (path: string) => path.startsWith('/auth/');
+
+function sessionDead(): void {
+  clearToken();
+  if (typeof window !== 'undefined') window.location.assign('/login');
+}
+
+async function refreshOnce(): Promise<boolean> {
+  const attempt = async (rt: string) => {
+    const resp = await fetch(`${API_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: rt }),
+    });
+    if (!resp.ok) return false;
+    const data = JSON.parse(await resp.text());
+    setToken(data.access_token, data.refresh_token ?? null);
+    return true;
+  };
+  const rt = localStorage.getItem(REFRESH_KEY);
+  if (!rt) return false;
+  if (await attempt(rt)) return true;
+  // Another tab may have rotated while we held the old token; its new one is
+  // in storage now. One re-read, one more attempt — never a loop.
+  const current = localStorage.getItem(REFRESH_KEY);
+  if (current && current !== rt) return attempt(current);
+  return false;
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const doFetch = () => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const token = getToken(); // re-read each try: the retry needs the NEW token
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  };
+
+  const tokenUsed = getToken();
+  let resp = await doFetch();
+
+  if (resp.status === 401 && tokenUsed && !isAuthPath(path)) {
+    let refreshed: boolean;
+    if (getToken() !== tokenUsed) {
+      refreshed = true; // a concurrent request already refreshed for us
+    } else {
+      refreshInFlight ??= refreshOnce().finally(() => {
+        refreshInFlight = null;
+      });
+      refreshed = await refreshInFlight;
+    }
+    if (refreshed) {
+      resp = await doFetch(); // retry exactly once
+      // A fresh token still refused means revoked server-side: logout.
+      if (resp.status === 401) sessionDead();
+    } else {
+      sessionDead(); // dead refresh token: clean logout, no retry loop
+    }
+  }
 
   const text = await resp.text();
   const data = text ? JSON.parse(text) : null;
@@ -56,7 +126,18 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export interface TokenResponse {
   access_token: string;
+  refresh_token?: string | null;
   token_type: string;
+}
+
+/** Revoke server-side (best-effort) and clear the local session. */
+export async function serverLogout(): Promise<void> {
+  try {
+    await request('POST', '/auth/logout');
+  } catch {
+    // Offline or already-dead token — local clearing is what matters.
+  }
+  clearToken();
 }
 
 export interface SignupPayload {

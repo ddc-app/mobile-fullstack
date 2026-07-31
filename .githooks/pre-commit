@@ -9,3 +9,6 @@ echo "pre-commit: typecheck + build..."
 npm run build
 # The exam answer key must never ship (session 10c makes this mechanical).
 node scripts/check-bundle.mjs
+# Concurrent 401s must share ONE refresh (session 10d) — a stampede on
+# single-use rotating tokens logs students out mid-exam.
+node scripts/test-refresh.mjs
