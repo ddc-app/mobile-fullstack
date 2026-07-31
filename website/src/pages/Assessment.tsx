@@ -85,9 +85,13 @@ export function Assessment() {
       })
       .catch((e) => {
         if (!active) return;
+        // Show the server's reason (e.g. 503 when the question bank can't
+        // cover a full draw) instead of blaming the connection.
         setLoadError(
-          e instanceof ApiError && e.status === 401
-            ? 'Please log in to take the assessment.'
+          e instanceof ApiError
+            ? e.status === 401
+              ? 'Please log in to take the assessment.'
+              : e.message
             : 'Could not reach the backend. Is it running on :8000?',
         );
       });

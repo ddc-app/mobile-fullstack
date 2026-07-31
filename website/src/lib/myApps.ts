@@ -28,7 +28,8 @@ export function useMyApps(): ShiftApplication[] {
     .filter((a) => a.studentName === user?.name)
     .map((a) => {
       const remote = serverStatus[a.shiftId];
-      return remote === 'pending' || remote === 'approved' || remote === 'declined'
+      const known: ShiftApplication['status'][] = ['pending', 'approved', 'awaiting_consent', 'declined'];
+      return known.includes(remote as ShiftApplication['status'])
         ? { ...a, status: remote as ShiftApplication['status'] }
         : a;
     });

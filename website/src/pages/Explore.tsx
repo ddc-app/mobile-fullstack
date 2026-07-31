@@ -4,7 +4,15 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
 import { AGREEMENT_FORMS, useAgreementUploads } from '../lib/agreements';
-import { getMe, getShifts, getShiftDetail, type ApiShift, type ApiShiftDetail } from '../lib/api';
+import {
+  APPLICATION_STATUS_LABEL,
+  getMe,
+  getShifts,
+  getShiftDetail,
+  shiftHasPassed,
+  type ApiShift,
+  type ApiShiftDetail,
+} from '../lib/api';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import {
   DAYS,
@@ -368,10 +376,36 @@ export function OpportunityDetail() {
           </p>
         </div>
 
-        {detail.already_applied ? (
+        {shiftHasPassed(detail) ? (
+          /* Direct links and bookmarks still resolve past shifts — render the
+             fact rather than an apply button that would 409. */
+          <div className="rounded-2xl bg-gray-50 p-4 text-center dark:bg-slate-800/50">
+            <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
+              This shift has already taken place
+            </p>
+            {detail.already_applied ? (
+              <>
+                <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+                  You applied to this one — see where it ended up in My Applications.
+                </p>
+                <Btn label="My Applications" variant="secondary" to="/app/applications" className="mt-3" />
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+                  New shifts open all the time — keep an eye on Explore.
+                </p>
+                <Btn label="Back to Explore" variant="secondary" to="/app/explore" className="mt-3" />
+              </>
+            )}
+          </div>
+        ) : detail.already_applied ? (
           <div className="rounded-2xl bg-emerald-50 p-4 text-center dark:bg-emerald-950/30">
             <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-              You've applied to this shift{detail.application_status ? ` — status: ${detail.application_status}` : ''}
+              You've applied to this shift
+              {detail.application_status
+                ? ` — ${APPLICATION_STATUS_LABEL[detail.application_status] ?? detail.application_status}`
+                : ''}
             </p>
             <Btn label="Track in My Applications" variant="secondary" to="/app/applications" className="mt-3" />
           </div>

@@ -172,6 +172,7 @@ export function statusTone(status: string): TagTone {
       return 'green';
     case 'Pending':
     case 'In Progress':
+    case 'Approved — waiting on parent consent':
       return 'amber';
     case 'Declined':
       return 'red';

@@ -2,8 +2,14 @@ import { Calendar, Check, Clock, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { Card, PageTitle, SectionLabel } from '../components/ui';
-import { ApiError, applyToShift, getShiftDetail, type ApiShiftDetail } from '../lib/api';
+import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
+import {
+  ApiError,
+  applyToShift,
+  getShiftDetail,
+  shiftHasPassed,
+  type ApiShiftDetail,
+} from '../lib/api';
 import { APPLICATION_QUESTIONS, submitApplication } from '../lib/program';
 import { useUser } from '../lib/user';
 import { experienceById, timeBlockById, type ExperienceId, type TimeBlockId } from '../lib/shifts';
@@ -96,6 +102,22 @@ export function ApplyForm() {
       <div className="mx-auto max-w-2xl">
         <Card className="!p-8 text-center text-sm font-semibold text-gray-500 dark:text-slate-400">
           Loading…
+        </Card>
+      </div>
+    );
+  }
+  if (shiftHasPassed(detail)) {
+    // Backend would 409 the submit anyway; don't render a form that can't succeed.
+    return (
+      <div className="mx-auto max-w-2xl">
+        <Card className="!p-8 text-center">
+          <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
+            This shift has already taken place
+          </p>
+          <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+            New shifts open all the time — keep an eye on Explore.
+          </p>
+          <Btn label="Back to Explore" variant="secondary" to="/app/explore" className="mt-4" />
         </Card>
       </div>
     );

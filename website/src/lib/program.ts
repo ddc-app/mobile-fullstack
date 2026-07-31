@@ -290,7 +290,9 @@ export interface ShiftApplication {
   grade: string;
   school: string;
   certified: boolean;
-  status: 'pending' | 'approved' | 'declined';
+  // 'awaiting_consent' is server-only (a minor approved without valid parent
+  // consent on file); local writes never produce it, the /me overlay does.
+  status: 'pending' | 'approved' | 'awaiting_consent' | 'declined';
   appliedAt: string;
   /** Short-answer application responses (shown to admin and mentor). */
   answers?: ApplicationAnswer[];

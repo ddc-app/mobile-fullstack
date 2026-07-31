@@ -3,7 +3,12 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
-import { getMyApplications, submitReflection, type MyApplication } from '../lib/api';
+import {
+  APPLICATION_STATUS_LABEL,
+  getMyApplications,
+  submitReflection,
+  type MyApplication,
+} from '../lib/api';
 import { useMyApps } from '../lib/myApps';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import {
@@ -41,6 +46,7 @@ export function Schedule() {
   const navigate = useNavigate();
   const apps = useMyApps();
   const upcoming = apps.filter((a) => a.status === 'approved' && !a.completedAt);
+  const awaitingConsent = apps.filter((a) => a.status === 'awaiting_consent' && !a.completedAt);
   const pending = apps.filter((a) => a.status === 'pending');
   const past = apps.filter((a) => a.completedAt);
 
@@ -68,6 +74,8 @@ export function Schedule() {
                 label={a.hoursVerified ? `${a.hours}h verified` : `${a.hours}h pending review`}
                 tone={a.hoursVerified ? 'green' : 'amber'}
               />
+            ) : a.status === 'awaiting_consent' ? (
+              <Tag label="Waiting on parent consent" tone="amber" />
             ) : (
               <Tag
                 label={a.status === 'approved' ? 'Confirmed' : 'Pending'}
@@ -130,6 +138,17 @@ export function Schedule() {
             {upcoming.map((a) => shiftCard(a, { canCheckIn: true }))}
           </div>
         </div>
+
+        {awaitingConsent.length > 0 && (
+          <div>
+            <SectionLabel>Approved — waiting on parent consent</SectionLabel>
+            <p className="mb-3 text-xs text-gray-500 dark:text-slate-400">
+              Your spot is held. The program will follow up about the parent consent form —
+              nothing for you to do here yet.
+            </p>
+            <div className="flex flex-col gap-4">{awaitingConsent.map((a) => shiftCard(a, {}))}</div>
+          </div>
+        )}
 
         {pending.length > 0 && (
           <div>
@@ -398,12 +417,6 @@ export function RequestLetter() {
 
 // ─── My Applications ─────────────────────────────────────────────────────────
 
-const APP_STATUS_LABEL: Record<string, string> = {
-  pending: 'Pending',
-  approved: 'Approved',
-  declined: 'Declined',
-};
-
 interface ApplicationRow {
   key: string;
   shiftId: string;
@@ -434,7 +447,7 @@ export function Applications() {
     ...localApps.map((a): ApplicationRow => {
       const s = liveShiftById(a.shiftId);
       const remote = serverByShift.get(a.shiftId)?.status;
-      const status = remote && APP_STATUS_LABEL[remote] ? remote : a.status;
+      const status = remote && APPLICATION_STATUS_LABEL[remote] ? remote : a.status;
       return {
         key: a.id,
         shiftId: a.shiftId,
@@ -443,7 +456,7 @@ export function Applications() {
         day: s.day,
         date: s.date,
         appliedAt: a.appliedAt,
-        label: a.completedAt ? 'Completed' : APP_STATUS_LABEL[status],
+        label: a.completedAt ? 'Completed' : APPLICATION_STATUS_LABEL[status],
       };
     }),
     // Server-only rows (e.g. applications made from another browser).
@@ -461,7 +474,7 @@ export function Applications() {
             month: 'short',
             day: 'numeric',
           }),
-          label: APP_STATUS_LABEL[a.status] ?? a.status,
+          label: APPLICATION_STATUS_LABEL[a.status] ?? a.status,
         }),
       ),
   ];

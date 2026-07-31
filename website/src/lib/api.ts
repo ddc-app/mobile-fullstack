@@ -44,7 +44,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data = text ? JSON.parse(text) : null;
   if (!resp.ok) {
     const detail = data?.detail ?? data?.message ?? `Request failed (${resp.status})`;
-    throw new ApiError(resp.status, typeof detail === 'string' ? detail : JSON.stringify(detail));
+    let message = typeof detail === 'string' ? detail : JSON.stringify(detail);
+    // 500s carry a correlation id — surfacing it is what makes a report traceable.
+    if (data?.error_id) message += ` (ref: ${data.error_id})`;
+    throw new ApiError(resp.status, message);
   }
   return data as T;
 }
@@ -63,7 +66,8 @@ export interface SignupPayload {
   school_name: string;
   education_level: 'high_school' | 'undergraduate';
   grade_or_year: number;
-  dob?: string;
+  // Required by the backend (extra fields are rejected, missing dob is a 422).
+  dob: string;
 }
 
 export function signup(payload: SignupPayload): Promise<TokenResponse> {
@@ -217,11 +221,18 @@ export interface ApiShift {
   day: string | null;
   block: string | null;
   date: string | null;
+  shift_date: string | null; // real ISO date (YYYY-MM-DD); `date` is display text
   about: string;
   spots_total: number;
   spots_remaining: number;
   is_full: boolean;
   recommended: boolean;
+}
+
+/** Past-dated shift (list endpoints already hide these; direct links don't). */
+export function shiftHasPassed(s: { shift_date: string | null }): boolean {
+  if (!s.shift_date) return false;
+  return s.shift_date < new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
 }
 
 export interface ShiftRequirements {
@@ -283,6 +294,17 @@ export interface MyApplication {
 export function getMyApplications(): Promise<MyApplication[]> {
   return request<MyApplication[]>('GET', '/me/applications');
 }
+
+/** Student-facing wording for server application statuses. awaiting_consent is
+ * a state, not a task — the parent-consent flow doesn't exist yet, so the
+ * wording must not imply there's something to click. */
+export const APPLICATION_STATUS_LABEL: Record<string, string> = {
+  pending: 'Pending',
+  approved: 'Approved',
+  awaiting_consent: 'Approved — waiting on parent consent',
+  declined: 'Declined',
+  canceled: 'Canceled',
+};
 
 /** Student reflection on an approved shift (server application id). */
 export function submitReflection(applicationId: number, text: string): Promise<unknown> {
@@ -354,6 +376,21 @@ export interface PipelineStudent {
 
 export function getPipeline(): Promise<PipelineStudent[]> {
   return request<PipelineStudent[]>('GET', '/admin/pipeline');
+}
+
+/** Approved placements held by minors with no valid consent on file. */
+export interface ConsentGap {
+  application_id: number;
+  student_id: number;
+  student_name: string;
+  student_email: string;
+  shift_slug: string;
+  shift_title: string;
+  shift_date: string | null;
+}
+
+export function getConsentGaps(): Promise<ConsentGap[]> {
+  return request<ConsentGap[]>('GET', '/admin/consent-gaps');
 }
 
 export interface AdminShiftCreate {

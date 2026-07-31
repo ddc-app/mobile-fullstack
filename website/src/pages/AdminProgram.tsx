@@ -6,12 +6,14 @@
 import { Check, FileEdit, Inbox, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { Av, Card, PageTitle, SectionLabel, Tag } from '../components/ui';
+import { Av, Card, PageTitle, SectionLabel, Tag, type TagTone } from '../components/ui';
 import {
   ApiError,
   getAdminApplications,
+  getConsentGaps,
   reviewApplication,
   type AdminApplication,
+  type ConsentGap,
 } from '../lib/api';
 import {
   resolveChangeRequest,
@@ -146,27 +148,40 @@ export function AdminApprovals() {
 
 // ─── Applications desk ───────────────────────────────────────────────────────
 
+// A parked approval (minor without valid consent) must read differently from a
+// confirmed one: the seat is held, but nobody should walk into a clinic on it.
+const STATUS_TAG: Record<string, { label: string; tone: TagTone }> = {
+  approved: { label: 'Approved', tone: 'green' },
+  awaiting_consent: { label: 'Approved — awaiting parent consent', tone: 'amber' },
+  declined: { label: 'Declined', tone: 'red' },
+  canceled: { label: 'Canceled', tone: 'gray' },
+};
+
 export function AdminApplications() {
   // Live server records are the source of truth; the local demo store is only
   // consulted to mirror decisions so the mentor portal's roster stays coherent.
   const localApps = useApplications();
   const [serverApps, setServerApps] = useState<AdminApplication[]>([]);
+  // null = not loaded (auth error or old backend) — hides the panel rather
+  // than showing a falsely-reassuring empty list.
+  const [gaps, setGaps] = useState<ConsentGap[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
   const refresh = () =>
-    getAdminApplications()
-      .then((list) => {
+    Promise.all([
+      getAdminApplications().then((list) => {
         setServerApps(list);
         setError(null);
-      })
-      .catch((e) =>
-        setError(
-          e instanceof ApiError && e.status === 403
-            ? 'Log in with the admin account to see live applications.'
-            : 'Could not reach the backend.',
-        ),
-      );
+      }),
+      getConsentGaps().then(setGaps).catch(() => {}),
+    ]).catch((e) =>
+      setError(
+        e instanceof ApiError && e.status === 403
+          ? 'Log in with the admin account to see live applications.'
+          : 'Could not reach the backend.',
+      ),
+    );
   useEffect(() => {
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -192,7 +207,10 @@ export function AdminApplications() {
     new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
   const pending = serverApps.filter((a) => a.status === 'pending');
-  const decided = serverApps.filter((a) => a.status !== 'pending');
+  const awaiting = serverApps.filter((a) => a.status === 'awaiting_consent');
+  const decided = serverApps.filter(
+    (a) => a.status !== 'pending' && a.status !== 'awaiting_consent',
+  );
 
   const row = (a: AdminApplication, showActions: boolean) => (
     <Card key={a.id} className="flex flex-col gap-3">
@@ -233,8 +251,8 @@ export function AdminApplications() {
           </div>
         ) : (
           <Tag
-            label={a.status[0].toUpperCase() + a.status.slice(1)}
-            tone={a.status === 'approved' ? 'green' : 'red'}
+            label={STATUS_TAG[a.status]?.label ?? a.status}
+            tone={STATUS_TAG[a.status]?.tone ?? 'gray'}
           />
         )}
       </div>
@@ -257,12 +275,60 @@ export function AdminApplications() {
         )}
         {pending.map((a) => row(a, true))}
       </div>
+      {awaiting.length > 0 && (
+        <>
+          <div className="mt-8">
+            <SectionLabel>Approved — awaiting parent consent ({awaiting.length})</SectionLabel>
+          </div>
+          <p className="mb-3 text-xs text-gray-500 dark:text-slate-400">
+            Seats are held for these students, but the placement isn't confirmed until a valid
+            parent consent form is on file.
+          </p>
+          <div className="flex flex-col gap-2">{awaiting.map((a) => row(a, false))}</div>
+        </>
+      )}
       {decided.length > 0 && (
         <>
           <div className="mt-8">
             <SectionLabel>Decided</SectionLabel>
           </div>
           <div className="flex flex-col gap-2">{decided.map((a) => row(a, false))}</div>
+        </>
+      )}
+      {gaps !== null && (
+        <>
+          <div className="mt-8">
+            <SectionLabel>Consent gaps ({gaps.length})</SectionLabel>
+          </div>
+          <p className="mb-3 text-xs text-gray-500 dark:text-slate-400">
+            Confirmed placements held by minors with no currently-valid parent consent on file.
+            This list must be empty before anyone walks into a clinic.
+          </p>
+          {gaps.length === 0 ? (
+            <Card className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+              No gaps — every approved minor has a valid consent form on file.
+            </Card>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {gaps.map((g) => (
+                <Card key={g.application_id} className="flex items-center justify-between gap-3 !p-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-gray-900 dark:text-slate-100">
+                      {g.student_name}
+                      <span className="ml-2 font-normal text-gray-500 dark:text-slate-400">
+                        {g.student_email}
+                      </span>
+                    </p>
+                    <p className="text-xs text-gray-400 dark:text-slate-500">
+                      {g.shift_title}
+                      {g.shift_date ? ` · ${g.shift_date}` : ''}
+                    </p>
+                  </div>
+                  <Tag label="No valid consent" tone="red" />
+                </Card>
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>
