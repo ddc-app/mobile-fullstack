@@ -1,8 +1,12 @@
 /**
- * The live program world shared by students, mentors, and admins:
- * shifts, applications, and mentor change requests — all persisted in
- * localStorage stores so the three roles' actions actually affect each other.
- * Demo-grade; the backend replaces this layer with real APIs.
+ * Local stores for the features that have no backend yet: the mentor portal,
+ * change requests, notifications, and the shift-day check-in flow.
+ *
+ * History: this file used to also mirror student applies, admin decisions,
+ * and posted shifts ("dual-write") so the portals could see each other's
+ * actions. Those mirrors are gone — the backend is the only record for
+ * applications, decisions, and shifts. The mentor portal therefore only shows
+ * its seeded demo data plus legacy rows until it gets real endpoints.
  */
 import { SHIFTS, type Shift } from './shifts';
 import { createStore } from './store';
@@ -62,32 +66,6 @@ export function markAllNotificationsRead(audience: AppNotification['audience']) 
   );
 }
 
-// ── Demo helpers ────────────────────────────────────────────────────────────
-
-/**
- * Demo shortcut: marks all nine Academy modules complete and the assessment
- * passed, so reviewers can reach the post-certification experience (Apply,
- * Schedule, etc.) without doing the full curriculum. Writes the same
- * localStorage keys the real flows use, then reloads.
- */
-export function demoCertify() {
-  const progress: Record<string, boolean> = {};
-  for (let i = 1; i <= 9; i++) progress[`m${i}`] = true;
-  localStorage.setItem('shadow360-academy-progress', JSON.stringify(progress));
-  localStorage.setItem(
-    'shadow360-assessment-result',
-    JSON.stringify({
-      pct: 92,
-      correct: 46,
-      total: 50,
-      passed: true,
-      date: new Date().toISOString(),
-      perModule: {},
-    }),
-  );
-  window.location.reload();
-}
-
 // ── Shifts (live) ───────────────────────────────────────────────────────────
 
 export interface LiveShift extends Shift {
@@ -106,23 +84,9 @@ export function liveShiftById(id: string | undefined): LiveShift {
   return all.find((s) => s.id === id) ?? all[0];
 }
 
-/** Admin-side direct shift creation (Post a Slot). */
-export function adminCreateShift(
-  fields: Pick<Shift, 'title' | 'day' | 'block' | 'date' | 'spots' | 'about' | 'experience' | 'location'> & {
-    mentor: string;
-    mentorRole: string;
-  },
-) {
-  shiftsStore.set((shifts) => [
-    ...shifts,
-    {
-      ...fields,
-      id: `${slug(fields.title)}-${Date.now() % 10000}`,
-      practice: 'Digestive Disease Care',
-      mentorId: slug(fields.mentor),
-      status: 'open',
-    },
-  ]);
+/** Local twin of a shift if the store has one — no first-shift fallback. */
+export function findLocalShift(id: string | undefined): LiveShift | undefined {
+  return shiftsStore.get().find((s) => s.id === id);
 }
 
 // ── Change requests (mentor proposes → admin approves) ──────────────────────
@@ -418,68 +382,38 @@ const applicationsStore = createStore<ShiftApplication[]>('shadow360-application
 
 export const useApplications = applicationsStore.use;
 
-export function submitApplication(
-  shiftId: string,
-  student: { name: string; initials: string; school: string; grade: string },
-  answers: ApplicationAnswer[],
-) {
-  applicationsStore.set((list) => {
-    if (list.some((a) => a.shiftId === shiftId && a.studentName === student.name)) return list;
-    return [
-      {
-        id: `app-${Date.now()}`,
-        shiftId,
-        studentName: student.name,
-        initials: student.initials,
-        color: 'bg-blue-600',
-        grade: student.grade,
-        school: student.school,
-        certified: true,
-        status: 'pending',
-        appliedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        answers,
-      },
-      ...list,
-    ];
-  });
-}
-
-export function setApplicationStatus(id: string, status: ShiftApplication['status']) {
-  const app = applicationsStore.get().find((a) => a.id === id);
-  applicationsStore.set((list) => list.map((a) => (a.id === id ? { ...a, status } : a)));
-
-  if (app && (status === 'approved' || status === 'declined')) {
-    const shift = liveShiftById(app.shiftId);
-    if (status === 'approved') {
-      notify(
-        'student',
-        'Application approved 🎉',
-        `You're confirmed for ${shift.title} on ${shift.day}, ${shift.date}. See you there!`,
-        '/app/schedule',
-      );
-    } else {
-      notify(
-        'student',
-        'Application update',
-        `Your application for ${shift.title} wasn't approved this time. More shifts open every week.`,
-        '/app/explore',
-      );
-    }
-  }
-}
-
-export function applicationById(id: string | undefined): ShiftApplication | undefined {
-  return applicationsStore.get().find((a) => a.id === id);
-}
-
 /** Hours a shift is worth, by experience tier (longitudinal counts one visit). */
-export function hoursForShift(shift: LiveShift): number {
+export function hoursForShift(shift: { experience: string }): number {
   return shift.experience === 'standard' ? 8 : 4;
 }
 
-export function checkInApplication(id: string) {
+/**
+ * Check-in is a local-only feature, but applications themselves now live on
+ * the server — so the first shift-day action creates the local row it needs
+ * (keyed by the caller's row id, `srv-<serverAppId>` for server applications).
+ */
+export function checkInFromRow(row: ShiftApplication) {
+  const stamp = new Date().toISOString();
   applicationsStore.set((list) =>
-    list.map((a) => (a.id === id ? { ...a, checkedInAt: new Date().toISOString() } : a)),
+    list.some((a) => a.id === row.id)
+      ? list.map((a) => (a.id === row.id ? { ...a, checkedInAt: stamp } : a))
+      : [
+          {
+            id: row.id,
+            shiftId: row.shiftId,
+            studentName: row.studentName,
+            initials: row.initials,
+            color: row.color,
+            grade: row.grade,
+            school: row.school,
+            certified: row.certified,
+            status: row.status,
+            appliedAt: row.appliedAt,
+            answers: row.answers,
+            checkedInAt: stamp,
+          },
+          ...list,
+        ],
   );
 }
 

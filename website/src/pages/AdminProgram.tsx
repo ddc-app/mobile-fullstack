@@ -15,13 +15,7 @@ import {
   type AdminApplication,
   type ConsentGap,
 } from '../lib/api';
-import {
-  resolveChangeRequest,
-  setApplicationStatus,
-  useApplications,
-  useChangeRequests,
-  useLiveShifts,
-} from '../lib/program';
+import { resolveChangeRequest, useChangeRequests, useLiveShifts } from '../lib/program';
 import { timeBlockById } from '../lib/shifts';
 
 const initialsOf = (name: string) =>
@@ -158,9 +152,6 @@ const STATUS_TAG: Record<string, { label: string; tone: TagTone }> = {
 };
 
 export function AdminApplications() {
-  // Live server records are the source of truth; the local demo store is only
-  // consulted to mirror decisions so the mentor portal's roster stays coherent.
-  const localApps = useApplications();
   const [serverApps, setServerApps] = useState<AdminApplication[]>([]);
   // null = not loaded (auth error or old backend) — hides the panel rather
   // than showing a falsely-reassuring empty list.
@@ -192,9 +183,6 @@ export function AdminApplications() {
     setError(null);
     try {
       await reviewApplication(app.id, action);
-      // Mirror into the local demo store (matching by shift) for the mentor portal.
-      const local = localApps.find((a) => a.shiftId === app.shift.id && a.status === 'pending');
-      if (local) setApplicationStatus(local.id, action === 'approve' ? 'approved' : 'declined');
       await refresh();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Action failed — try again.');

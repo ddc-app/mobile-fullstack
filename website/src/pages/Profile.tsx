@@ -7,7 +7,7 @@ import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { loadResult } from '../lib/assessment';
 import { STUDENT } from '../lib/data';
 import { updateProfile } from '../lib/api';
-import { liveShiftById, useApplications } from '../lib/program';
+import { useMyApps } from '../lib/myApps';
 import { clearUser, useUser } from '../lib/user';
 
 export function Profile() {
@@ -16,9 +16,7 @@ export function Profile() {
   const allModules = ACADEMY_MODULES.filter((m) => !m.assessment);
   const doneModules = allModules.filter((m) => progress[m.id]);
   const trackPct = Math.round((doneModules.length / allModules.length) * 100);
-  const completed = useApplications().filter(
-    (a) => a.studentName === user?.name && a.completedAt,
-  );
+  const completed = useMyApps().filter((a) => a.completedAt);
   const verifiedHours = completed
     .filter((a) => a.hoursVerified)
     .reduce((s, a) => s + (a.hours ?? 0), 0);
@@ -67,21 +65,18 @@ export function Profile() {
                   Completed shifts will appear here.
                 </p>
               )}
-              {completed.map((a) => {
-                const shift = liveShiftById(a.shiftId);
-                return (
-                  <div key={a.id} className="flex items-center gap-3 rounded-2xl bg-gray-50 dark:bg-slate-800/50 p-3">
-                    <CheckCircle size={16} className={a.hoursVerified ? 'text-emerald-500' : 'text-amber-400'} />
-                    <div className="flex-1">
-                      <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{shift.title}</p>
-                      <p className="text-xs text-gray-500 dark:text-slate-400">
-                        {shift.practice} · {shift.date} · {a.hours}h{' '}
-                        {a.hoursVerified ? 'verified' : 'pending'}
-                      </p>
-                    </div>
+              {completed.map((a) => (
+                <div key={a.id} className="flex items-center gap-3 rounded-2xl bg-gray-50 dark:bg-slate-800/50 p-3">
+                  <CheckCircle size={16} className={a.hoursVerified ? 'text-emerald-500' : 'text-amber-400'} />
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{a.shift.title}</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400">
+                      {[a.shift.practice, a.shift.date].filter(Boolean).join(' · ')} · {a.hours}h{' '}
+                      {a.hoursVerified ? 'verified' : 'pending'}
+                    </p>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </Card>
           <Card>
@@ -237,9 +232,7 @@ export function Portfolio() {
   const academyPct = Math.round((doneModules.length / modules.length) * 100);
   const certified = user?.certified || (loadResult()?.passed ?? false);
 
-  const completed = useApplications().filter(
-    (a) => a.studentName === user?.name && a.completedAt,
-  );
+  const completed = useMyApps().filter((a) => a.completedAt);
   const latestReflection = [...completed].reverse().find((a) => a.reflection);
 
   return (
@@ -289,7 +282,7 @@ export function Portfolio() {
               </p>
             )}
             {completed.map((a) => {
-              const s = liveShiftById(a.shiftId);
+              const s = a.shift;
               return (
                 <div key={a.id} className="flex items-start gap-3">
                   <CheckCircle
@@ -304,7 +297,9 @@ export function Portfolio() {
                       </span>
                     </p>
                     <p className="text-xs text-gray-500 dark:text-slate-400">
-                      {s.practice} · {s.location} · {s.date} · with {s.mentor}
+                      {[s.practice, s.location, s.date, s.mentor && `with ${s.mentor}`]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </p>
                     {a.mentorFeedback && (
                       <p className="mt-0.5 text-xs text-gray-600 italic dark:text-slate-300">
@@ -338,7 +333,7 @@ export function Portfolio() {
                 {latestReflection.reflection}
               </p>
               <p className="mt-2 text-xs font-bold text-gray-400 dark:text-slate-500">
-                {liveShiftById(latestReflection.shiftId).title} reflection
+                {latestReflection.shift.title} reflection
               </p>
             </div>
           ) : (

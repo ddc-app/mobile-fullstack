@@ -10,8 +10,7 @@ import {
   shiftHasPassed,
   type ApiShiftDetail,
 } from '../lib/api';
-import { APPLICATION_QUESTIONS, submitApplication } from '../lib/program';
-import { useUser } from '../lib/user';
+import { APPLICATION_QUESTIONS } from '../lib/program';
 import { experienceById, timeBlockById, type ExperienceId, type TimeBlockId } from '../lib/shifts';
 
 const ANSWER_MAX = 280;
@@ -25,7 +24,6 @@ const CONFIRMATIONS = [
 export function ApplyForm() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const user = useUser();
   const [detail, setDetail] = useState<ApiShiftDetail | null>(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -56,22 +54,10 @@ export function ApplyForm() {
     setServerError(null);
     setBusy(true);
     try {
-      // The real, server-gated application (re-checks eligibility + documents).
+      // The server-gated application (re-checks eligibility + documents) is
+      // the only record. Note: the short answers aren't accepted by the
+      // backend yet — they're a prompt for the student, not stored anywhere.
       await applyToShift(detail.id);
-      // Mirror into the local demo store so the admin/mentor portals see it too.
-      submitApplication(
-        detail.id,
-        {
-          name: user?.name ?? 'Student',
-          initials: user?.initials ?? '?',
-          school: user?.school ?? '',
-          grade: user?.grade ?? '',
-        },
-        APPLICATION_QUESTIONS.filter((q) => (answers[q.id] ?? '').trim()).map((q) => ({
-          q: q.label,
-          a: (answers[q.id] ?? '').trim(),
-        })),
-      );
       navigate('/app/applied', {
         state: {
           title: detail.title,

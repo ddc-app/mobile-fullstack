@@ -13,7 +13,7 @@ import {
   type PipelineStudent,
 } from '../lib/api';
 import { QUESTIONS } from '../lib/data';
-import { adminCreateShift, useApplications, useChangeRequests, useLiveShifts } from '../lib/program';
+import { useChangeRequests } from '../lib/program';
 import {
   DAYS,
   EXPERIENCES,
@@ -25,11 +25,10 @@ import {
 } from '../lib/shifts';
 
 export function AdminDashboard() {
-  const applications = useApplications();
   const requests = useChangeRequests();
-  const shifts = useLiveShifts();
 
-  // Live numbers from the backend (fall back to the local demo store while loading).
+  // Live numbers from the backend. No local fallback — the store only holds
+  // demo seeds now, and a demo count on a real dashboard is a lie.
   const [serverPending, setServerPending] = useState<number | null>(null);
   const [serverShifts, setServerShifts] = useState<ApiShift[] | null>(null);
   useEffect(() => {
@@ -41,31 +40,19 @@ export function AdminDashboard() {
       .catch(() => {});
   }, []);
 
-  const pendingApps = serverPending ?? applications.filter((a) => a.status === 'pending').length;
+  const pendingApps = serverPending ?? 0;
   const pendingRequests = requests.filter((r) => r.status === 'pending').length;
-  const openShifts = serverShifts
-    ? serverShifts
-        .filter((s) => !s.is_full)
-        .map((s) => ({
-          id: s.id,
-          title: s.title,
-          day: s.day ?? '',
-          date: s.date ?? '',
-          block: (s.block ?? 'morning') as TimeBlockId,
-          mentor: s.mentor ?? '',
-          spots: s.spots_remaining,
-        }))
-    : shifts
-        .filter((s) => s.status === 'open')
-        .map((s) => ({
-          id: s.id,
-          title: s.title,
-          day: s.day,
-          date: s.date,
-          block: s.block,
-          mentor: s.mentor,
-          spots: s.spots,
-        }));
+  const openShifts = (serverShifts ?? [])
+    .filter((s) => !s.is_full)
+    .map((s) => ({
+      id: s.id,
+      title: s.title,
+      day: s.day ?? '',
+      date: s.date ?? '',
+      block: (s.block ?? 'morning') as TimeBlockId,
+      mentor: s.mentor ?? '',
+      spots: s.spots_remaining,
+    }));
 
   const actions = [
     {
@@ -209,19 +196,6 @@ export function PostSlot() {
         location,
         mentor: m.name,
         mentor_role: m.role,
-      });
-      // Mirror into the local demo store so the mentor portal sees it too.
-      adminCreateShift({
-        title: title.trim(),
-        mentor: m.name,
-        mentorRole: m.role,
-        location,
-        experience,
-        day,
-        block,
-        date: date || 'TBD',
-        spots: Number(spots) || 1,
-        about,
       });
       navigate('/admin');
     } catch (e) {

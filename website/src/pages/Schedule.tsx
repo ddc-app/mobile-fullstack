@@ -1,24 +1,13 @@
 import { Award, Calendar, CheckCircle, ChevronRight, Clock, HeartPulse, Mail, MapPin } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
-import {
-  APPLICATION_STATUS_LABEL,
-  getMyApplications,
-  submitReflection,
-  type MyApplication,
-} from '../lib/api';
-import { useMyApps } from '../lib/myApps';
+import { APPLICATION_STATUS_LABEL, submitReflection } from '../lib/api';
+import { useMyApps, type MyAppRow } from '../lib/myApps';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
-import {
-  checkInApplication,
-  completeApplication,
-  hoursForShift,
-  liveShiftById,
-  type ShiftApplication,
-} from '../lib/program';
-import { timeBlockById } from '../lib/shifts';
+import { checkInFromRow, completeApplication, hoursForShift } from '../lib/program';
+import { timeBlockById, type TimeBlockId } from '../lib/shifts';
 
 const initialsOf = (name: string) =>
   name
@@ -33,7 +22,7 @@ const initialsOf = (name: string) =>
 const dayNum = (date: string) => date.match(/\d+/)?.[0] ?? '–';
 
 /** Resolve the application a shift-day screen operates on: ?app= param, else a sensible fallback. */
-function useTargetApp(fallback: (apps: ShiftApplication[]) => ShiftApplication | undefined) {
+function useTargetApp(fallback: (apps: MyAppRow[]) => MyAppRow | undefined) {
   const [params] = useSearchParams();
   const apps = useMyApps();
   const fromParam = apps.find((a) => a.id === params.get('app'));
@@ -54,8 +43,8 @@ export function Schedule() {
   const healthDone = ALL_HEALTH_REQUIREMENTS.filter((r) => healthDocs[r.id]).length;
   const healthMissing = ALL_HEALTH_REQUIREMENTS.length - healthDone;
 
-  const shiftCard = (a: ShiftApplication, opts: { canCheckIn?: boolean; done?: boolean }) => {
-    const s = liveShiftById(a.shiftId);
+  const shiftCard = (a: MyAppRow, opts: { canCheckIn?: boolean; done?: boolean }) => {
+    const s = a.shift;
     return (
       <Card key={a.id} className="flex gap-5">
         <div className="flex w-12 flex-col items-center">
@@ -87,7 +76,8 @@ export function Schedule() {
             <MapPin size={11} /> {s.practice} · {s.location}
           </p>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-400 dark:text-slate-500">
-            <Clock size={11} /> {s.date} · {timeBlockById(s.block).hours} · with {s.mentor}
+            <Clock size={11} /> {s.date} · {timeBlockById(s.block as TimeBlockId).hours}
+            {s.mentor ? ` · with ${s.mentor}` : ''}
           </p>
           {opts.canCheckIn && (
             <button
@@ -185,17 +175,17 @@ export function ShiftCheckIn() {
       </div>
     );
   }
-  const s = liveShiftById(app.shiftId);
+  const s = app.shift;
   return (
     <div className="mx-auto max-w-xl">
       <Card className="!p-10">
         <div className="rounded-2xl bg-blue-50 p-4 dark:bg-blue-950/40">
           <p className="text-sm font-bold text-blue-600 dark:text-blue-400">{s.title}</p>
           <p className="mt-1 text-xs text-gray-600 dark:text-slate-400">
-            {s.practice} · {s.location}
+            {[s.practice, s.location].filter(Boolean).join(' · ')}
           </p>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-400 dark:text-slate-500">
-            <Clock size={11} /> {timeBlockById(s.block).hours} · {s.day}, {s.date}
+            <Clock size={11} /> {timeBlockById(s.block as TimeBlockId).hours} · {s.day}, {s.date}
           </p>
         </div>
         <div className="mt-10 flex flex-col items-center gap-4 text-center">
@@ -211,7 +201,7 @@ export function ShiftCheckIn() {
           label="Check In"
           variant="success"
           onClick={() => {
-            checkInApplication(app.id);
+            checkInFromRow(app);
             navigate(`/app/reflection?app=${app.id}`);
           }}
           className="mt-10 w-full !py-4"
@@ -236,7 +226,7 @@ export function Reflection() {
       </div>
     );
   }
-  const s = liveShiftById(app.shiftId);
+  const s = app.shift;
   const hours = hoursForShift(s);
   return (
     <div className="mx-auto max-w-xl">
@@ -265,15 +255,10 @@ export function Reflection() {
           onClick={() => {
             if (!text.trim()) return;
             const reflection = text.trim();
+            // Local: powers the shift-complete/portfolio screens (no backend
+            // for hours). Server: the durable reflection record.
             completeApplication(app.id, reflection, hours);
-            // Best-effort mirror to the backend: match the server application
-            // by shift slug (works once it's approved server-side).
-            getMyApplications()
-              .then((list) => {
-                const match = list.find((sa) => sa.shift.id === app.shiftId);
-                if (match) return submitReflection(match.id, reflection);
-              })
-              .catch(() => {});
+            if (app.serverAppId) submitReflection(app.serverAppId, reflection).catch(() => {});
             navigate(`/app/shift-complete?app=${app.id}`);
           }}
           className="mt-5 w-full"
@@ -294,7 +279,7 @@ export function ShiftComplete() {
       </div>
     );
   }
-  const s = liveShiftById(app.shiftId);
+  const s = app.shift;
   return (
     <div className="mx-auto max-w-xl">
       <Card className="flex flex-col items-center !p-10 text-center">
@@ -355,7 +340,17 @@ export function RequestLetter() {
   const [note, setNote] = useState('');
   const [sent, setSent] = useState(false);
   const app = useTargetApp((apps) => [...apps].reverse().find((a) => a.completedAt));
-  const s = liveShiftById(app?.shiftId);
+
+  if (!app) {
+    return (
+      <div className="mx-auto max-w-xl">
+        <Card className="!p-8 text-center text-sm text-gray-500 dark:text-slate-400">
+          Complete a shift first — letters come from the mentor you shadowed.
+        </Card>
+      </div>
+    );
+  }
+  const s = app.shift;
 
   if (sent) {
     return (
@@ -429,55 +424,17 @@ interface ApplicationRow {
 }
 
 export function Applications() {
-  const localApps = useMyApps();
-  // The backend's records are the truth: they carry the real status, and they
-  // exist even in a fresh browser where the local demo store is empty.
-  const [serverApps, setServerApps] = useState<MyApplication[]>([]);
-  useEffect(() => {
-    getMyApplications()
-      .then(setServerApps)
-      .catch(() => {});
-  }, []);
-
-  const serverByShift = new Map(serverApps.map((a) => [a.shift.id, a]));
-  const localShiftIds = new Set(localApps.map((a) => a.shiftId));
-
-  const rows: ApplicationRow[] = [
-    // Local rows (rich demo data), with the server's status when it has one.
-    ...localApps.map((a): ApplicationRow => {
-      const s = liveShiftById(a.shiftId);
-      const remote = serverByShift.get(a.shiftId)?.status;
-      const status = remote && APPLICATION_STATUS_LABEL[remote] ? remote : a.status;
-      return {
-        key: a.id,
-        shiftId: a.shiftId,
-        title: s.title,
-        subtitle: `${s.practice} · ${s.location}`,
-        day: s.day,
-        date: s.date,
-        appliedAt: a.appliedAt,
-        label: a.completedAt ? 'Completed' : APPLICATION_STATUS_LABEL[status],
-      };
-    }),
-    // Server-only rows (e.g. applications made from another browser).
-    ...serverApps
-      .filter((a) => !localShiftIds.has(a.shift.id))
-      .map(
-        (a): ApplicationRow => ({
-          key: `srv-${a.id}`,
-          shiftId: a.shift.id,
-          title: a.shift.title,
-          subtitle: a.shift.location ?? '',
-          day: a.shift.day ?? '',
-          date: a.shift.date ?? '',
-          appliedAt: new Date(a.applied_at).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-          }),
-          label: APPLICATION_STATUS_LABEL[a.status] ?? a.status,
-        }),
-      ),
-  ];
+  // Server-first rows (with shift-day overlay and legacy locals) — see myApps.
+  const rows: ApplicationRow[] = useMyApps().map((a) => ({
+    key: a.id,
+    shiftId: a.shiftId,
+    title: a.shift.title,
+    subtitle: [a.shift.practice, a.shift.location].filter(Boolean).join(' · '),
+    day: a.shift.day,
+    date: a.shift.date,
+    appliedAt: a.appliedAt,
+    label: a.completedAt ? 'Completed' : (APPLICATION_STATUS_LABEL[a.status] ?? a.status),
+  }));
 
   return (
     <div className="mx-auto max-w-3xl">

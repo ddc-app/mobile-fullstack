@@ -6,8 +6,7 @@ import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { loadResult } from '../lib/assessment';
 import { STUDENT } from '../lib/data';
 import { useMyApps } from '../lib/myApps';
-import { liveShiftById } from '../lib/program';
-import { timeBlockById } from '../lib/shifts';
+import { timeBlockById, type TimeBlockId } from '../lib/shifts';
 import { useUser } from '../lib/user';
 
 export function Home() {
@@ -21,7 +20,7 @@ export function Home() {
   const myApps = useMyApps();
   const verifiedHours = myApps.reduce((sum, a) => sum + (a.completedAt ? (a.hours ?? 0) : 0), 0);
   const upcomingApp = myApps.find((a) => a.status === 'approved' && !a.completedAt);
-  const upcoming = upcomingApp ? liveShiftById(upcomingApp.shiftId) : null;
+  const upcoming = upcomingApp?.shift ?? null;
 
   return (
     <div>
@@ -106,13 +105,13 @@ export function Home() {
               </Link>
             </div>
             {upcoming ? (
-              <Link to={`/app/opportunity/${upcoming.id}`}>
+              <Link to={`/app/opportunity/${upcomingApp?.shiftId}`}>
                 <Card className="transition-shadow hover:shadow-md">
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{upcoming.title}</p>
                       <p className="text-xs text-gray-500 dark:text-slate-400">
-                        {upcoming.practice} · {upcoming.location}
+                        {[upcoming.practice, upcoming.location].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                     <Tag label="Confirmed" tone="green" />
@@ -122,11 +121,13 @@ export function Home() {
                       <Calendar size={11} /> {upcoming.day} · {upcoming.date}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Clock size={11} /> {timeBlockById(upcoming.block).hours}
+                      <Clock size={11} /> {timeBlockById(upcoming.block as TimeBlockId).hours}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <Users size={11} /> with {upcoming.mentor}
-                    </span>
+                    {upcoming.mentor && (
+                      <span className="flex items-center gap-1">
+                        <Users size={11} /> with {upcoming.mentor}
+                      </span>
+                    )}
                   </div>
                 </Card>
               </Link>

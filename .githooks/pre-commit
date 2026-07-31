@@ -7,3 +7,5 @@ set -e
 cd "$(git rev-parse --show-toplevel)/website"
 echo "pre-commit: typecheck + build..."
 npm run build
+# The exam answer key must never ship (session 10c makes this mechanical).
+node scripts/check-bundle.mjs

@@ -31,16 +31,29 @@ and admin simultaneously in two tabs — they share the session token.
    The desk's "Consent gaps" panel at the bottom must be visible (green
    "No gaps" card is the healthy state). Pipeline shows the student with
    modules 9/9. Post a Slot → new shift appears.
-7. **Back as student** — notification bell lit, My Applications shows
-   Approved (or "Approved — waiting on parent consent" for a parked minor —
-   a state with no button, by design), Schedule shows the upcoming shift →
+7. **Back as student** — My Applications shows Approved (or "Approved —
+   waiting on parent consent" for a parked minor — a state with no button,
+   by design), Schedule shows the upcoming shift with a Check In button →
    check in → reflection → Portfolio shows the shift pending verification.
+   The notification bell does NOT ring for decisions anymore — notifications
+   are a local-only feature and the dual-write that fed them is gone.
 8. **Past shift** (optional) — open a direct link to a shift dated in the
    past: the detail page must say "This shift has already taken place" with
    no Apply button, and it must be absent from Explore.
+
+## Mentor portal — expected state, not a bug
+
+The mentor portal has no backend. It shows its seeded demo personas only.
+Real applications, decisions, and admin-posted shifts do NOT appear there
+(that stopped when the dual-write was removed). One exception: a student
+checking in on the same browser creates a local row, so that student shows
+up on the mentor's board — useful for a one-browser demo, absent in real
+two-browser use.
 
 ## What "broken" looks like
 
 - "Is the backend running on :8000?" → backend down or CORS origin missing
 - Empty Explore/Academy → backend up but unseeded (`python seed_all.py`)
 - Sidebar shows "Loading…" forever → /me failing: token/ver mismatch or 401
+- Empty Schedule/My Applications for a student who applied → /me/applications
+  failing (these screens are server-fed now; there is no local fallback)
