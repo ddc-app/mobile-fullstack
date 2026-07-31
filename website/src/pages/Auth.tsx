@@ -130,6 +130,25 @@ export function Login() {
   );
 }
 
+/** Age in whole years as of today. */
+function ageFrom(dobISO: string): number {
+  const dob = new Date(dobISO + 'T00:00:00');
+  const now = new Date();
+  let age = now.getFullYear() - dob.getFullYear();
+  const beforeBirthday =
+    now.getMonth() < dob.getMonth() ||
+    (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate());
+  if (beforeBirthday) age -= 1;
+  return age;
+}
+
+/** ISO date N years before today (bounds for the DOB picker). */
+function yearsAgoISO(years: number): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - years);
+  return d.toISOString().slice(0, 10);
+}
+
 export function SignUp() {
   const navigate = useNavigate();
   const [agreed, setAgreed] = useState(false);
@@ -140,6 +159,7 @@ export function SignUp() {
   const [confirm, setConfirm] = useState('');
   const [school, setSchool] = useState('');
   const [grade, setGrade] = useState('');
+  const [dob, setDob] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -148,6 +168,9 @@ export function SignUp() {
     if (password !== confirm) return setError('Passwords do not match.');
     if (password.length < 8) return setError('Password must be at least 8 characters.');
     if (!grade) return setError('Please select your grade.');
+    if (!dob) return setError('Please enter your date of birth.');
+    if (ageFrom(dob) < 13)
+      return setError('You must be at least 13 years old to create a shadow360 account.');
     if (!agreed) return setError('Please agree to the Terms to continue.');
 
     setBusy(true);
@@ -159,6 +182,7 @@ export function SignUp() {
         school_name: school,
         education_level: 'high_school',
         grade_or_year: parseInt(grade, 10), // '11th Grade' -> 11
+        dob,
       });
       setToken(access_token);
       clearUser(); // fresh identity for the new account
@@ -184,6 +208,20 @@ export function SignUp() {
           <Field label="Confirm Password" type="password" value={confirm} onChange={setConfirm} />
         </div>
         <Field label="School Name" value={school} onChange={setSchool} />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Date of Birth</span>
+          <input
+            type="date"
+            value={dob}
+            onChange={(e) => setDob(e.target.value)}
+            min="1920-01-01"
+            max={yearsAgoISO(13)}
+            className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <span className="text-xs text-gray-400 dark:text-slate-500">
+            Used to check whether a parent or guardian consent form is needed.
+          </span>
+        </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Grade</span>
           <select
