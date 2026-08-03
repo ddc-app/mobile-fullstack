@@ -170,8 +170,30 @@ export interface Eligibility {
   reason: string | null;
 }
 
+export type TrackCode = 'doctor' | 'nurse' | 'technician' | 'it' | 'data';
+export type FocusCode = 'specific' | 'general' | 'exploring' | 'open';
+
+export interface OnboardingState {
+  completed: boolean;
+  tracks: string[];
+  focus: string | null;
+  knowledge_level: string | null;
+}
+
+export interface OnboardingPayload {
+  tracks: TrackCode[];
+  focus?: FocusCode;
+  answers?: { q: string; a: boolean }[];
+}
+
+/** Store the signup questionnaire. Re-submitting replaces prior answers. */
+export function submitOnboarding(payload: OnboardingPayload): Promise<Me> {
+  return request<Me>('POST', '/me/onboarding', payload);
+}
+
 export interface Me {
   user: { id: number; email: string; full_name: string; role: string; email_verified: boolean };
+  onboarding: OnboardingState;
   eligibility: Eligibility;
   availability: { days: string[]; blocks: string[] };
   profile: {

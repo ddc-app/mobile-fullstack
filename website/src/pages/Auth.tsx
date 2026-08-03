@@ -1,10 +1,20 @@
 import { Check, GraduationCap, Stethoscope, UserCog } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Btn, Field, Logo } from '../components/ui';
-import { ApiError, clearToken, getMe, login as apiLogin, setToken, signup as apiSignup } from '../lib/api';
+import {
+  ApiError,
+  clearToken,
+  getMe,
+  getToken,
+  login as apiLogin,
+  setToken,
+  signup as apiSignup,
+  submitOnboarding,
+  type FocusCode,
+} from '../lib/api';
 import { TRACKS, type TrackId } from '../lib/data';
 import { ROLE_HOME, setRole, type Role } from '../lib/session';
 import { clearUser } from '../lib/user';
@@ -186,7 +196,7 @@ export function SignUp() {
       });
       setToken(access_token, refresh_token ?? null);
       clearUser(); // fresh identity for the new account
-      navigate('/account');
+      navigate('/onboarding');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Something went wrong. Is the backend running on :8000?');
     } finally {
@@ -283,11 +293,11 @@ export function SignUp() {
   );
 }
 
-const FOCUS = [
-  { label: 'I know exactly what I want', sub: 'Specific role in mind' },
-  { label: 'General direction', sub: 'Open to a few areas' },
-  { label: 'Still exploring', sub: 'Want to learn before deciding' },
-  { label: 'Open to anything', sub: 'Show me everything' },
+const FOCUS: { code: FocusCode; label: string; sub: string }[] = [
+  { code: 'specific', label: 'I know exactly what I want', sub: 'Specific role in mind' },
+  { code: 'general', label: 'General direction', sub: 'Open to a few areas' },
+  { code: 'exploring', label: 'Still exploring', sub: 'Want to learn before deciding' },
+  { code: 'open', label: 'Open to anything', sub: 'Show me everything' },
 ];
 
 // One question per track: doctor, nurse, technician, IT, data.
@@ -305,11 +315,44 @@ export function Onboarding() {
   const [tracks, setTracks] = useState<TrackId[]>([]);
   const [focus, setFocus] = useState<number | null>(null);
   const [qi, setQi] = useState(0);
+  const [answers, setAnswers] = useState<boolean[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Onboarding writes to /me, so it needs the session created at signup.
+  useEffect(() => {
+    if (!getToken()) navigate('/login');
+  }, [navigate]);
 
   const toggle = (id: TrackId) =>
     setTracks((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
-  const nextQuiz = () => (qi < QUIZ.length - 1 ? setQi((q) => q + 1) : navigate('/app'));
+  const finish = async (allAnswers: boolean[]) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await submitOnboarding({
+        tracks,
+        focus: focus === null ? undefined : FOCUS[focus].code,
+        answers: QUIZ.map((q, i) => ({ q, a: allAnswers[i] ?? false })),
+      });
+      clearUser(); // /me changed — drop the cached identity
+      navigate('/app');
+    } catch (e) {
+      setError(
+        e instanceof ApiError ? e.message : 'Could not save your answers. Check your connection.',
+      );
+      setSaving(false);
+    }
+  };
+
+  const answer = (value: boolean) => {
+    const next = [...answers];
+    next[qi] = value;
+    setAnswers(next);
+    if (qi < QUIZ.length - 1) setQi((q) => q + 1);
+    else void finish(next);
+  };
 
   return (
     <AuthShell>
@@ -366,7 +409,16 @@ export function Onboarding() {
               );
             })}
           </div>
-          <Btn label="Next →" onClick={() => setStep(2)} className="mt-6 w-full" />
+          {tracks.length === 0 && (
+            <p className="mt-4 text-center text-xs font-semibold text-gray-400 dark:text-slate-500">
+              Pick at least one to continue — you can change these later.
+            </p>
+          )}
+          <Btn
+            label="Next →"
+            onClick={tracks.length ? () => setStep(2) : undefined}
+            className={`mt-6 w-full ${tracks.length ? '' : 'pointer-events-none opacity-40'}`}
+          />
         </>
       )}
 
@@ -377,7 +429,7 @@ export function Onboarding() {
           <div className="flex flex-col gap-3">
             {FOCUS.map((o, i) => (
               <button
-                key={o.label}
+                key={o.code}
                 type="button"
                 onClick={() => setFocus(i)}
                 className={`cursor-pointer rounded-2xl border-2 p-4 text-left transition-colors ${
@@ -409,9 +461,27 @@ export function Onboarding() {
           </div>
           <h2 className="min-h-24 text-xl leading-snug font-extrabold text-gray-900 dark:text-slate-100">{QUIZ[qi]}</h2>
           <div className="mt-6 flex gap-3">
-            <Btn label="Yes" variant="success" onClick={nextQuiz} className="flex-1" />
-            <Btn label="No" variant="secondary" onClick={nextQuiz} className="flex-1" />
+            <Btn
+              label={saving ? 'Saving…' : 'Yes'}
+              variant="success"
+              onClick={saving ? undefined : () => answer(true)}
+              className="flex-1"
+            />
+            <Btn
+              label={saving ? '…' : 'No'}
+              variant="secondary"
+              onClick={saving ? undefined : () => answer(false)}
+              className="flex-1"
+            />
           </div>
+          {error && (
+            <p className="mt-4 text-center text-sm font-semibold text-red-600 dark:text-red-400">
+              {error}
+            </p>
+          )}
+          <p className="mt-4 text-center text-xs text-gray-400 dark:text-slate-500">
+            No wrong answers — this only sets where your Academy starts.
+          </p>
         </>
       )}
     </AuthShell>
