@@ -19,11 +19,8 @@ import {
   DAYS,
   EXPERIENCES,
   STATIC_REQUIREMENTS,
-  TIME_BLOCKS,
   experienceById,
-  matchesPrefs,
   timeBlockById,
-  useShiftPrefs,
   type DayCode,
   type ExperienceId,
   type Shift,
@@ -212,7 +209,6 @@ function FilterDropdown({
 }
 
 export function Explore() {
-  const { prefs, toggleDay, toggleBlock } = useShiftPrefs();
   const { eligible } = useEligibility();
   const user = useUser();
   const [openShifts, setOpenShifts] = useState<Shift[]>([]);
@@ -253,15 +249,11 @@ export function Explore() {
   const nothingMatched = filtersActive && matches.length === 0;
   const shown = nothingMatched ? openShifts : matches;
 
-  const hasPrefs = prefs.days.length > 0 || prefs.blocks.length > 0;
-  const recommended = shown.filter((s) => matchesPrefs(s, prefs));
-  const others = shown.filter((s) => !recommended.includes(s));
-
   return (
     <div>
       <PageTitle
         title="Explore"
-        sub="Real shadowing shifts at partner practices. Set your availability and we'll surface what fits."
+        sub="Real shadowing shifts at partner practices. Use the filters to find what fits."
       />
 
       {!eligible && (
@@ -287,52 +279,6 @@ export function Explore() {
           </Card>
         ))}
       </div>
-
-      {/* Availability picker */}
-      <Card className="mb-8">
-        <SectionLabel>Your availability</SectionLabel>
-        <p className="-mt-1 mb-3 text-sm text-gray-500 dark:text-slate-400">
-          Pick the days and times you're free, we'll recommend shifts that fit.
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {DAYS.map((d) => {
-            const on = prefs.days.includes(d);
-            return (
-              <button
-                key={d}
-                type="button"
-                onClick={() => toggleDay(d)}
-                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                  on
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                }`}
-              >
-                {d}
-              </button>
-            );
-          })}
-          <span className="mx-1 hidden h-5 w-px bg-gray-200 sm:block dark:bg-slate-700" />
-          {TIME_BLOCKS.map((b) => {
-            const on = prefs.blocks.includes(b.id);
-            return (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => toggleBlock(b.id)}
-                title={b.hours}
-                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                  on
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                }`}
-              >
-                {b.label}
-              </button>
-            );
-          })}
-        </div>
-      </Card>
 
       {/* Filters: multi-select dropdowns. Path defaults to onboarding tracks. */}
       <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -369,38 +315,13 @@ export function Explore() {
 
       {nothingMatched && (
         <Card className="mb-5 border-amber-200! bg-amber-50/60! text-sm text-gray-700 dark:border-amber-900/60! dark:bg-amber-950/20! dark:text-slate-300">
-          No shifts match all of those filters right now — showing everything instead. New shifts
-          are posted all the time.
+          No shifts available.
         </Card>
       )}
 
-      {/* Recommended */}
-      {hasPrefs && (
-        <div className="mb-8">
-          <SectionLabel>Recommended for you</SectionLabel>
-          {recommended.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {recommended.map((s) => (
-                <ShiftCard key={s.id} shift={s} recommended />
-              ))}
-            </div>
-          ) : (
-            <Card className="text-sm text-gray-500 dark:text-slate-400">
-              Nothing matches those hours yet, new shifts are added all the time. The full list is below.
-            </Card>
-          )}
-        </div>
-      )}
-
-      {/* All / other shifts */}
-      <SectionLabel>{hasPrefs ? 'Other shifts' : 'All shifts'}</SectionLabel>
-      {!hasPrefs && (
-        <p className="-mt-1 mb-3 text-sm text-gray-500 dark:text-slate-400">
-          Tip: set your availability above to see recommendations first.
-        </p>
-      )}
+      <SectionLabel>All shifts</SectionLabel>
       <div className="grid gap-4 sm:grid-cols-2">
-        {others.map((s) => (
+        {shown.map((s) => (
           <ShiftCard key={s.id} shift={s} />
         ))}
       </div>
