@@ -499,6 +499,19 @@ export function getMentors(): Promise<MentorRecord[]> {
   return request<MentorRecord[]>('GET', '/mentors');
 }
 
+/** Student-facing mentor card — no contact details, by design. */
+export interface DirectoryMentor {
+  id: string; // slug
+  full_name: string;
+  role_title: string;
+  practice: string | null;
+  location: string | null;
+}
+
+export function getMentorDirectory(): Promise<DirectoryMentor[]> {
+  return request<DirectoryMentor[]>('GET', '/mentors/directory');
+}
+
 export interface AdminShiftCreate {
   title: string;
   about: string;
