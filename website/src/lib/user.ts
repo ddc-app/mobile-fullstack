@@ -19,6 +19,8 @@ export interface AppUser {
   modulesComplete: boolean;
   eligible: boolean;
   emailVerified: boolean;
+  /** Tracks picked during onboarding (empty for accounts that skipped it). */
+  tracks: string[];
 }
 
 let cached: AppUser | null = null;
@@ -58,6 +60,7 @@ export function loadUser(): Promise<AppUser | null> {
         modulesComplete: me.eligibility.modules_complete,
         eligible: me.eligibility.eligible,
         emailVerified: me.user.email_verified,
+        tracks: me.onboarding?.tracks ?? [],
       };
       listeners.forEach((fn) => fn(cached));
       return cached;

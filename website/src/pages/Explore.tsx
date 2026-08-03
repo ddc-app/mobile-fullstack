@@ -1,5 +1,5 @@
-import { Calendar, Check, CheckCircle, Circle, Clock, FileSignature, HeartPulse, MapPin, Sparkles, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Calendar, Check, CheckCircle, ChevronDown, Circle, Clock, FileSignature, HeartPulse, MapPin, Sparkles, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
@@ -13,6 +13,7 @@ import {
   type ApiShift,
   type ApiShiftDetail,
 } from '../lib/api';
+import { TRACKS } from '../lib/data';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import {
   DAYS,
@@ -28,6 +29,7 @@ import {
   type Shift,
   type TimeBlockId,
 } from '../lib/shifts';
+import { useUser } from '../lib/user';
 
 /** Server-computed eligibility from GET /me — the authoritative gate. */
 function useEligibility() {
@@ -101,11 +103,134 @@ function ShiftCard({ shift, recommended }: { shift: Shift; recommended?: boolean
   );
 }
 
+/**
+ * Which onboarding tracks a shift speaks to, judged by the mentor's
+ * credential. Unknown credentials return null = "matches any path filter" —
+ * an attribution gap should never hide a shift from a student.
+ */
+const PATHS_OF_ROLE: Record<string, string[]> = {
+  MD: ['doctor'],
+  DO: ['doctor'],
+  GASTROENTEROLOGIST: ['doctor'],
+  // A PA's day shows both medicine and team-based care; no PA track exists,
+  // so surface PA shifts to both nearby paths rather than neither.
+  PA: ['doctor', 'nurse'],
+  NP: ['nurse'],
+  RN: ['nurse'],
+  'NURSE PRACTITIONER': ['nurse'],
+  'ASC NURSE': ['nurse'],
+  'PATHOLOGY LAB SUPERVISOR': ['technician'],
+  'MEDICAL LABORATORY SCIENTIST': ['technician'],
+  IT: ['it', 'data'],
+};
+
+function pathsOf(shift: Shift): string[] | null {
+  return PATHS_OF_ROLE[shift.mentorRole.trim().toUpperCase()] ?? null;
+}
+
+/** A dropdown of checkboxes. Empty selection means "All". */
+function FilterDropdown({
+  label,
+  options,
+  selected,
+  onToggle,
+  onClear,
+}: {
+  label: string;
+  options: { id: string; name: string }[];
+  selected: string[];
+  onToggle: (id: string) => void;
+  onClear: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+
+  const summary =
+    selected.length === 0
+      ? 'All'
+      : selected.length <= 2
+        ? selected.map((id) => options.find((o) => o.id === id)?.name ?? id).join(', ')
+        : `${selected.length} selected`;
+
+  return (
+    <div ref={boxRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+          selected.length > 0
+            ? 'bg-blue-600 text-white'
+            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+        }`}
+      >
+        {label}: {summary}
+        <ChevronDown size={13} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute left-0 z-20 mt-2 w-56 rounded-2xl border border-gray-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+          <button
+            type="button"
+            onClick={onClear}
+            className={`mb-1 w-full cursor-pointer rounded-lg px-3 py-1.5 text-left text-xs font-bold ${
+              selected.length === 0
+                ? 'text-blue-600 dark:text-blue-400'
+                : 'text-gray-500 hover:bg-gray-50 dark:text-slate-400 dark:hover:bg-slate-800'
+            }`}
+          >
+            All {label.toLowerCase()}
+          </button>
+          {options.map((o) => {
+            const on = selected.includes(o.id);
+            return (
+              <label
+                key={o.id}
+                className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-slate-800"
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={() => onToggle(o.id)}
+                  className="h-4 w-4 accent-blue-600"
+                />
+                <span className="text-gray-700 dark:text-slate-300">{o.name}</span>
+              </label>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Explore() {
   const { prefs, toggleDay, toggleBlock } = useShiftPrefs();
-  const [tierFilter, setTierFilter] = useState<ExperienceId | 'all'>('all');
   const { eligible } = useEligibility();
+  const user = useUser();
   const [openShifts, setOpenShifts] = useState<Shift[]>([]);
+
+  const [days, setDays] = useState<string[]>([]);
+  const [types, setTypes] = useState<string[]>([]);
+  // null = "not defaulted yet" — once the user loads, their onboarding tracks
+  // become the starting Path selection. After that it's theirs to change.
+  const [paths, setPaths] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (paths === null && user) {
+      setPaths(user.tracks.filter((t) => TRACKS.some((tr) => tr.id === t)));
+    }
+  }, [user, paths]);
+  const pathSel = paths ?? [];
+
+  const toggleIn = (set: (fn: (s: string[]) => string[]) => void) => (id: string) =>
+    set((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   // Published shifts come from the backend (with live spots-remaining).
   useEffect(() => {
@@ -114,11 +239,23 @@ export function Explore() {
       .catch(() => {});
   }, []);
 
+  const filtersActive = days.length > 0 || types.length > 0 || pathSel.length > 0;
+  const matches = openShifts.filter((s) => {
+    if (days.length && !days.includes(s.day)) return false;
+    if (types.length && !types.includes(s.experience)) return false;
+    if (pathSel.length) {
+      const p = pathsOf(s);
+      if (p !== null && !p.some((x) => pathSel.includes(x))) return false;
+    }
+    return true;
+  });
+  // Nothing survives the combination: say so, but never show an empty page.
+  const nothingMatched = filtersActive && matches.length === 0;
+  const shown = nothingMatched ? openShifts : matches;
+
   const hasPrefs = prefs.days.length > 0 || prefs.blocks.length > 0;
-  const filtered =
-    tierFilter === 'all' ? openShifts : openShifts.filter((s) => s.experience === tierFilter);
-  const recommended = filtered.filter((s) => matchesPrefs(s, prefs));
-  const others = filtered.filter((s) => !recommended.includes(s));
+  const recommended = shown.filter((s) => matchesPrefs(s, prefs));
+  const others = shown.filter((s) => !recommended.includes(s));
 
   return (
     <div>
@@ -197,34 +334,45 @@ export function Explore() {
         </div>
       </Card>
 
-      {/* Tier filter */}
-      <div className="mb-5 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setTierFilter('all')}
-          className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold ${
-            tierFilter === 'all'
-              ? 'bg-gray-900 text-white dark:bg-white dark:text-slate-900'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-          }`}
-        >
-          All experiences
-        </button>
-        {EXPERIENCES.map((e) => (
-          <button
-            key={e.id}
-            type="button"
-            onClick={() => setTierFilter(e.id)}
-            className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold ${
-              tierFilter === e.id
-                ? `${e.solid} text-white`
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-            }`}
-          >
-            {e.name}
-          </button>
-        ))}
+      {/* Filters: multi-select dropdowns. Path defaults to onboarding tracks. */}
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <FilterDropdown
+          label="Days"
+          options={DAYS.map((d) => ({ id: d, name: d }))}
+          selected={days}
+          onToggle={toggleIn(setDays)}
+          onClear={() => setDays([])}
+        />
+        <FilterDropdown
+          label="Type"
+          options={EXPERIENCES.map((e) => ({ id: e.id, name: e.name }))}
+          selected={types}
+          onToggle={toggleIn(setTypes)}
+          onClear={() => setTypes([])}
+        />
+        <FilterDropdown
+          label="Path"
+          options={TRACKS.map((t) => ({ id: t.id, name: t.name }))}
+          selected={pathSel}
+          onToggle={(id) => setPaths((s) => {
+            const cur = s ?? pathSel;
+            return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+          })}
+          onClear={() => setPaths([])}
+        />
+        {pathSel.length > 0 && paths !== null && user && user.tracks.length > 0 && (
+          <span className="text-xs font-medium text-gray-400 dark:text-slate-500">
+            Path starts from your onboarding picks
+          </span>
+        )}
       </div>
+
+      {nothingMatched && (
+        <Card className="mb-5 border-amber-200! bg-amber-50/60! text-sm text-gray-700 dark:border-amber-900/60! dark:bg-amber-950/20! dark:text-slate-300">
+          No shifts match all of those filters right now — showing everything instead. New shifts
+          are posted all the time.
+        </Card>
+      )}
 
       {/* Recommended */}
       {hasPrefs && (
