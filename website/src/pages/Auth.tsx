@@ -57,33 +57,32 @@ export function Login() {
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
-    // The mentor portal is still a local demo persona — no backend account.
-    if (role === 'mentor') {
-      setRole('mentor');
-      navigate(ROLE_HOME.mentor);
-      return;
-    }
     setError(null);
     setBusy(true);
     try {
+      // Every role logs in for real now — mentors included (accounts are
+      // provisioned from the roster; they reset via forgot-password).
       const { access_token, refresh_token } = await apiLogin(email, password);
       setToken(access_token, refresh_token ?? null);
       clearUser(); // drop any previous account's cached identity
       // The server's role is the truth (the picker is just a hint).
       const me = await getMe();
-      const serverRole: Role = me.user.role === 'admin' ? 'admin' : 'student';
-      if (role === 'admin' && serverRole !== 'admin') {
-        // Picked Admin but the account is a student — say so instead of
-        // silently landing them on the student portal.
+      const serverRole: Role =
+        me.user.role === 'admin' ? 'admin' : me.user.role === 'mentor' ? 'mentor' : 'student';
+      if (role !== serverRole && role !== 'student') {
+        // Picked Admin/Mentor but the account isn't one — say so instead of
+        // silently landing them on the wrong portal.
         clearToken();
         clearUser();
         setError(
-          `${me.user.email} is a student account, not an admin. Log in with the program's admin account, or pick Student.`,
+          `${me.user.email} is a ${serverRole} account, not ${role === 'admin' ? 'an admin' : 'a mentor'}. Pick ${serverRole[0].toUpperCase() + serverRole.slice(1)} instead.`,
         );
         return;
       }
       setRole(serverRole);
-      navigate(serverRole === 'admin' ? '/admin' : '/account');
+      navigate(
+        serverRole === 'admin' ? '/admin' : serverRole === 'mentor' ? ROLE_HOME.mentor : '/account',
+      );
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Something went wrong. Is the backend running on :8000?');
     } finally {

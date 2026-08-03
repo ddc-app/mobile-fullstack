@@ -8,12 +8,14 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Av, Logo } from '../components/ui';
-import { CURRENT_MENTOR, useNotifications } from '../lib/program';
+import { getToken, serverLogout } from '../lib/api';
+import { useNotifications } from '../lib/program';
 import { clearRole } from '../lib/session';
+import { clearUser, useUser } from '../lib/user';
 
 const NAV = [
   { to: '/mentor', icon: CalendarDays, label: 'My Shifts', end: true },
@@ -28,7 +30,12 @@ const NAV = [
 export function MentorLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const user = useUser();
   const unread = useNotifications().filter((n) => n.audience === 'mentor' && !n.read).length;
+
+  // Mentor logins are real accounts now.
+  if (!getToken()) return <Navigate to="/login" replace />;
+
   return (
     <div className="flex min-h-screen bg-canvas dark:bg-slate-950">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-6 md:flex">
@@ -66,17 +73,19 @@ export function MentorLayout() {
           <ThemeToggle />
         </div>
         <div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-          <Av initials="PM" size="sm" color="bg-teal-600" />
+          <Av initials={user?.initials ?? 'M'} size="sm" color="bg-teal-600" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-bold text-gray-900 dark:text-slate-100">
-              {CURRENT_MENTOR.name}
+              {user?.name ?? 'Mentor'}
             </span>
-            <span className="block text-xs text-gray-500 dark:text-slate-400">{CURRENT_MENTOR.role}</span>
+            <span className="block text-xs text-gray-500 dark:text-slate-400">{user?.email ?? ''}</span>
           </span>
           <button
             type="button"
             aria-label="Log out"
             onClick={() => {
+              void serverLogout();
+              clearUser();
               clearRole();
               navigate('/login');
             }}
@@ -100,9 +109,9 @@ export function MentorLayout() {
       <main className="min-w-0 flex-1 px-4 pt-20 pb-12 md:ml-64 md:px-10 md:pt-10">
         <div className="mx-auto mb-6 max-w-5xl rounded-2xl border border-teal-200 bg-teal-50/60 px-4 py-3 dark:border-teal-900/60 dark:bg-teal-950/20">
           <p className="text-sm text-teal-900 dark:text-teal-200">
-            <span className="font-bold">Demo preview.</span> The mentor portal shows sample
-            students and shifts — mentor accounts aren't live yet, and real applications don't
-            appear here.
+            <span className="font-bold">Demo preview.</span> Your login is real, but this portal
+            still shows sample students and shifts while the mentor experience is being built —
+            real applications don't appear here yet.
           </p>
         </div>
         <div key={location.pathname} className="animate-enter mx-auto max-w-5xl">
