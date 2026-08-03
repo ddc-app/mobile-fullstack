@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 
+import { ScrollManager } from './components/ScrollManager';
 import { AdminLayout } from './layouts/AdminLayout';
 import { AppLayout } from './layouts/AppLayout';
 import {
@@ -49,70 +50,73 @@ import { Testimonials } from './pages/Testimonials';
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<SignUp />} />
-      <Route path="/onboarding" element={<Onboarding />} />
-      <Route path="/account" element={<Account />} />
-      <Route path="/careers/:id" element={<CareerPath />} />
-      <Route path="/testimonials" element={<Testimonials />} />
-      <Route path="/terms" element={<Terms />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="/forms/consent" element={<ConsentFormDoc />} />
-      <Route path="/forms/hipaa" element={<HipaaFormDoc />} />
+    <>
+      <ScrollManager />
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="/onboarding" element={<Onboarding />} />
+        <Route path="/account" element={<Account />} />
+        <Route path="/careers/:id" element={<CareerPath />} />
+        <Route path="/testimonials" element={<Testimonials />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/forms/consent" element={<ConsentFormDoc />} />
+        <Route path="/forms/hipaa" element={<HipaaFormDoc />} />
 
-      <Route path="/app" element={<AppLayout />}>
-        <Route index element={<Home />} />
-        <Route path="learn" element={<Learn />} />
-        <Route path="module/:id" element={<Module />} />
-        <Route path="assessment" element={<Assessment />} />
-        <Route path="explore" element={<Explore />} />
-        <Route path="opportunity/:id" element={<OpportunityDetail />} />
-        <Route path="apply/:id" element={<ApplyForm />} />
-        <Route path="applied" element={<OpportunityApplied />} />
-        <Route path="health" element={<HealthRequirements />} />
-        <Route path="agreements" element={<Agreements />} />
-        <Route path="advisor" element={<Advisor />} />
-        <Route path="mentors" element={<Mentors />} />
-        <Route path="mentors/:id" element={<MentorProfile />} />
-        <Route path="ask/:id" element={<AskQuestion />} />
-        <Route path="schedule" element={<Schedule />} />
-        <Route path="check-in" element={<ShiftCheckIn />} />
-        <Route path="reflection" element={<Reflection />} />
-        <Route path="shift-complete" element={<ShiftComplete />} />
-        <Route path="request-letter" element={<RequestLetter />} />
-        <Route path="applications" element={<Applications />} />
-        <Route path="notifications" element={<StudentNotifications />} />
-        <Route path="profile" element={<Profile />} />
-        <Route path="profile/edit" element={<EditProfile />} />
-        <Route path="portfolio" element={<Portfolio />} />
-        <Route path="*" element={<ShellNotFound to="/app" label="Back to Home" />} />
-      </Route>
+        <Route path="/app" element={<AppLayout />}>
+          <Route index element={<Home />} />
+          <Route path="learn" element={<Learn />} />
+          <Route path="module/:id" element={<Module />} />
+          <Route path="assessment" element={<Assessment />} />
+          <Route path="explore" element={<Explore />} />
+          <Route path="opportunity/:id" element={<OpportunityDetail />} />
+          <Route path="apply/:id" element={<ApplyForm />} />
+          <Route path="applied" element={<OpportunityApplied />} />
+          <Route path="health" element={<HealthRequirements />} />
+          <Route path="agreements" element={<Agreements />} />
+          <Route path="advisor" element={<Advisor />} />
+          <Route path="mentors" element={<Mentors />} />
+          <Route path="mentors/:id" element={<MentorProfile />} />
+          <Route path="ask/:id" element={<AskQuestion />} />
+          <Route path="schedule" element={<Schedule />} />
+          <Route path="check-in" element={<ShiftCheckIn />} />
+          <Route path="reflection" element={<Reflection />} />
+          <Route path="shift-complete" element={<ShiftComplete />} />
+          <Route path="request-letter" element={<RequestLetter />} />
+          <Route path="applications" element={<Applications />} />
+          <Route path="notifications" element={<StudentNotifications />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="profile/edit" element={<EditProfile />} />
+          <Route path="portfolio" element={<Portfolio />} />
+          <Route path="*" element={<ShellNotFound to="/app" label="Back to Home" />} />
+        </Route>
 
-      <Route path="/mentor" element={<MentorLayout />}>
-        <Route index element={<MentorShifts />} />
-        <Route path="applicants" element={<MentorApplicants />} />
-        <Route path="students" element={<MentorStudents />} />
-        <Route path="requests" element={<MentorRequests />} />
-        <Route path="questions" element={<MentorQuestions />} />
-        <Route path="notifications" element={<MentorNotifications />} />
-        <Route path="profile" element={<MentorMyProfile />} />
-        <Route path="*" element={<ShellNotFound to="/mentor" label="Back to My Shifts" />} />
-      </Route>
+        <Route path="/mentor" element={<MentorLayout />}>
+          <Route index element={<MentorShifts />} />
+          <Route path="applicants" element={<MentorApplicants />} />
+          <Route path="students" element={<MentorStudents />} />
+          <Route path="requests" element={<MentorRequests />} />
+          <Route path="questions" element={<MentorQuestions />} />
+          <Route path="notifications" element={<MentorNotifications />} />
+          <Route path="profile" element={<MentorMyProfile />} />
+          <Route path="*" element={<ShellNotFound to="/mentor" label="Back to My Shifts" />} />
+        </Route>
 
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<AdminDashboard />} />
-        <Route path="applications" element={<AdminApplications />} />
-        <Route path="approvals" element={<AdminApprovals />} />
-        <Route path="post-slot" element={<PostSlot />} />
-        <Route path="questions" element={<Questions />} />
-        <Route path="questions/:id" element={<QuestionThread />} />
-        <Route path="pipeline" element={<Pipeline />} />
-        <Route path="*" element={<ShellNotFound to="/admin" label="Back to Dashboard" />} />
-      </Route>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="applications" element={<AdminApplications />} />
+          <Route path="approvals" element={<AdminApprovals />} />
+          <Route path="post-slot" element={<PostSlot />} />
+          <Route path="questions" element={<Questions />} />
+          <Route path="questions/:id" element={<QuestionThread />} />
+          <Route path="pipeline" element={<Pipeline />} />
+          <Route path="*" element={<ShellNotFound to="/admin" label="Back to Dashboard" />} />
+        </Route>
 
-      <Route path="*" element={<PublicNotFound />} />
-    </Routes>
+        <Route path="*" element={<PublicNotFound />} />
+      </Routes>
+    </>
   );
 }
