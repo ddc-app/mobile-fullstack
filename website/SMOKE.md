@@ -41,14 +41,14 @@ and admin simultaneously in two tabs — they share the session token.
    past: the detail page must say "This shift has already taken place" with
    no Apply button, and it must be absent from Explore.
 
-## Mentor portal — expected state, not a bug
+## Mentor portal — real now
 
-The mentor portal has no backend. It shows its seeded demo personas only.
-Real applications, decisions, and admin-posted shifts do NOT appear there
-(that stopped when the dual-write was removed). One exception: a student
-checking in on the same browser creates a local row, so that student shows
-up on the mentor's board — useful for a one-browser demo, absent in real
-two-browser use.
+Mentors log in with provisioned accounts (mentor_credentials.csv) and see
+only their own data from the API: their shifts, their applicants (with the
+application answers), a My Students roster with hours sign-off, a Questions
+inbox, and their profile. Verifying hours writes to the booking and shows
+up in the student's portfolio. Two screens remain intentionally offline —
+Requests (change requests) and Notifications — and say so.
 
 ## What "broken" looks like
 

@@ -1,21 +1,22 @@
 import { ChevronRight, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
-import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
+import { Av, Btn, Card, PageTitle, SectionLabel, Tag } from '../components/ui';
 import {
   ApiError,
   adminPostShift,
+  answerQuestion,
   getAdminApplications,
+  getAdminQuestions,
   getMentors,
   getPipeline,
   getShifts,
   type ApiShift,
   type MentorRecord,
   type PipelineStudent,
+  type Question,
 } from '../lib/api';
-import { QUESTIONS } from '../lib/data';
-import { useChangeRequests } from '../lib/program';
 import {
   DAYS,
   EXPERIENCES,
@@ -27,12 +28,11 @@ import {
 } from '../lib/shifts';
 
 export function AdminDashboard() {
-  const requests = useChangeRequests();
-
-  // Live numbers from the backend. No local fallback — the store only holds
-  // demo seeds now, and a demo count on a real dashboard is a lie.
+  // Live numbers from the backend. No local fallback — a demo count on a
+  // real dashboard is a lie.
   const [serverPending, setServerPending] = useState<number | null>(null);
   const [serverShifts, setServerShifts] = useState<ApiShift[] | null>(null);
+  const [openQuestions, setOpenQuestions] = useState<number>(0);
   useEffect(() => {
     getAdminApplications()
       .then((list) => setServerPending(list.filter((a) => a.status === 'pending').length))
@@ -40,10 +40,12 @@ export function AdminDashboard() {
     getShifts()
       .then(setServerShifts)
       .catch(() => {});
+    getAdminQuestions()
+      .then((list) => setOpenQuestions(list.filter((q) => !q.answered_at).length))
+      .catch(() => {});
   }, []);
 
   const pendingApps = serverPending ?? 0;
-  const pendingRequests = requests.filter((r) => r.status === 'pending').length;
   const openShifts = (serverShifts ?? [])
     .filter((s) => !s.is_full)
     .map((s) => ({
@@ -63,13 +65,8 @@ export function AdminDashboard() {
       to: '/admin/applications',
     },
     {
-      title: `${pendingRequests} mentor request${pendingRequests === 1 ? '' : 's'} waiting`,
-      sub: 'Schedule changes proposed by mentors',
-      to: '/admin/approvals',
-    },
-    {
-      title: 'Student questions',
-      sub: 'Unanswered questions from students',
+      title: `${openQuestions} student question${openQuestions === 1 ? '' : 's'} unanswered`,
+      sub: 'Asked to mentors — step in if one goes stale',
       to: '/admin/questions',
     },
   ];
@@ -85,7 +82,7 @@ export function AdminDashboard() {
         {[
           { label: 'Pending applications', v: pendingApps },
           { label: 'Open shifts', v: openShifts.length },
-          { label: 'Mentor requests', v: pendingRequests },
+          { label: 'Open questions', v: openQuestions },
         ].map((s) => (
           <Card key={s.label} className="flex flex-col items-center gap-1">
             <span className="text-3xl font-extrabold text-blue-600 dark:text-blue-400">{s.v}</span>
@@ -346,90 +343,128 @@ export function PostSlot() {
 }
 
 export function Questions() {
-  return (
-    <div className="mx-auto max-w-3xl">
-      <PageTitle title="Student Questions" sub="Questions from students in your pipeline." />
-      <Card className="!p-0">
-        {QUESTIONS.map((q, i) => (
-          <Link
-            key={q.id}
-            to={`/admin/questions/${q.id}`}
-            className={`flex items-center gap-4 px-5 py-4 hover:bg-gray-50 dark:hover:bg-slate-800 ${
-              i < QUESTIONS.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''
-            }`}
-          >
-            <Av initials={q.initials} color={q.color} size="sm" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{q.name}</p>
-              <p className="truncate text-xs text-gray-500 dark:text-slate-400">{q.preview}</p>
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <span className="text-xs font-medium text-gray-400 dark:text-slate-500">{q.time}</span>
-              <Tag label={q.status} tone={statusTone(q.status)} />
-            </div>
-          </Link>
-        ))}
-      </Card>
-    </div>
-  );
-}
+  // Real student->mentor questions (admin oversight; admins may answer too —
+  // e.g. program-level questions or a slow mentor).
+  const [questions, setQuestions] = useState<Question[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [busyId, setBusyId] = useState<number | null>(null);
 
-export function QuestionThread() {
-  const { id } = useParams();
-  const thread = QUESTIONS.find((q) => q.id === id) ?? QUESTIONS[0];
-  const [replies, setReplies] = useState<string[]>([...thread.replies]);
-  const [input, setInput] = useState('');
+  useEffect(() => {
+    getAdminQuestions()
+      .then(setQuestions)
+      .catch((e) =>
+        setError(
+          e instanceof ApiError && e.status === 403
+            ? 'Log in with the admin account to see questions.'
+            : 'Could not reach the backend.',
+        ),
+      );
+  }, []);
 
-  const send = () => {
-    if (!input.trim()) return;
-    setReplies((r) => [...r, input.trim()]);
-    setInput('');
+  const send = async (q: Question) => {
+    const text = (drafts[q.id] ?? '').trim();
+    if (!text) return;
+    setBusyId(q.id);
+    try {
+      const updated = await answerQuestion(q.id, text);
+      setQuestions((list) => (list ?? []).map((x) => (x.id === q.id ? updated : x)));
+    } catch {
+      // keep the draft for retry
+    } finally {
+      setBusyId(null);
+    }
   };
 
+  if (error) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <Card className="text-sm font-semibold text-red-600 dark:text-red-400">{error}</Card>
+      </div>
+    );
+  }
+  if (!questions) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <Card className="text-sm text-gray-500 dark:text-slate-400">Loading…</Card>
+      </div>
+    );
+  }
+
+  const open = questions.filter((q) => !q.answered_at);
+  const answered = questions.filter((q) => q.answered_at);
+  const fmt = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
   return (
-    <div className="mx-auto max-w-2xl">
-      <PageTitle title="Question" />
-      <Card className="!p-8">
-        <div className="flex items-center gap-3 rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/50 p-3">
-          <Av initials={thread.initials} color={thread.color} />
-          <div className="flex-1">
-            <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{thread.name}</p>
-            <p className="text-xs text-gray-500 dark:text-slate-400">{thread.grade}</p>
-          </div>
-          <Tag label={replies.length ? 'Replied' : 'New'} tone={replies.length ? 'gray' : 'blue'} />
-        </div>
-        <div className="mt-6">
-          <SectionLabel>Asked {thread.time}</SectionLabel>
-          <div className="inline-block max-w-[85%] rounded-[18px_18px_18px_4px] bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm leading-relaxed text-gray-900 dark:text-slate-100">
-            {thread.preview}
-          </div>
-        </div>
-        <div className="mt-4 flex flex-col gap-3">
-          {replies.map((r, i) => (
-            <div key={i} className="flex justify-end">
-              <div className="max-w-[85%] rounded-[18px_18px_4px_18px] bg-blue-600 px-4 py-3 text-sm leading-relaxed text-white">
-                {r}
+    <div className="mx-auto max-w-3xl">
+      <PageTitle
+        title="Student Questions"
+        sub="Questions students asked mentors. Mentors answer their own; step in when one goes stale."
+      />
+      <SectionLabel>Unanswered ({open.length})</SectionLabel>
+      <div className="flex flex-col gap-3">
+        {open.length === 0 && (
+          <Card className="text-sm text-gray-500 dark:text-slate-400">
+            Nothing unanswered right now.
+          </Card>
+        )}
+        {open.map((q) => (
+          <Card key={q.id} className="flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-gray-900 dark:text-slate-100">
+                  {q.student_name}
+                  <span className="ml-2 text-xs font-medium text-gray-400 dark:text-slate-500">
+                    → {q.mentor_name ?? 'the program'} · {fmt(q.asked_at)}
+                  </span>
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-gray-700 dark:text-slate-300">
+                  {q.text}
+                </p>
               </div>
+              <Tag label="New" tone="blue" />
             </div>
-          ))}
-        </div>
-        <div className="mt-6 flex items-center gap-2 border-t border-gray-200 dark:border-slate-700 pt-4">
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && send()}
-            placeholder="Write a reply..."
-            className="flex-1 rounded-full bg-gray-100 dark:bg-slate-800 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <button
-            type="button"
-            onClick={send}
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700"
-          >
-            <Send size={15} className="text-white" />
-          </button>
-        </div>
-      </Card>
+            <div className="flex flex-col gap-2 border-t border-gray-100 pt-3 sm:flex-row dark:border-slate-800">
+              <input
+                value={drafts[q.id] ?? ''}
+                onChange={(e) => setDrafts((d) => ({ ...d, [q.id]: e.target.value }))}
+                onKeyDown={(e) => e.key === 'Enter' && send(q)}
+                placeholder="Answer as the program (optional — the mentor can too)"
+                className="flex-1 rounded-xl bg-gray-100 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-800"
+              />
+              <button
+                type="button"
+                disabled={busyId === q.id}
+                onClick={() => send(q)}
+                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                <Send size={14} /> {busyId === q.id ? 'Sending…' : 'Answer'}
+              </button>
+            </div>
+          </Card>
+        ))}
+      </div>
+      {answered.length > 0 && (
+        <>
+          <div className="mt-8">
+            <SectionLabel>Answered</SectionLabel>
+          </div>
+          <div className="flex flex-col gap-2">
+            {answered.map((q) => (
+              <Card key={q.id} className="!p-4">
+                <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">{q.text}</p>
+                <p className="mt-1 text-xs text-gray-400 dark:text-slate-500">
+                  {q.student_name} → {q.mentor_name ?? 'the program'} · answered by {q.answered_by}
+                </p>
+                <p className="mt-2 rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-slate-800/50 dark:text-slate-300">
+                  {q.answer}
+                </p>
+              </Card>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

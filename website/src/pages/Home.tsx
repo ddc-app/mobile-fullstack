@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import { Card, ProgressBar, SectionLabel, Tag } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { loadResult } from '../lib/assessment';
-import { STUDENT } from '../lib/data';
 import { useMyApps } from '../lib/myApps';
 import { timeBlockById, type TimeBlockId } from '../lib/shifts';
 import { useUser } from '../lib/user';
@@ -48,7 +47,7 @@ export function Home() {
             {[
               { label: 'Shadowing hours', value: `${verifiedHours}h` },
               { label: 'Modules', value: `${modulesDone}/${modules.length}` },
-              { label: 'Streak', value: `🔥 ${STUDENT.streak}` },
+              { label: 'Applications', value: String(myApps.length) },
             ].map((s) => (
               <Card
                 key={s.label}

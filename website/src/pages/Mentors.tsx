@@ -13,7 +13,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag } from '../components/ui';
-import { ApiError, getMentorDirectory, type DirectoryMentor } from '../lib/api';
+import {
+  ApiError,
+  askQuestion,
+  getMentorDirectory,
+  getMyQuestions,
+  type DirectoryMentor,
+  type Question,
+} from '../lib/api';
 
 const initialsOf = (name: string) =>
   name
@@ -262,7 +269,41 @@ export function MentorProfile() {
             question directly.
           </p>
         </div>
+        <YourQuestions mentorSlug={mentor.id} />
       </Card>
+    </div>
+  );
+}
+
+/** The logged-in student's Q&A with this mentor — answers appear here. */
+function YourQuestions({ mentorSlug }: { mentorSlug: string }) {
+  const [questions, setQuestions] = useState<Question[] | null>(null);
+  useEffect(() => {
+    getMyQuestions()
+      .then((all) => setQuestions(all.filter((q) => q.mentor_slug === mentorSlug)))
+      .catch(() => setQuestions([]));
+  }, [mentorSlug]);
+
+  if (!questions || questions.length === 0) return null;
+  return (
+    <div className="mt-6">
+      <SectionLabel>Your questions</SectionLabel>
+      <div className="flex flex-col gap-2">
+        {questions.map((q) => (
+          <div key={q.id} className="rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
+            <p className="text-sm font-semibold text-gray-800 dark:text-slate-200">{q.text}</p>
+            {q.answer ? (
+              <p className="mt-2 rounded-xl bg-white px-3 py-2 text-sm text-gray-700 dark:bg-slate-900 dark:text-slate-300">
+                {q.answer}
+              </p>
+            ) : (
+              <p className="mt-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                Waiting for a reply
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -276,7 +317,23 @@ export function AskQuestion() {
   const mentor = mentors?.find((m) => m.id === id);
   const [text, setText] = useState('');
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const name = mentor?.full_name ?? 'Your mentor';
+
+  const submit = async () => {
+    if (!text.trim() || !mentor || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await askQuestion(mentor.id, text.trim());
+      setSent(true);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not send — check your connection.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (sent) {
     return (
@@ -286,11 +343,11 @@ export function AskQuestion() {
             <CheckCircle size={52} className="text-emerald-500" />
           </span>
           <h1 className="mt-5 text-2xl font-extrabold text-gray-900 dark:text-slate-100">
-            Question Saved
+            Question Sent!
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-gray-500 dark:text-slate-400">
-            Direct mentor messaging isn&apos;t switched on yet, so this hasn&apos;t been sent to{' '}
-            {name}. In the meantime, bring it to your shift — mentors expect questions.
+            {name} will see it in their portal. The answer appears on their mentor page under
+            &ldquo;Your questions&rdquo;.
           </p>
           <Btn label="Done" onClick={() => navigate('/app/mentors')} className="mt-8 w-full" />
         </Card>
@@ -331,9 +388,12 @@ export function AskQuestion() {
         <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
           Keep it specific, mentors give the best answers to focused questions.
         </p>
+        {error && (
+          <p className="mt-2 text-sm font-semibold text-red-600 dark:text-red-400">{error}</p>
+        )}
         <Btn
-          label="Save Question"
-          onClick={() => text.trim() && setSent(true)}
+          label={busy ? 'Sending…' : 'Send Question'}
+          onClick={submit}
           className="mt-5 w-full"
         />
       </Card>

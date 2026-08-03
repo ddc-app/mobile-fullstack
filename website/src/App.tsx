@@ -3,13 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { ScrollManager } from './components/ScrollManager';
 import { AdminLayout } from './layouts/AdminLayout';
 import { AppLayout } from './layouts/AppLayout';
-import {
-  AdminDashboard,
-  Pipeline,
-  PostSlot,
-  QuestionThread,
-  Questions,
-} from './pages/Admin';
+import { AdminDashboard, Pipeline, PostSlot, Questions } from './pages/Admin';
 import { AdminApplications, AdminApprovals } from './pages/AdminProgram';
 import { Account } from './pages/Account';
 import { ApplyForm } from './pages/Apply';
@@ -110,7 +104,6 @@ export default function App() {
           <Route path="approvals" element={<AdminApprovals />} />
           <Route path="post-slot" element={<PostSlot />} />
           <Route path="questions" element={<Questions />} />
-          <Route path="questions/:id" element={<QuestionThread />} />
           <Route path="pipeline" element={<Pipeline />} />
           <Route path="*" element={<ShellNotFound to="/admin" label="Back to Dashboard" />} />
         </Route>

@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, ProgressBar, SectionLabel, Tag } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
+import { TRACKS } from '../lib/data';
 import { loadResult } from '../lib/assessment';
-import { STUDENT } from '../lib/data';
 import { updateProfile } from '../lib/api';
 import { useMyApps } from '../lib/myApps';
 import { clearUser, useUser } from '../lib/user';
@@ -50,11 +50,13 @@ export function Profile() {
               </div>
             ))}
           </div>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {STUDENT.interests.map((b) => (
-              <Tag key={b} label={b} tone="blue" />
-            ))}
-          </div>
+          {user && user.tracks.length > 0 && (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {user.tracks.map((t) => (
+                <Tag key={t} label={TRACKS.find((tr) => tr.id === t)?.name ?? t} tone="blue" />
+              ))}
+            </div>
+          )}
         </Card>
         <div className="flex flex-col gap-6 lg:col-span-2">
           <Card>
@@ -104,22 +106,10 @@ export function Profile() {
 }
 
 const GRADES = ['9th Grade', '10th Grade', '11th Grade', '12th Grade'];
-const INTERESTS = [
-  'Emergency Medicine',
-  'Pediatrics',
-  'Surgery',
-  'Nursing',
-  'Mental Health',
-  'Research',
-];
 
 export function EditProfile() {
   const navigate = useNavigate();
   const user = useUser();
-  const [interests, setInterests] = useState<string[]>(['Emergency Medicine', 'Pediatrics']);
-  const toggle = (c: string) =>
-    setInterests((s) => (s.includes(c) ? s.filter((x) => x !== c) : [...s, c]));
-
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [school, setSchool] = useState('');
@@ -192,28 +182,6 @@ export function EditProfile() {
             ))}
           </select>
         </label>
-        <div>
-          <p className="mb-2 text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Interests</p>
-          <div className="flex flex-wrap gap-2">
-            {INTERESTS.map((c) => {
-              const on = interests.includes(c);
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => toggle(c)}
-                  className={`cursor-pointer rounded-full border-2 px-3.5 py-2 text-xs font-semibold transition-colors ${
-                    on
-                      ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
-                      : 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 text-gray-700 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-500'
-                  }`}
-                >
-                  {c}
-                </button>
-              );
-            })}
-          </div>
-        </div>
         {error && <p className="text-center text-sm font-semibold text-red-500">{error}</p>}
         <div className="mt-2 flex gap-3">
           <Btn label="Cancel" variant="secondary" onClick={() => navigate('/app/profile')} className="flex-1" />

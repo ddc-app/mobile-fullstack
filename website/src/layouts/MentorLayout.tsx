@@ -107,13 +107,6 @@ export function MentorLayout() {
       </div>
 
       <main className="min-w-0 flex-1 px-4 pt-20 pb-12 md:ml-64 md:px-10 md:pt-10">
-        <div className="mx-auto mb-6 max-w-5xl rounded-2xl border border-teal-200 bg-teal-50/60 px-4 py-3 dark:border-teal-900/60 dark:bg-teal-950/20">
-          <p className="text-sm text-teal-900 dark:text-teal-200">
-            <span className="font-bold">Demo preview.</span> Your login is real, but this portal
-            still shows sample students and shifts while the mentor experience is being built —
-            real applications don't appear here yet.
-          </p>
-        </div>
         <div key={location.pathname} className="animate-enter mx-auto max-w-5xl">
           <Outlet />
         </div>

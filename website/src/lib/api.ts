@@ -466,6 +466,92 @@ export function getAdminApplications(): Promise<AdminApplication[]> {
   return request<AdminApplication[]>('GET', '/admin/applications');
 }
 
+// --- Mentor portal (requires a mentor account) ---
+
+export interface MentorShift {
+  slug: string;
+  title: string;
+  status: string; // published | draft
+  day: string | null;
+  block: string | null;
+  date: string | null;
+  shift_date: string | null;
+  location: string | null;
+  spots_total: number;
+  seats_held: number;
+}
+
+export interface MentorApplicant {
+  application_id: number;
+  status: string;
+  applied_at: string;
+  student_name: string;
+  student_school: string | null;
+  student_grade: number | null;
+  certified: boolean;
+  answers: { q: string; a: string }[];
+  shift_slug: string;
+  shift_title: string;
+  shift_date: string | null;
+  reflection: string | null;
+  hours_earned: number | null;
+  hours_verified: boolean;
+}
+
+export interface MentorMe {
+  external_id: string;
+  full_name: string;
+  role_title: string;
+  email: string | null;
+  default_practice: string | null;
+  default_location: string | null;
+}
+
+export function getMentorMe(): Promise<MentorMe> {
+  return request<MentorMe>('GET', '/mentor/me');
+}
+export function getMentorShifts(): Promise<MentorShift[]> {
+  return request<MentorShift[]>('GET', '/mentor/shifts');
+}
+export function getMentorApplicants(): Promise<MentorApplicant[]> {
+  return request<MentorApplicant[]>('GET', '/mentor/applicants');
+}
+/** Attest a hosted shift happened. Once per placement, hosting mentor only. */
+export function verifyApplicationHours(applicationId: number, hours: number): Promise<MentorApplicant> {
+  return request<MentorApplicant>('POST', `/mentor/applications/${applicationId}/verify`, { hours });
+}
+
+// --- Questions (student -> mentor; admin oversight) ---
+
+export interface Question {
+  id: number;
+  text: string;
+  asked_at: string;
+  answer: string | null;
+  answered_at: string | null;
+  answered_by: string | null;
+  mentor_slug: string | null;
+  mentor_name: string | null;
+  student_name: string | null;
+  student_school: string | null;
+}
+
+export function askQuestion(mentorSlug: string, text: string): Promise<Question> {
+  return request<Question>('POST', '/questions', { mentor_id: mentorSlug, text });
+}
+export function getMyQuestions(): Promise<Question[]> {
+  return request<Question[]>('GET', '/me/questions');
+}
+export function getMentorInbox(): Promise<Question[]> {
+  return request<Question[]>('GET', '/mentor/questions');
+}
+export function getAdminQuestions(): Promise<Question[]> {
+  return request<Question[]>('GET', '/admin/questions');
+}
+export function answerQuestion(id: number, text: string): Promise<Question> {
+  return request<Question>('POST', `/questions/${id}/answer`, { text });
+}
+
 /** Approve consumes a spot; a full shift returns 409. */
 export function reviewApplication(
   id: number,
