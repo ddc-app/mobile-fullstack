@@ -15,6 +15,7 @@ import {
   type ApiShift,
   type ApiSite,
   adminDeleteShift,
+  adminDeleteShiftDay,
   formatPickedDate,
   type PipelineStudent,
   type Question,
@@ -156,6 +157,9 @@ export function EditSlots() {
   const [confirmSlug, setConfirmSlug] = useState<string | null>(null);
   const [deleteBusy, setDeleteBusy] = useState<string | null>(null);
   const [deleteNote, setDeleteNote] = useState<string | null>(null);
+  // Day-level deletion: which row's date input is open, and its value.
+  const [dayFor, setDayFor] = useState<string | null>(null);
+  const [dayValue, setDayValue] = useState('');
 
   const refreshLive = () => {
     getShifts()
@@ -180,6 +184,28 @@ export function EditSlots() {
     } finally {
       setDeleteBusy(null);
       setConfirmSlug(null);
+    }
+  };
+
+  const removeDay = async (slug: string) => {
+    if (!dayValue) return;
+    setDeleteBusy(slug);
+    setDeleteNote(null);
+    try {
+      const res = await adminDeleteShiftDay(slug, dayValue);
+      setDeleteNote(
+        `${formatPickedDate(res.date)} removed from this slot.` +
+          (res.canceled_bookings > 0
+            ? ` ${res.canceled_bookings} booking${res.canceled_bookings === 1 ? ' that' : 's that'} included that day ${res.canceled_bookings === 1 ? 'was' : 'were'} canceled — those students now see "Canceled" in My Requests.`
+            : ' No bookings were affected.'),
+      );
+      setDayFor(null);
+      setDayValue('');
+      refreshLive();
+    } catch (e) {
+      setDeleteNote(e instanceof ApiError ? e.message : 'Delete failed — try again.');
+    } finally {
+      setDeleteBusy(null);
     }
   };
   // Shifts are named for their place: "<session> at <site>". The admin picks
@@ -371,7 +397,7 @@ export function EditSlots() {
               {confirmSlug === s.id ? (
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold text-red-600 dark:text-red-400">
-                    Cancels every open request on it — sure?
+                    Deletes EVERY day and cancels every open request — sure?
                   </span>
                   <button
                     type="button"
@@ -379,7 +405,7 @@ export function EditSlots() {
                     onClick={() => removeSlot(s.id)}
                     className="cursor-pointer rounded-xl bg-red-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50"
                   >
-                    {deleteBusy === s.id ? 'Deleting…' : 'Yes, delete'}
+                    {deleteBusy === s.id ? 'Deleting…' : 'Yes, delete it all'}
                   </button>
                   <button
                     type="button"
@@ -389,14 +415,56 @@ export function EditSlots() {
                     Keep it
                   </button>
                 </div>
+              ) : dayFor === s.id ? (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={dayValue}
+                    onChange={(e) => setDayValue(e.target.value)}
+                    className="rounded-xl border-2 border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-700 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200"
+                  />
+                  <button
+                    type="button"
+                    disabled={!dayValue || deleteBusy === s.id}
+                    onClick={() => removeDay(s.id)}
+                    className="cursor-pointer rounded-xl bg-red-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50"
+                  >
+                    {deleteBusy === s.id ? 'Removing…' : 'Delete this day'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDayFor(null);
+                      setDayValue('');
+                    }}
+                    className="cursor-pointer rounded-xl bg-gray-100 px-3.5 py-2 text-xs font-bold text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    Never mind
+                  </button>
+                </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmSlug(s.id)}
-                  className="cursor-pointer rounded-xl bg-red-50 px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/60"
-                >
-                  Delete
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDayFor(s.id);
+                      setConfirmSlug(null);
+                    }}
+                    className="cursor-pointer rounded-xl bg-gray-100 px-3.5 py-2 text-xs font-bold text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    Delete a day…
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmSlug(s.id);
+                      setDayFor(null);
+                    }}
+                    className="cursor-pointer rounded-xl bg-red-50 px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/60"
+                  >
+                    Delete slot
+                  </button>
+                </div>
               )}
             </Card>
           ))}

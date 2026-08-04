@@ -754,3 +754,12 @@ export function adminPostShift(fields: AdminShiftCreate): Promise<ApiShift> {
 export function adminDeleteShift(slug: string): Promise<{ slug: string; canceled_bookings: number }> {
   return request('DELETE', `/shifts/${slug}`);
 }
+
+/** Strike ONE day from a slot. Open bookings naming it are canceled whole —
+ * the student applied for their set of days, not a subset. */
+export function adminDeleteShiftDay(
+  slug: string,
+  isoDate: string,
+): Promise<{ slug: string; date: string; canceled_bookings: number }> {
+  return request('DELETE', `/shifts/${slug}/days/${isoDate}`);
+}
