@@ -25,7 +25,7 @@ const NAV = [
   { to: '/app/advisor', icon: MessageCircle, label: 'AI Advisor' },
   { to: '/app/mentors', icon: Users, label: 'Mentors' },
   { to: '/app/schedule', icon: Calendar, label: 'Schedule' },
-  { to: '/app/applications', icon: ClipboardList, label: 'Applications' },
+  { to: '/app/applications', icon: ClipboardList, label: 'My Requests' },
   { to: '/app/notifications', icon: Bell, label: 'Notifications' },
   { to: '/app/profile', icon: User, label: 'Profile' },
 ];

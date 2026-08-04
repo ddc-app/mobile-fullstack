@@ -55,7 +55,16 @@ const STATUS_TAG: Record<string, { label: string; tone: TagTone }> = {
   awaiting_consent: { label: 'Approved — awaiting parent consent', tone: 'amber' },
   declined: { label: 'Declined', tone: 'red' },
   canceled: { label: 'Canceled', tone: 'gray' },
+  missed: { label: 'Missed', tone: 'red' },
 };
+
+/** The shift day is behind us — the only time a no-show can be recorded.
+ * ISO strings compare correctly; the server enforces the same rule. */
+function shiftDayPassed(a: AdminApplication): boolean {
+  const dates = a.shift.requested_dates;
+  if (!dates.length) return false;
+  return dates[dates.length - 1] < new Date().toLocaleDateString('en-CA');
+}
 
 export function AdminApplications() {
   const [serverApps, setServerApps] = useState<AdminApplication[]>([]);
@@ -84,7 +93,7 @@ export function AdminApplications() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const decide = async (app: AdminApplication, action: 'approve' | 'decline') => {
+  const decide = async (app: AdminApplication, action: 'approve' | 'decline' | 'missed') => {
     setBusyId(app.id);
     setError(null);
     try {
@@ -151,10 +160,24 @@ export function AdminApplications() {
             </button>
           </div>
         ) : (
-          <Tag
-            label={STATUS_TAG[a.status]?.label ?? a.status}
-            tone={STATUS_TAG[a.status]?.tone ?? 'gray'}
-          />
+          <div className="flex items-center gap-2">
+            {/* No-show, recordable only once the day has passed. */}
+            {(a.status === 'approved' || a.status === 'awaiting_consent') &&
+              shiftDayPassed(a) && (
+                <button
+                  type="button"
+                  disabled={busyId === a.id}
+                  onClick={() => decide(a, 'missed')}
+                  className="cursor-pointer rounded-xl bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-100 disabled:opacity-50 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/60"
+                >
+                  Mark missed
+                </button>
+              )}
+            <Tag
+              label={STATUS_TAG[a.status]?.label ?? a.status}
+              tone={STATUS_TAG[a.status]?.tone ?? 'gray'}
+            />
+          </div>
         )}
       </div>
       {a.answers.length > 0 && (

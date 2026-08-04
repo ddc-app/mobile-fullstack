@@ -628,9 +628,9 @@ export function OpportunityDetail() {
             {detail.already_applied ? (
               <>
                 <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
-                  You applied to this one — see where it ended up in My Applications.
+                  You applied to this one — see where it ended up in My Requests.
                 </p>
-                <Btn label="My Applications" variant="secondary" to="/app/applications" className="mt-3" />
+                <Btn label="My Requests" variant="secondary" to="/app/applications" className="mt-3" />
               </>
             ) : (
               <>
@@ -649,7 +649,7 @@ export function OpportunityDetail() {
                 ? ` — ${APPLICATION_STATUS_LABEL[detail.application_status] ?? detail.application_status}`
                 : ''}
             </p>
-            <Btn label="Track in My Applications" variant="secondary" to="/app/applications" className="mt-3" />
+            <Btn label="Track in My Requests" variant="secondary" to="/app/applications" className="mt-3" />
           </div>
         ) : detail.can_apply ? (
           /* A site shift can't be applied to without dates — don't offer a
@@ -811,7 +811,7 @@ export function OpportunityApplied() {
 
         <div className="mt-6 flex w-full flex-col gap-3">
           <Btn label="Back to Explore" to="/app/explore" />
-          <Btn label="Track in My Applications" variant="ghost" to="/app/applications" />
+          <Btn label="Track in My Requests" variant="ghost" to="/app/applications" />
         </div>
       </Card>
     </div>

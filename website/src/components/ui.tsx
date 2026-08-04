@@ -46,6 +46,7 @@ const tagTones = {
   green: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400',
   amber: 'bg-orange-50 dark:bg-orange-950/40 text-amber-600 dark:text-amber-400',
   red: 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400',
+  orange: 'bg-orange-100 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400',
 } as const;
 
 export type TagTone = keyof typeof tagTones;
@@ -175,7 +176,10 @@ export function statusTone(status: string): TagTone {
     case 'Approved — waiting on parent consent':
       return 'amber';
     case 'Declined':
+    case 'Missed':
       return 'red';
+    case 'Completed':
+      return 'orange';
     case 'New':
       return 'blue';
     default:

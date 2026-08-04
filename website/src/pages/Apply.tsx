@@ -231,7 +231,7 @@ export function ApplyForm() {
             onClick={() => navigate('/app/applications')}
             className="cursor-pointer font-bold text-blue-600 underline dark:text-blue-400"
           >
-            My Applications
+            My Requests
           </button>
           .
         </Card>

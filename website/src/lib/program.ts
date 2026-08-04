@@ -110,7 +110,7 @@ export interface ShiftApplication {
   certified: boolean;
   // 'awaiting_consent' is server-only (a minor approved without valid parent
   // consent on file); local writes never produce it, the /me overlay does.
-  status: 'pending' | 'approved' | 'awaiting_consent' | 'declined';
+  status: 'pending' | 'approved' | 'awaiting_consent' | 'declined' | 'missed';
   appliedAt: string;
   /** Short-answer application responses (shown to admin and mentor). */
   answers?: ApplicationAnswer[];

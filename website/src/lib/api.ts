@@ -504,6 +504,7 @@ export const APPLICATION_STATUS_LABEL: Record<string, string> = {
   awaiting_consent: 'Approved — waiting on parent consent',
   declined: 'Declined',
   canceled: 'Canceled',
+  missed: 'Missed',
 };
 
 /** Student reflection on an approved shift (server application id). */
@@ -648,7 +649,7 @@ export function answerQuestion(id: number, text: string): Promise<Question> {
 /** Approve consumes a spot; a full shift returns 409. */
 export function reviewApplication(
   id: number,
-  action: 'approve' | 'decline',
+  action: 'approve' | 'decline' | 'confirm' | 'missed',
 ): Promise<AdminApplication> {
   return request<AdminApplication>('PATCH', `/applications/${id}`, { action });
 }

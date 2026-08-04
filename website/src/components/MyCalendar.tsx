@@ -1,7 +1,8 @@
 /**
  * The student's own schedule: a compact month calendar with a colored bubble
  * on every day they've booked. Yellow = pending review, green = approved
- * (including approved-awaiting-consent — the seat is held), red = declined.
+ * (including approved-awaiting-consent — the seat is held), orange =
+ * completed (hours verified), red = missed the shift.
  *
  * Read-only. It rides as a sticky rail on the Explore list, and on a shift's
  * page it lives behind the floating ScheduleFab button — `highlight` rings the
@@ -17,8 +18,10 @@ import { addMonths, firstOfMonth, isoOf, parseIso } from './DatePicker';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
-/** pending | approved | declined — awaiting_consent folds into approved. */
-type Bucket = 'pending' | 'approved' | 'declined';
+/** approved | pending | completed | missed — awaiting_consent folds into
+ * approved; declined/canceled days don't appear (they're not on the
+ * schedule). Completed = hours verified. */
+type Bucket = 'pending' | 'approved' | 'completed' | 'missed';
 
 export interface BookedDay {
   bucket: Bucket;
@@ -29,19 +32,23 @@ export interface BookedDay {
 const BUBBLE: Record<Bucket, string> = {
   approved: 'bg-emerald-500 text-white',
   pending: 'bg-amber-400 text-white',
-  declined: 'bg-red-400 text-white',
+  completed: 'bg-orange-400 text-white',
+  missed: 'bg-red-400 text-white',
 };
 const DOT: Record<Bucket, string> = {
   approved: 'bg-emerald-500',
   pending: 'bg-amber-400',
-  declined: 'bg-red-400',
+  completed: 'bg-orange-400',
+  missed: 'bg-red-400',
 };
 // A day with several bookings shows one bubble: the one that most matters.
-const PRIORITY: Bucket[] = ['approved', 'pending', 'declined'];
+const PRIORITY: Bucket[] = ['approved', 'pending', 'completed', 'missed'];
 
-function bucketOf(status: string): Bucket {
-  if (status === 'approved' || status === 'awaiting_consent') return 'approved';
-  if (status === 'declined') return 'declined';
+function bucketOf(status: string, hoursVerified: boolean): Bucket | null {
+  if (status === 'missed') return 'missed';
+  if (status === 'approved' || status === 'awaiting_consent')
+    return hoursVerified ? 'completed' : 'approved';
+  if (status === 'declined' || status === 'canceled') return null;
   return 'pending';
 }
 
@@ -54,12 +61,16 @@ export function useMyBookedDays(): Record<string, BookedDay[]> {
       .then((apps) => {
         const map: Record<string, BookedDay[]> = {};
         for (const a of apps) {
-          if (a.status === 'canceled') continue;
+          const bucket = bucketOf(a.status, a.hours_verified != null);
+          if (bucket === null) continue;
           for (const iso of a.shift.requested_dates) {
             (map[iso] ??= []).push({
-              bucket: bucketOf(a.status),
+              bucket,
               title: a.shift.title,
-              label: APPLICATION_STATUS_LABEL[a.status] ?? a.status,
+              label:
+                bucket === 'completed'
+                  ? 'Completed'
+                  : (APPLICATION_STATUS_LABEL[a.status] ?? a.status),
             });
           }
         }
@@ -183,10 +194,10 @@ export function MyCalendar({
         </div>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-gray-100 pt-2 text-[11px] font-medium text-gray-500 dark:border-slate-800 dark:text-slate-400">
-          {(['approved', 'pending', 'declined'] as const).map((b) => (
+          {(['approved', 'pending', 'completed', 'missed'] as const).map((b) => (
             <span key={b} className="flex items-center gap-1">
               <span className={`h-2.5 w-2.5 rounded-full ${DOT[b]}`} />
-              {b === 'approved' ? 'Approved' : b === 'pending' ? 'Pending' : 'Declined'}
+              {b[0].toUpperCase() + b.slice(1)}
             </span>
           ))}
           {highlight.length > 0 && (

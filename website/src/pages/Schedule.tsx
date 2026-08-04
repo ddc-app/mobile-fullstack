@@ -410,7 +410,7 @@ export function RequestLetter() {
   );
 }
 
-// ─── My Applications ─────────────────────────────────────────────────────────
+// ─── My Requests ─────────────────────────────────────────────────────────
 
 interface ApplicationRow {
   key: string;
@@ -435,12 +435,20 @@ export function Applications() {
     // `date` label is the whole 17-month window, not their shadowing days.
     date: a.shift.requestedDates.length ? formatPickedDates(a.shift.requestedDates) : a.shift.date,
     appliedAt: a.appliedAt,
-    label: a.completedAt ? 'Completed' : (APPLICATION_STATUS_LABEL[a.status] ?? a.status),
+    // Completed = the mentor verified their hours (or the local shift-day flow
+    // finished); it outranks the raw approved status. Missed comes from the
+    // server and stays missed.
+    label:
+      a.status === 'missed'
+        ? 'Missed'
+        : a.hoursVerified || a.completedAt
+          ? 'Completed'
+          : (APPLICATION_STATUS_LABEL[a.status] ?? a.status),
   }));
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageTitle title="My Applications" sub="Track everything you've applied to." />
+      <PageTitle title="My Requests" sub="Track everything you've applied to." />
       {rows.length === 0 ? (
         <Card className="text-sm text-gray-500 dark:text-slate-400">
           You haven&apos;t applied to anything yet.{' '}
