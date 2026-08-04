@@ -201,8 +201,9 @@ function pathsOf(shift: UiShift): string[] | null {
   return pathsOfRoles(shift.site?.roles ?? []);
 }
 
-/** A dropdown of checkboxes. Empty selection means "All". */
-function FilterDropdown({
+/** A dropdown of checkboxes. Empty selection means "All". Shared with the
+ * Schedule calendar's filters. */
+export function FilterDropdown({
   label,
   options,
   selected,

@@ -13,7 +13,7 @@ import {
 import { addMonths, firstOfMonth, isoOf } from '../components/DatePicker';
 import { bucketOf, type Bucket } from '../components/MyCalendar';
 import { TRACKS } from '../lib/data';
-import { pathsOfRoles } from './Explore';
+import { FilterDropdown, pathsOfRoles } from './Explore';
 import { useMyApps, type MyAppRow } from '../lib/myApps';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import { checkInFromRow, completeApplication, hoursForShift } from '../lib/program';
@@ -47,6 +47,8 @@ interface ScheduleEntry {
   label: string;
   /** Career paths this shift speaks to; null = unknown, matches any filter. */
   paths: string[] | null;
+  /** Site short name ("DDC East Setauket"); null = unknown, matches any. */
+  location: string | null;
 }
 
 /** Every booked day with enough context to filter by path. Path comes from
@@ -73,6 +75,7 @@ function useScheduleEntries(): Record<string, ScheduleEntry[]> {
               ? 'Completed'
               : (APPLICATION_STATUS_LABEL[a.status] ?? a.status),
           paths: site ? pathsOfRoles(site.roles) : null,
+          location: site?.short_name ?? a.shift.location,
         };
         for (const iso of a.shift.requested_dates) (map[iso] ??= []).push(entry);
       }
@@ -94,7 +97,21 @@ const BIG_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function BigScheduleCalendar() {
   const entries = useScheduleEntries();
   const [month, setMonth] = useState<Date>(() => firstOfMonth(new Date()));
-  const [path, setPath] = useState<string>('all');
+  const [paths, setPaths] = useState<string[]>([]);
+  const [locs, setLocs] = useState<string[]>([]);
+
+  // Location options come from the student's own bookings — no point offering
+  // sites they've never booked.
+  const locationOptions = useMemo(() => {
+    const names = new Set<string>();
+    Object.values(entries).forEach((list) =>
+      list.forEach((e) => e.location && names.add(e.location)),
+    );
+    return [...names].sort().map((n) => ({ id: n, name: n }));
+  }, [entries]);
+
+  const toggleIn = (set: (fn: (s: string[]) => string[]) => void) => (id: string) =>
+    set((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   const cells = useMemo(() => {
     const start = new Date(month.getFullYear(), month.getMonth(), 1 - month.getDay());
@@ -105,23 +122,11 @@ function BigScheduleCalendar() {
   }, [month]);
 
   const todayIso = isoOf(new Date());
+  // Unknown path/location always matches — an attribution gap must never
+  // hide a real commitment.
   const matches = (e: ScheduleEntry) =>
-    path === 'all' || e.paths === null || e.paths.includes(path);
-
-  const pill = (id: string, name: string) => (
-    <button
-      key={id}
-      type="button"
-      onClick={() => setPath(id)}
-      className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-        path === id
-          ? 'bg-blue-600 text-white'
-          : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-      }`}
-    >
-      {name}
-    </button>
-  );
+    (paths.length === 0 || e.paths === null || e.paths.some((p) => paths.includes(p))) &&
+    (locs.length === 0 || e.location === null || locs.includes(e.location));
 
   return (
     <Card className="!p-0">
@@ -147,11 +152,21 @@ function BigScheduleCalendar() {
             <ChevronRight size={18} />
           </button>
         </div>
-        {/* Filter by path — unknown-path shifts always show (an attribution
-            gap must never hide a real commitment). */}
-        <div className="flex flex-wrap gap-1.5">
-          {pill('all', 'All paths')}
-          {TRACKS.map((t) => pill(t.id, t.name))}
+        <div className="flex flex-wrap gap-2">
+          <FilterDropdown
+            label="Path"
+            options={TRACKS.map((t) => ({ id: t.id, name: t.name }))}
+            selected={paths}
+            onToggle={toggleIn(setPaths)}
+            onClear={() => setPaths([])}
+          />
+          <FilterDropdown
+            label="Location"
+            options={locationOptions}
+            selected={locs}
+            onToggle={toggleIn(setLocs)}
+            onClear={() => setLocs([])}
+          />
         </div>
       </div>
       <div className="border-t border-gray-100 dark:border-slate-800" />
