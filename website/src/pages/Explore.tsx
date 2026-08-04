@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { DatePicker } from '../components/DatePicker';
-import { MyCalendar, useMyBookedDays } from '../components/MyCalendar';
+import { MyCalendar, ScheduleFab, useMyBookedDays } from '../components/MyCalendar';
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
 import { AGREEMENT_FORMS, useAgreementUploads } from '../lib/agreements';
 import {
@@ -431,8 +431,9 @@ export function OpportunityDetail() {
   // The days the student clicked (multi-select). Carried to the apply form as
   // ?dates= rather than router state so a refresh or a shared link keeps them.
   const [pickedDates, setPickedDates] = useState<string[]>([]);
-  // Their existing bookings, shown beside the picker so a clash with another
-  // shift is visible before they apply.
+  // Their existing bookings, one tap away behind the floating button — with
+  // the days being picked ringed on it, a clash with another shift is visible
+  // before they apply.
   const booked = useMyBookedDays();
 
   useEffect(() => {
@@ -575,20 +576,7 @@ export function OpportunityDetail() {
                 , and a new day opens every day after that.
               </p>
             )}
-            <div className="flex flex-wrap items-start gap-5">
-              <div>
-                <p className="mb-1.5 text-xs font-bold tracking-wide text-gray-500 uppercase dark:text-slate-400">
-                  Available dates
-                </p>
-                <DatePicker slug={shift.id} value={pickedDates} onChange={setPickedDates} />
-              </div>
-              <div>
-                <p className="mb-1.5 text-xs font-bold tracking-wide text-gray-500 uppercase dark:text-slate-400">
-                  Your schedule
-                </p>
-                <MyCalendar bookings={booked} highlight={pickedDates} />
-              </div>
-            </div>
+            <DatePicker slug={shift.id} value={pickedDates} onChange={setPickedDates} />
             {pickedDates.length > 0 && (
               <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-300">
                 <Calendar size={15} /> {formatPickedDates(pickedDates)} · {site.opens_at}–
@@ -730,6 +718,9 @@ export function OpportunityDetail() {
           </div>
         )}
       </Card>
+
+      {/* Their schedule, floating bottom-right; picked days ring blue on it. */}
+      <ScheduleFab bookings={booked} highlight={pickedDates} />
     </div>
   );
 }

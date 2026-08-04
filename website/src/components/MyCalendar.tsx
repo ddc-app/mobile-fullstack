@@ -3,12 +3,14 @@
  * on every day they've booked. Yellow = pending review, green = approved
  * (including approved-awaiting-consent — the seat is held), red = declined.
  *
- * Read-only. It sits beside the DatePicker on a shift's page — `highlight`
- * rings the days being picked right now, so a clash with an existing booking
- * is visible before the student applies — and as a sticky rail on Explore.
+ * Read-only. It rides as a sticky rail on the Explore list, and on a shift's
+ * page it lives behind the floating ScheduleFab button — `highlight` rings the
+ * days being picked right now, so a clash with an existing booking is visible
+ * before the student applies.
  */
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { APPLICATION_STATUS_LABEL, getMyApplications } from '../lib/api';
 import { addMonths, firstOfMonth, isoOf, parseIso } from './DatePicker';
@@ -196,5 +198,56 @@ export function MyCalendar({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * The schedule as a floating button: a round calendar icon pinned to the
+ * bottom-right of the page; clicking it pops the calendar up over the content.
+ * Used on the shift detail page so the picker keeps the room, and the
+ * student's own schedule is one tap away while they choose dates.
+ *
+ * Rendered through a portal to <body>: the app layout's page-enter animation
+ * leaves a transform on the content wrapper, and a transformed ancestor
+ * becomes the containing block for position:fixed — inside it, the "floating"
+ * button would sit at the bottom of the PAGE and scroll away with it.
+ */
+export function ScheduleFab({
+  bookings,
+  highlight = [],
+}: {
+  bookings: Record<string, BookedDay[]>;
+  highlight?: string[];
+}) {
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+
+  return createPortal(
+    <div ref={boxRef}>
+      {open && (
+        <div className="fixed right-5 bottom-24 z-40">
+          <MyCalendar bookings={bookings} highlight={highlight} className="!shadow-xl" />
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={open ? 'Close your schedule' : 'Your schedule'}
+        title="Your schedule"
+        className="fixed right-5 bottom-6 z-40 flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition-all hover:-translate-y-px hover:bg-blue-700"
+      >
+        {open ? <X size={22} /> : <CalendarDays size={22} />}
+      </button>
+    </div>,
+    document.body,
   );
 }
