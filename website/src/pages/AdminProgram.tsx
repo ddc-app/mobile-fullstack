@@ -3,12 +3,13 @@
  * consent-gaps panel). The change-request approvals inbox is a placeholder
  * until that feature gets a backend.
  */
-import { Check, X } from 'lucide-react';
+import { Calendar, Check, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { Av, Card, PageTitle, SectionLabel, Tag, type TagTone } from '../components/ui';
 import {
   ApiError,
+  formatPickedDate,
   getAdminApplications,
   getConsentGaps,
   reviewApplication,
@@ -122,6 +123,13 @@ export function AdminApplications() {
           <p className="mt-0.5 text-xs text-gray-400 dark:text-slate-500">
             {a.shift.title} · applied {fmtDate(a.applied_at)}
           </p>
+          {/* What the reviewer is actually approving: a specific day at a
+              specific site, not just "this offering". */}
+          {a.shift.requested_date && (
+            <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">
+              <Calendar size={12} /> {formatPickedDate(a.shift.requested_date)}
+            </p>
+          )}
         </div>
         {showActions ? (
           <div className="flex gap-2">

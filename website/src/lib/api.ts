@@ -346,8 +346,13 @@ export interface ApiShift {
   available_from: string | null;
   available_until: string | null;
   about: string;
+  // On a site shift these are PER DAY: spots_total is how many students that
+  // location takes on any one date, spots_remaining is what's left on
+  // next_available_date. Legacy one-off shifts count across the whole offering.
   spots_total: number;
   spots_remaining: number;
+  spots_are_per_day: boolean;
+  next_available_date: string | null;
   is_full: boolean;
   recommended: boolean;
 }
@@ -385,17 +390,63 @@ export function getShiftDetail(slug: string): Promise<ApiShiftDetail> {
   return request<ApiShiftDetail>('GET', `/shifts/${slug}`);
 }
 
-/** Server-gated apply: 403 with a reason when ineligible, 409 when dup/full.
+/** One day on a shift's calendar. Days the server omits are not bookable at
+ * all — closed, outside the window, or inside the lead time. */
+export interface ApiDayAvailability {
+  date: string; // YYYY-MM-DD
+  spots_total: number;
+  spots_remaining: number;
+  available: boolean;
+}
+
+export interface ApiShiftAvailability {
+  shift: string;
+  range_start: string;
+  range_end: string;
+  window_start: string | null;
+  window_end: string | null;
+  earliest_bookable: string;
+  days: ApiDayAvailability[];
+  your_date: string | null;
+}
+
+/** The calendar behind the date picker. `from`/`to` are YYYY-MM-DD; the server
+ * caps the span (92 days), so ask a month or two at a time. */
+export function getShiftAvailability(
+  slug: string,
+  from: string,
+  to: string,
+): Promise<ApiShiftAvailability> {
+  return request<ApiShiftAvailability>(
+    'GET',
+    `/shifts/${slug}/availability?from=${from}&to=${to}`,
+  );
+}
+
+/** Server-gated apply: 403 when ineligible or missing documents, 409 when the
+ * date filled up or the row already exists, 422 when the date isn't valid for
+ * this offering. Site shifts REQUIRE a date; the client gate is never trusted.
  * Answers are advisory context for the reviewing admin (max 8, 500 chars each). */
 export function applyToShift(
   slug: string,
   answers?: { q: string; a: string }[],
+  date?: string | null,
 ): Promise<unknown> {
-  return request(
-    'POST',
-    `/shifts/${slug}/applications`,
-    answers && answers.length ? { answers } : undefined,
-  );
+  const body: { answers?: { q: string; a: string }[]; date?: string } = {};
+  if (answers && answers.length) body.answers = answers;
+  if (date) body.date = date;
+  return request('POST', `/shifts/${slug}/applications`, body);
+}
+
+/** "Mon, Aug 17, 2026" — the one place a picked date is spelled out. Parses as
+ * local time; `new Date('2026-08-17')` would be UTC and can slip a day back. */
+export function formatPickedDate(iso: string, opts?: { short?: boolean }): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', {
+    weekday: opts?.short ? undefined : 'short',
+    month: 'short',
+    day: 'numeric',
+    year: opts?.short ? undefined : 'numeric',
+  });
 }
 
 /** Persist availability server-side (drives shift recommendations + /me). */
@@ -417,6 +468,8 @@ export interface MyApplication {
     day: string | null;
     block: string | null;
     date: string | null;
+    /** The day the student picked (site shifts). NULL on legacy one-offs. */
+    requested_date: string | null;
   };
   reflection: string | null;
   hours_verified: number | null;
@@ -478,6 +531,8 @@ export interface AdminApplication {
     day: string | null;
     block: string | null;
     date: string | null;
+    /** The day the student picked (site shifts). Null on legacy one-offs. */
+    requested_date: string | null;
   };
   answers: { q: string; a: string }[];
 }
@@ -513,6 +568,8 @@ export interface MentorApplicant {
   shift_slug: string;
   shift_title: string;
   shift_date: string | null;
+  /** The day this student picked — what the mentor actually needs to know. */
+  requested_date: string | null;
   reflection: string | null;
   hours_earned: number | null;
   hours_verified: boolean;

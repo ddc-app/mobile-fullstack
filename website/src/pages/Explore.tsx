@@ -2,10 +2,12 @@ import { Calendar, Check, CheckCircle, ChevronDown, Circle, Clock, FileSignature
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
+import { DatePicker } from '../components/DatePicker';
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
 import { AGREEMENT_FORMS, useAgreementUploads } from '../lib/agreements';
 import {
   APPLICATION_STATUS_LABEL,
+  formatPickedDate,
   getMe,
   getShifts,
   getShiftDetail,
@@ -45,7 +47,13 @@ function useEligibility() {
 }
 
 /** Map a backend shift onto the UI's Shift shape (spots = spots remaining). */
-function toShift(s: ApiShift): Shift & { site: ApiShift['site']; availableFrom: string | null; availableUntil: string | null } {
+function toShift(s: ApiShift): Shift & {
+  site: ApiShift['site'];
+  availableFrom: string | null;
+  availableUntil: string | null;
+  spotsPerDay: boolean;
+  nextDate: string | null;
+} {
   return {
     id: s.id,
     title: s.title,
@@ -62,6 +70,9 @@ function toShift(s: ApiShift): Shift & { site: ApiShift['site']; availableFrom: 
     site: s.site,
     availableFrom: s.available_from,
     availableUntil: s.available_until,
+    // On a site shift `spots` is the per-day count, not the whole window.
+    spotsPerDay: s.spots_are_per_day,
+    nextDate: s.next_available_date,
   };
 }
 
@@ -125,8 +136,16 @@ function ShiftCard({ shift }: { shift: UiShift }) {
           )}
           <span className="flex items-center gap-1">
             <Users size={11} /> {shift.spots} spot{shift.spots > 1 ? 's' : ''}
+            {shift.spotsPerDay ? ' per day' : ''}
           </span>
         </div>
+        {shift.spotsPerDay && (
+          <p className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">
+            {shift.nextDate
+              ? `Next open: ${formatPickedDate(shift.nextDate)}`
+              : 'Fully booked'}
+          </p>
+        )}
       </Card>
     </Link>
   );
@@ -378,11 +397,15 @@ export function OpportunityDetail() {
   const navigate = useNavigate();
   const [detail, setDetail] = useState<ApiShiftDetail | null>(null);
   const [loadError, setLoadError] = useState(false);
+  // The date the student clicked. Carried to the apply form as ?date= rather
+  // than router state so a refresh or a shared link keeps it.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
 
   useEffect(() => {
     getShiftDetail(id ?? '')
       .then(setDetail)
       .catch(() => setLoadError(true));
+    setPickedDate(null); // navigating to another shift must not carry a date over
   }, [id]);
 
   if (loadError) {
@@ -443,6 +466,7 @@ export function OpportunityDetail() {
           )}
           <span className="flex items-center gap-1.5">
             <Users size={14} /> {shift.spots} spot{shift.spots > 1 ? 's' : ''}
+            {shift.spotsPerDay ? ' per day' : ''}
           </span>
         </div>
       </div>
@@ -489,15 +513,23 @@ export function OpportunityDetail() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-5 dark:border-slate-700 dark:bg-slate-800/50">
-          <p className="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-slate-100">
-            <Calendar size={15} /> Choosing your dates
-          </p>
-          <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
-            Date selection is coming. For now, apply and the program will confirm specific dates
-            with you — any weekday inside the window above works.
-          </p>
-        </div>
+        {site && !detail.already_applied && !shiftHasPassed(detail) && (
+          <div>
+            <SectionLabel>Pick your date</SectionLabel>
+            <p className="mb-3 text-sm text-gray-600 dark:text-slate-400">
+              Choose the day you'd like to shadow. {site.short_name} takes{' '}
+              {detail.spots_total} student{detail.spots_total > 1 ? 's' : ''} per day — greyed-out
+              days are weekends, holidays, or already taken.
+            </p>
+            <DatePicker slug={shift.id} value={pickedDate} onChange={setPickedDate} />
+            {pickedDate && (
+              <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-300">
+                <Calendar size={15} /> {formatPickedDate(pickedDate)} · {site.opens_at}–
+                {site.closes_at}
+              </p>
+            )}
+          </div>
+        )}
 
         <div>
           <SectionLabel>Requirements</SectionLabel>
@@ -565,10 +597,32 @@ export function OpportunityDetail() {
             <Btn label="Track in My Applications" variant="secondary" to="/app/applications" className="mt-3" />
           </div>
         ) : detail.can_apply ? (
-          <Btn label="Apply Now" onClick={() => navigate(`/app/apply/${shift.id}`)} />
+          /* A site shift can't be applied to without a date — don't offer a
+             button that would 422 at the gate. */
+          site && !pickedDate ? (
+            <div className="rounded-2xl bg-blue-50 p-4 text-center dark:bg-blue-950/30">
+              <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">
+                Pick a date above to continue
+              </p>
+              <p className="mt-1 text-xs text-blue-700/80 dark:text-blue-300/80">
+                You'll confirm it on the next screen — nothing is booked yet.
+              </p>
+            </div>
+          ) : (
+            <Btn
+              label={pickedDate ? `Apply for ${formatPickedDate(pickedDate)}` : 'Apply Now'}
+              onClick={() =>
+                navigate(
+                  `/app/apply/${shift.id}${pickedDate ? `?date=${pickedDate}` : ''}`,
+                )
+              }
+            />
+          )
         ) : detail.is_full ? (
           <div className="rounded-2xl bg-gray-50 p-4 text-center dark:bg-slate-800/50">
-            <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">This shift is full</p>
+            <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
+              {site ? 'Every date on this shift is taken' : 'This shift is full'}
+            </p>
             <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
               New shifts open all the time — keep an eye on Explore.
             </p>

@@ -1,11 +1,13 @@
-import { Calendar, Check, Clock, Users } from 'lucide-react';
+import { Calendar, Check, Clock, MapPin, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
+import { DatePicker } from '../components/DatePicker';
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
 import {
   ApiError,
   applyToShift,
+  formatPickedDate,
   getShiftDetail,
   shiftHasPassed,
   type ApiShiftDetail,
@@ -24,8 +26,12 @@ const CONFIRMATIONS = [
 export function ApplyForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [detail, setDetail] = useState<ApiShiftDetail | null>(null);
   const [loadError, setLoadError] = useState(false);
+  // Normally carried in from the detail page's calendar. A deep link without
+  // one gets the picker inline rather than a dead end.
+  const [pickedDate, setPickedDate] = useState<string | null>(params.get('date'));
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState<boolean[]>(CONFIRMATIONS.map(() => false));
@@ -43,7 +49,9 @@ export function ApplyForm() {
     (q) => q.required && !(answers[q.id] ?? '').trim(),
   );
   const allConfirmed = confirmed.every(Boolean);
-  const ready = missingAnswers.length === 0 && allConfirmed;
+  // A site shift can't be submitted without a date — the server would 422.
+  const needsDate = detail?.site != null && !pickedDate;
+  const ready = missingAnswers.length === 0 && allConfirmed && !needsDate;
 
   const submit = async () => {
     if (!detail) return;
@@ -62,18 +70,29 @@ export function ApplyForm() {
           q: q.label,
           a: (answers[q.id] ?? '').trim(),
         })),
+        pickedDate,
       );
       navigate('/app/applied', {
         state: {
           title: detail.title,
-          location: `${detail.practice ?? ''} · ${detail.location ?? ''}`,
-          date: `${detail.day ?? ''} · ${detail.date ?? ''}`,
+          location: detail.site
+            ? `${detail.site.name} · ${detail.site.address}, ${detail.site.city}`
+            : `${detail.practice ?? ''} · ${detail.location ?? ''}`,
+          date: pickedDate
+            ? `${formatPickedDate(pickedDate)} · ${detail.site?.opens_at ?? ''}–${detail.site?.closes_at ?? ''}`
+            : `${detail.day ?? ''} · ${detail.date ?? ''}`,
         },
       });
     } catch (e) {
       setServerError(
         e instanceof ApiError ? e.message : 'Could not submit. Check your connection and try again.',
       );
+      // 409/422 on a site shift means the date went stale (filled up, or the
+      // window moved). Clear it so the student re-picks from a fresh calendar
+      // instead of resubmitting the same dead date.
+      if (e instanceof ApiError && (e.status === 409 || e.status === 422) && detail.site) {
+        setPickedDate(null);
+      }
     } finally {
       setBusy(false);
     }
@@ -124,6 +143,7 @@ export function ApplyForm() {
     date: detail.date ?? 'TBD',
     spots: detail.spots_remaining,
   };
+  const site = detail.site;
   const exp = experienceById((detail.experience ?? 'intro') as ExperienceId);
   const block = timeBlockById((detail.block ?? 'morning') as TimeBlockId);
   const alreadyApplied = detail.already_applied;
@@ -144,21 +164,61 @@ export function ApplyForm() {
             </span>
             <p className="mt-2 font-bold text-gray-900 dark:text-slate-100">{shift.title}</p>
             <p className="text-xs text-gray-500 dark:text-slate-400">
-              {shift.practice} · {shift.location} · with {shift.mentor}
+              {site ? site.name : `${shift.practice} · ${shift.location} · with ${shift.mentor}`}
             </p>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400 dark:text-slate-500">
+          {site && (
+            <span className="flex items-center gap-1">
+              <MapPin size={11} /> {site.address}, {site.city}
+            </span>
+          )}
           <span className="flex items-center gap-1">
-            <Calendar size={11} /> {shift.day} · {shift.date}
-          </span>
-          <span className="flex items-center gap-1">
-            <Clock size={11} /> {block.hours}
+            <Clock size={11} /> {site ? `${site.opens_at}–${site.closes_at}` : block.hours}
           </span>
           <span className="flex items-center gap-1">
             <Users size={11} /> {shift.spots} spot{shift.spots > 1 ? 's' : ''}
+            {detail.spots_are_per_day ? ' per day' : ''}
           </span>
+          {!site && (
+            <span className="flex items-center gap-1">
+              <Calendar size={11} /> {shift.day} · {shift.date}
+            </span>
+          )}
         </div>
+
+        {/* The chosen day, or the picker when we arrived without one. */}
+        {site && pickedDate && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-950/30">
+            <p className="flex items-center gap-2 text-sm font-bold text-blue-800 dark:text-blue-200">
+              <Calendar size={15} /> {formatPickedDate(pickedDate)}
+            </p>
+            <button
+              type="button"
+              onClick={() => setPickedDate(null)}
+              className="cursor-pointer text-xs font-bold text-blue-700 underline dark:text-blue-300"
+            >
+              Change date
+            </button>
+          </div>
+        )}
+        {site && !pickedDate && (
+          <div className="mt-4">
+            <SectionLabel>Pick your date</SectionLabel>
+            <DatePicker slug={shift.id} value={pickedDate} onChange={setPickedDate} />
+            <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
+              Or go back to{' '}
+              <Link
+                to={`/app/opportunity/${shift.id}`}
+                className="font-bold text-blue-600 underline dark:text-blue-400"
+              >
+                the shift details
+              </Link>
+              .
+            </p>
+          </div>
+        )}
       </Card>
 
       {alreadyApplied ? (
@@ -250,9 +310,11 @@ export function ApplyForm() {
 
           {showErrors && !ready && (
             <p className="mt-4 text-center text-sm font-semibold text-red-500">
-              {missingAnswers.length > 0
-                ? 'Answer the required questions above, a sentence is enough.'
-                : 'Please confirm the items above to submit.'}
+              {needsDate
+                ? 'Pick the date you want to shadow.'
+                : missingAnswers.length > 0
+                  ? 'Answer the required questions above, a sentence is enough.'
+                  : 'Please confirm the items above to submit.'}
             </p>
           )}
           {serverError && (
@@ -271,7 +333,9 @@ export function ApplyForm() {
             {busy ? 'Submitting…' : 'Submit application'}
           </button>
           <p className="mt-3 text-center text-xs text-gray-400 dark:text-slate-500">
-            Your answers go to the program admin and your mentor, {shift.mentor}.
+            {shift.mentor
+              ? `Your answers go to the program admin and your mentor, ${shift.mentor}.`
+              : 'Your answers go to the program admin and the team hosting you.'}
           </p>
         </>
       )}

@@ -6,7 +6,7 @@ import { Av, Btn, Card, PageTitle, ProgressBar, SectionLabel, Tag } from '../com
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { TRACKS } from '../lib/data';
 import { loadResult } from '../lib/assessment';
-import { updateProfile } from '../lib/api';
+import { formatPickedDate, updateProfile } from '../lib/api';
 import { useMyApps } from '../lib/myApps';
 import { clearUser, useUser } from '../lib/user';
 
@@ -73,7 +73,15 @@ export function Profile() {
                   <div className="flex-1">
                     <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{a.shift.title}</p>
                     <p className="text-xs text-gray-500 dark:text-slate-400">
-                      {[a.shift.practice, a.shift.date].filter(Boolean).join(' · ')} · {a.hours}h{' '}
+                      {[
+                        a.shift.practice || a.shift.location,
+                        a.shift.requestedDate
+                          ? formatPickedDate(a.shift.requestedDate)
+                          : a.shift.date,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}{' '}
+                      · {a.hours}h{' '}
                       {a.hoursVerified ? 'verified' : 'pending'}
                     </p>
                   </div>

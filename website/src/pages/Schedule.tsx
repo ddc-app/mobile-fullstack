@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
-import { APPLICATION_STATUS_LABEL, submitReflection } from '../lib/api';
+import { APPLICATION_STATUS_LABEL, formatPickedDate, submitReflection } from '../lib/api';
 import { useMyApps, type MyAppRow } from '../lib/myApps';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import { checkInFromRow, completeApplication, hoursForShift } from '../lib/program';
@@ -431,7 +431,9 @@ export function Applications() {
     title: a.shift.title,
     subtitle: [a.shift.practice, a.shift.location].filter(Boolean).join(' · '),
     day: a.shift.day,
-    date: a.shift.date,
+    // The date the student picked, when there is one — a site offering's
+    // `date` label is the whole 17-month window, not their shadowing day.
+    date: a.shift.requestedDate ? formatPickedDate(a.shift.requestedDate) : a.shift.date,
     appliedAt: a.appliedAt,
     label: a.completedAt ? 'Completed' : (APPLICATION_STATUS_LABEL[a.status] ?? a.status),
   }));
@@ -472,8 +474,10 @@ export function Applications() {
                   </td>
                   <td className="hidden px-5 py-4 text-gray-500 sm:table-cell dark:text-slate-400">
                     <span className="flex items-center gap-1.5">
-                      <Calendar size={12} className="text-gray-400 dark:text-slate-500" /> {r.day} ·{' '}
-                      {r.date}
+                      {/* Site shifts carry no weekday of their own — the picked
+                          date already spells it out ("Tue, Sep 15, 2026"). */}
+                      <Calendar size={12} className="text-gray-400 dark:text-slate-500" />{' '}
+                      {[r.day, r.date].filter(Boolean).join(' · ')}
                     </span>
                   </td>
                   <td className="hidden px-5 py-4 text-gray-500 md:table-cell dark:text-slate-400">
