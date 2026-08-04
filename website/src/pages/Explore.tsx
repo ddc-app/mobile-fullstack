@@ -325,29 +325,38 @@ export function Explore() {
         {EXPERIENCES.map((e) => {
           const active = tier === e.id;
           return (
-            <button
-              key={e.id}
-              type="button"
-              onClick={() => setTier((t) => (t === e.id ? null : e.id))}
-              className={`cursor-pointer rounded-2xl border bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg dark:bg-slate-900 ${
-                active
-                  ? 'border-blue-600 ring-2 ring-blue-600/60'
-                  : 'border-gray-100 dark:border-slate-800'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${e.bg} ${e.text}`}>{e.name}</span>
-                <ChevronDown
-                  size={15}
-                  className={`text-gray-400 transition-transform dark:text-slate-500 ${active ? 'rotate-180' : ''}`}
-                />
-              </div>
-              <p className="mt-2.5 text-xs font-bold text-gray-900 dark:text-slate-100">{e.duration}</p>
-              <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">{e.desc}</p>
-              <p className={`mt-2 text-xs font-bold ${active ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'}`}>
-                {active ? 'Hide shifts' : 'View shifts'}
-              </p>
-            </button>
+            <div key={e.id} className="relative">
+              {/* The "you are here" bubble: a soft halo in the tier's own
+                  color, sitting behind the active box. */}
+              <span
+                aria-hidden
+                className={`absolute -inset-2 rounded-3xl transition-opacity duration-200 ${e.bg} ${
+                  active ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setTier((t) => (t === e.id ? null : e.id))}
+                className={`relative h-full w-full cursor-pointer rounded-2xl border bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg dark:bg-slate-900 ${
+                  active
+                    ? 'border-blue-600 ring-2 ring-blue-600/60'
+                    : 'border-gray-100 dark:border-slate-800'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${e.bg} ${e.text}`}>{e.name}</span>
+                  <ChevronDown
+                    size={15}
+                    className={`text-gray-400 transition-transform dark:text-slate-500 ${active ? 'rotate-180' : ''}`}
+                  />
+                </div>
+                <p className="mt-2.5 text-xs font-bold text-gray-900 dark:text-slate-100">{e.duration}</p>
+                <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">{e.desc}</p>
+                <p className={`mt-2 text-xs font-bold ${active ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'}`}>
+                  {active ? 'Hide shifts' : 'View shifts'}
+                </p>
+              </button>
+            </div>
           );
         })}
       </div>
