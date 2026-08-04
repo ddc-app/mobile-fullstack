@@ -1,4 +1,5 @@
 import {
+  CalendarRange,
   BadgeCheck,
   Bell,
   CalendarDays,
@@ -20,6 +21,7 @@ import { clearUser, useUser } from '../lib/user';
 const NAV = [
   { to: '/mentor', icon: CalendarDays, label: 'My Shifts', end: true },
   { to: '/mentor/applicants', icon: Users, label: 'Applicants' },
+  { to: '/mentor/schedule', icon: CalendarRange, label: 'Schedule' },
   { to: '/mentor/students', icon: BadgeCheck, label: 'My Students' },
   { to: '/mentor/requests', icon: FileEdit, label: 'Requests' },
   { to: '/mentor/questions', icon: MessageCircle, label: 'Questions' },

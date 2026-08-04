@@ -1,4 +1,4 @@
-import { Award, Calendar, CheckCircle, ChevronLeft, ChevronRight, Clock, HeartPulse, Mail, MapPin } from 'lucide-react';
+import { Award, Calendar, CheckCircle, ChevronRight, Clock, HeartPulse, Mail, MapPin } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -10,7 +10,7 @@ import {
   getShifts,
   submitReflection,
 } from '../lib/api';
-import { addMonths, firstOfMonth, isoOf } from '../components/DatePicker';
+import { BookingsCalendar, type CalendarChip } from '../components/BookingsCalendar';
 import { bucketOf, type Bucket } from '../components/MyCalendar';
 import { TRACKS } from '../lib/data';
 import { FilterDropdown, pathsOfRoles } from './Explore';
@@ -85,18 +85,9 @@ function useScheduleEntries(): Record<string, ScheduleEntry[]> {
   return byDay;
 }
 
-const CHIP: Record<Bucket, string> = {
-  approved: 'bg-emerald-500 text-white',
-  pending: 'bg-amber-400 text-white',
-  completed: 'bg-orange-400 text-white',
-  missed: 'bg-red-400 text-white',
-};
-const BIG_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-/** The full-page month view: big cells, shift chips, and a path filter. */
+/** The student's own full-page calendar: shared grid + path/location filters. */
 function BigScheduleCalendar() {
   const entries = useScheduleEntries();
-  const [month, setMonth] = useState<Date>(() => firstOfMonth(new Date()));
   const [paths, setPaths] = useState<string[]>([]);
   const [locs, setLocs] = useState<string[]>([]);
 
@@ -113,45 +104,31 @@ function BigScheduleCalendar() {
   const toggleIn = (set: (fn: (s: string[]) => string[]) => void) => (id: string) =>
     set((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
-  const cells = useMemo(() => {
-    const start = new Date(month.getFullYear(), month.getMonth(), 1 - month.getDay());
-    return Array.from(
-      { length: 42 },
-      (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i),
-    );
-  }, [month]);
-
-  const todayIso = isoOf(new Date());
   // Unknown path/location always matches — an attribution gap must never
   // hide a real commitment.
   const matches = (e: ScheduleEntry) =>
     (paths.length === 0 || e.paths === null || e.paths.some((p) => paths.includes(p))) &&
     (locs.length === 0 || e.location === null || locs.includes(e.location));
 
+  const chips = useMemo(() => {
+    const out: Record<string, CalendarChip[]> = {};
+    for (const [iso, list] of Object.entries(entries)) {
+      const kept = list.filter(matches);
+      if (kept.length)
+        out[iso] = kept.map((e) => ({
+          text: e.title,
+          bucket: e.bucket,
+          tooltip: `${e.label} · ${e.title}`,
+        }));
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, paths, locs]);
+
   return (
-    <Card className="!p-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setMonth((m) => addMonths(m, -1))}
-            aria-label="Previous month"
-            className="cursor-pointer rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-800"
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <p className="min-w-36 text-center text-base font-extrabold text-gray-900 dark:text-slate-100">
-            {month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-          </p>
-          <button
-            type="button"
-            onClick={() => setMonth((m) => addMonths(m, 1))}
-            aria-label="Next month"
-            className="cursor-pointer rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-800"
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
+    <BookingsCalendar
+      entries={chips}
+      header={
         <div className="flex flex-wrap gap-2">
           <FilterDropdown
             label="Path"
@@ -168,69 +145,10 @@ function BigScheduleCalendar() {
             onClear={() => setLocs([])}
           />
         </div>
-      </div>
-      <div className="border-t border-gray-100 dark:border-slate-800" />
-
-      <div className="grid grid-cols-7">
-        {BIG_WEEKDAYS.map((d) => (
-          <span
-            key={d}
-            className="border-b border-gray-100 py-2 text-center text-xs font-bold text-gray-400 uppercase dark:border-slate-800 dark:text-slate-500"
-          >
-            {d}
-          </span>
-        ))}
-        {cells.map((d, i) => {
-          const iso = isoOf(d);
-          const outside = d.getMonth() !== month.getMonth();
-          const dayEntries = (entries[iso] ?? []).filter(matches);
-          const isToday = iso === todayIso;
-          return (
-            <div
-              key={iso}
-              className={`min-h-24 border-gray-100 p-1.5 dark:border-slate-800 ${
-                i % 7 !== 0 ? 'border-l' : ''
-              } ${i >= 7 ? 'border-t' : ''} ${outside ? 'bg-gray-50/60 dark:bg-slate-800/30' : ''}`}
-            >
-              <span
-                className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
-                  isToday
-                    ? 'bg-blue-600 text-white'
-                    : outside
-                      ? 'text-gray-300 dark:text-slate-600'
-                      : 'text-gray-700 dark:text-slate-300'
-                }`}
-              >
-                {d.getDate()}
-              </span>
-              <div className="mt-1 flex flex-col gap-1">
-                {dayEntries.map((e, j) => (
-                  <span
-                    key={j}
-                    title={`${e.label} · ${e.title}`}
-                    className={`truncate rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${CHIP[e.bucket]}`}
-                  >
-                    {e.title}
-                  </span>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-gray-100 px-5 py-3 text-xs font-medium text-gray-500 dark:border-slate-800 dark:text-slate-400">
-        {(Object.keys(CHIP) as Bucket[]).map((b) => (
-          <span key={b} className="flex items-center gap-1.5">
-            <span className={`h-2.5 w-2.5 rounded-full ${CHIP[b].split(' ')[0]}`} />
-            {b[0].toUpperCase() + b.slice(1)}
-          </span>
-        ))}
-      </div>
-    </Card>
+      }
+    />
   );
 }
-
 
 export function Schedule() {
   const navigate = useNavigate();
@@ -243,56 +161,6 @@ export function Schedule() {
   const healthDocs = useHealthDocs();
   const healthDone = ALL_HEALTH_REQUIREMENTS.filter((r) => healthDocs[r.id]).length;
   const healthMissing = ALL_HEALTH_REQUIREMENTS.length - healthDone;
-
-  const shiftCard = (a: MyAppRow, opts: { canCheckIn?: boolean; done?: boolean }) => {
-    const s = a.shift;
-    return (
-      <Card key={a.id} className="flex gap-5">
-        <div className="flex w-12 flex-col items-center">
-          <span className="text-xs font-bold tracking-wide text-gray-400 uppercase dark:text-slate-500">
-            {s.day}
-          </span>
-          <span className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">
-            {dayNum(s.date)}
-          </span>
-        </div>
-        <div className="flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <p className="font-bold text-gray-900 dark:text-slate-100">{s.title}</p>
-            {opts.done ? (
-              <Tag
-                label={a.hoursVerified ? `${a.hours}h verified` : `${a.hours}h pending review`}
-                tone={a.hoursVerified ? 'green' : 'amber'}
-              />
-            ) : a.status === 'awaiting_consent' ? (
-              <Tag label="Waiting on parent consent" tone="amber" />
-            ) : (
-              <Tag
-                label={a.status === 'approved' ? 'Confirmed' : 'Pending'}
-                tone={statusTone(a.status === 'approved' ? 'Confirmed' : 'Pending')}
-              />
-            )}
-          </div>
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-400 dark:text-slate-500">
-            <MapPin size={11} /> {s.practice} · {s.location}
-          </p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-400 dark:text-slate-500">
-            <Clock size={11} /> {s.date} · {timeBlockById(s.block as TimeBlockId).hours}
-            {s.mentor ? ` · with ${s.mentor}` : ''}
-          </p>
-          {opts.canCheckIn && (
-            <button
-              type="button"
-              onClick={() => navigate(`/app/check-in?app=${a.id}`)}
-              className="mt-3 cursor-pointer rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-600"
-            >
-              Check In
-            </button>
-          )}
-        </div>
-      </Card>
-    );
-  };
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -317,23 +185,51 @@ export function Schedule() {
         </Link>
       )}
 
-      <div className="flex flex-col gap-8">
-        <div>
-          <SectionLabel>Upcoming</SectionLabel>
-          <div className="flex flex-col gap-4">
-            {upcoming.length === 0 && (
-              <Card className="text-sm text-gray-500 dark:text-slate-400">
-                Nothing scheduled yet.{' '}
-                <Link to="/app/explore" className="font-bold text-blue-600 underline dark:text-blue-400">
-                  Explore open shifts
-                </Link>{' '}
-                to apply.
-              </Card>
-            )}
-            {upcoming.map((a) => shiftCard(a, { canCheckIn: true }))}
-          </div>
+      <div>
+        <SectionLabel>Upcoming</SectionLabel>
+        <div className="flex flex-col gap-4">
+          {upcoming.length === 0 && (
+            <Card className="text-sm text-gray-500 dark:text-slate-400">
+              Nothing scheduled yet.{' '}
+              <Link to="/app/explore" className="font-bold text-blue-600 underline dark:text-blue-400">
+                Explore open shifts
+              </Link>{' '}
+              to apply.
+            </Card>
+          )}
+          {upcoming.map((a) => (
+            <Card key={a.id} className="flex gap-5">
+              <div className="flex w-12 flex-col items-center">
+                <span className="text-xs font-bold tracking-wide text-gray-400 uppercase dark:text-slate-500">
+                  {a.shift.day}
+                </span>
+                <span className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">
+                  {dayNum(a.shift.date)}
+                </span>
+              </div>
+              <div className="flex-1">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-bold text-gray-900 dark:text-slate-100">{a.shift.title}</p>
+                  <Tag label="Confirmed" tone={statusTone('Confirmed')} />
+                </div>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-400 dark:text-slate-500">
+                  <MapPin size={11} /> {a.shift.practice} · {a.shift.location}
+                </p>
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-400 dark:text-slate-500">
+                  <Clock size={11} /> {a.shift.date} · {timeBlockById(a.shift.block as TimeBlockId).hours}
+                  {a.shift.mentor ? ` · with ${a.shift.mentor}` : ''}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/app/check-in?app=${a.id}`)}
+                  className="mt-3 cursor-pointer rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-600"
+                >
+                  Check In
+                </button>
+              </div>
+            </Card>
+          ))}
         </div>
-
       </div>
     </div>
   );

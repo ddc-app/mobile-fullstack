@@ -4,8 +4,10 @@
  * Nothing here is seeded or hardcoded — every row is theirs, from the API.
  */
 import { Award, Calendar, CalendarDays, Check, Inbox, MessageCircle, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import { BookingsCalendar, type CalendarChip } from '../components/BookingsCalendar';
+import { bucketOf } from '../components/MyCalendar';
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag } from '../components/ui';
 import {
   APPLICATION_STATUS_LABEL,
@@ -530,6 +532,54 @@ export function MentorMyProfile() {
           details (role, site) are managed by the program admin.
         </p>
       </Card>
+    </div>
+  );
+}
+
+
+// ─── Mentor schedule: their students' booked days ────────────────────────────
+
+export function MentorSchedule() {
+  const [applicants, setApplicants] = useState<MentorApplicant[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    getMentorApplicants()
+      .then(setApplicants)
+      .finally(() => setLoaded(true));
+  }, []);
+
+  // Scope is the server's: /mentor/applicants only returns applications on
+  // shifts linked to THIS mentor, so the calendar can't leak anyone else's.
+  const chips = useMemo(() => {
+    const out: Record<string, CalendarChip[]> = {};
+    for (const a of applicants) {
+      const bucket = bucketOf(a.status, a.hours_verified);
+      if (bucket === null) continue;
+      for (const iso of a.requested_dates) {
+        (out[iso] ??= []).push({
+          text: a.student_name,
+          bucket,
+          tooltip: `${APPLICATION_STATUS_LABEL[a.status] ?? a.status} · ${a.student_name} · ${a.shift_title}`,
+        });
+      }
+    }
+    return out;
+  }, [applicants]);
+
+  return (
+    <div>
+      <PageTitle
+        title="Schedule"
+        sub="The days students are booked on your shifts. Hover a chip for details."
+      />
+      {loaded && Object.keys(chips).length === 0 && (
+        <Card className="mb-4 text-sm text-gray-500 dark:text-slate-400">
+          No student days on your calendar yet — they appear as students apply
+          to shifts you host.
+        </Card>
+      )}
+      <BookingsCalendar entries={chips} />
     </div>
   );
 }

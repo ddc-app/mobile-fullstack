@@ -4,9 +4,12 @@
  * until that feature gets a backend.
  */
 import { Calendar, Check, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Av, Card, PageTitle, SectionLabel, Tag, type TagTone } from '../components/ui';
+import { BookingsCalendar, type CalendarChip } from '../components/BookingsCalendar';
+import { bucketOf } from '../components/MyCalendar';
+import { FilterDropdown } from './Explore';
 import {
   ApiError,
   formatPickedDates,
@@ -270,6 +273,86 @@ export function AdminApplications() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+
+// ─── Admin schedule: every student's booked days, on one calendar ────────────
+
+const STATUS_OPTIONS = [
+  { id: 'pending', name: 'Pending' },
+  { id: 'approved', name: 'Approved' },
+  { id: 'completed', name: 'Completed' },
+  { id: 'missed', name: 'Missed' },
+];
+
+export function AdminSchedule() {
+  const [apps, setApps] = useState<AdminApplication[]>([]);
+  const [locs, setLocs] = useState<string[]>([]);
+  const [statuses, setStatuses] = useState<string[]>([]);
+
+  useEffect(() => {
+    getAdminApplications().then(setApps).catch(() => {});
+  }, []);
+
+  const locationOptions = useMemo(() => {
+    const names = new Set<string>();
+    apps.forEach((a) => a.shift.location && names.add(a.shift.location));
+    return [...names].sort().map((n) => ({ id: n, name: n }));
+  }, [apps]);
+
+  const toggleIn = (set: (fn: (s: string[]) => string[]) => void) => (id: string) =>
+    set((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  const chips = useMemo(() => {
+    const out: Record<string, CalendarChip[]> = {};
+    for (const a of apps) {
+      // The admin payload has no hours-verified flag, so "completed" can't be
+      // derived here — verified placements show as approved. Declined and
+      // canceled aren't on anyone's schedule.
+      const bucket = bucketOf(a.status, false);
+      if (bucket === null) continue;
+      if (statuses.length && !statuses.includes(bucket)) continue;
+      if (locs.length && a.shift.location && !locs.includes(a.shift.location)) continue;
+      for (const iso of a.shift.requested_dates) {
+        (out[iso] ??= []).push({
+          text: `${a.student.name} — ${a.shift.title}`,
+          bucket,
+          tooltip: `${STATUS_TAG[a.status]?.label ?? a.status} · ${a.student.name} · ${a.shift.title}`,
+        });
+      }
+    }
+    return out;
+  }, [apps, statuses, locs]);
+
+  return (
+    <div>
+      <PageTitle
+        title="Schedule"
+        sub="Every booked shadowing day across all students. Hover a chip for details."
+      />
+      <BookingsCalendar
+        entries={chips}
+        header={
+          <div className="flex flex-wrap gap-2">
+            <FilterDropdown
+              label="Status"
+              options={STATUS_OPTIONS.filter((o) => o.id !== 'completed')}
+              selected={statuses}
+              onToggle={toggleIn(setStatuses)}
+              onClear={() => setStatuses([])}
+            />
+            <FilterDropdown
+              label="Location"
+              options={locationOptions}
+              selected={locs}
+              onToggle={toggleIn(setLocs)}
+              onClear={() => setLocs([])}
+            />
+          </div>
+        }
+      />
     </div>
   );
 }

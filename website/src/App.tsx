@@ -4,7 +4,7 @@ import { ScrollManager } from './components/ScrollManager';
 import { AdminLayout } from './layouts/AdminLayout';
 import { AppLayout } from './layouts/AppLayout';
 import { AdminDashboard, Pipeline, PostSlot, Questions } from './pages/Admin';
-import { AdminApplications, AdminApprovals } from './pages/AdminProgram';
+import { AdminApplications, AdminApprovals, AdminSchedule } from './pages/AdminProgram';
 import { Account } from './pages/Account';
 import { ApplyForm } from './pages/Apply';
 import { Login, Onboarding, SignUp } from './pages/Auth';
@@ -26,6 +26,7 @@ import {
   MentorQuestions,
   MentorRequests,
   MentorShifts,
+  MentorSchedule,
   MentorStudents,
 } from './pages/Mentor';
 import { AskQuestion, MentorProfile, Mentors } from './pages/Mentors';
@@ -90,6 +91,7 @@ export default function App() {
         <Route path="/mentor" element={<MentorLayout />}>
           <Route index element={<MentorShifts />} />
           <Route path="applicants" element={<MentorApplicants />} />
+          <Route path="schedule" element={<MentorSchedule />} />
           <Route path="students" element={<MentorStudents />} />
           <Route path="requests" element={<MentorRequests />} />
           <Route path="questions" element={<MentorQuestions />} />
@@ -101,6 +103,7 @@ export default function App() {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="applications" element={<AdminApplications />} />
+          <Route path="schedule" element={<AdminSchedule />} />
           <Route path="approvals" element={<AdminApprovals />} />
           <Route path="post-slot" element={<PostSlot />} />
           <Route path="questions" element={<Questions />} />

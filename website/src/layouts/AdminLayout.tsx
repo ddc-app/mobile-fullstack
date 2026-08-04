@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   BarChart2,
+  CalendarDays,
   ClipboardCheck,
   FileText,
   Inbox,
@@ -15,6 +16,7 @@ import { Logo } from '../components/ui';
 const NAV = [
   { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', end: true },
   { to: '/admin/applications', icon: ClipboardCheck, label: 'Applications' },
+  { to: '/admin/schedule', icon: CalendarDays, label: 'Schedule' },
   { to: '/admin/approvals', icon: Inbox, label: 'Approvals' },
   { to: '/admin/post-slot', icon: PlusCircle, label: 'Post a Slot' },
   { to: '/admin/questions', icon: FileText, label: 'Student Questions' },
