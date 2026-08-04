@@ -17,10 +17,8 @@ import {
   type ApiShift,
   type ApiShiftDetail,
 } from '../lib/api';
-import { TRACKS } from '../lib/data';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import {
-  DAYS,
   EXPERIENCES,
   STATIC_REQUIREMENTS,
   experienceById,
@@ -29,7 +27,6 @@ import {
   type Shift,
   type TimeBlockId,
 } from '../lib/shifts';
-import { useUser } from '../lib/user';
 
 /** Server-computed eligibility from GET /me — the authoritative gate. */
 function useEligibility() {
@@ -197,9 +194,6 @@ export function pathsOfRoles(roles: string[]): string[] | null {
   return mapped ? [...tracks] : null;
 }
 
-function pathsOf(shift: UiShift): string[] | null {
-  return pathsOfRoles(shift.site?.roles ?? []);
-}
 
 /** A dropdown of checkboxes. Empty selection means "All". Shared with the
  * Schedule calendar's filters. */
@@ -287,26 +281,13 @@ export function FilterDropdown({
 
 export function Explore() {
   const { eligible } = useEligibility();
-  const user = useUser();
   const navigate = useNavigate();
   const [openShifts, setOpenShifts] = useState<UiShift[]>([]);
   const booked = useMyBookedDays();
   const hasBookings = Object.keys(booked).length > 0;
 
-  const [days, setDays] = useState<string[]>([]);
-  const [types, setTypes] = useState<string[]>([]);
-  // null = "not defaulted yet" — once the user loads, their onboarding tracks
-  // become the starting Path selection. After that it's theirs to change.
-  const [paths, setPaths] = useState<string[] | null>(null);
-  useEffect(() => {
-    if (paths === null && user) {
-      setPaths(user.tracks.filter((t) => TRACKS.some((tr) => tr.id === t)));
-    }
-  }, [user, paths]);
-  const pathSel = paths ?? [];
-
-  const toggleIn = (set: (fn: (s: string[]) => string[]) => void) => (id: string) =>
-    set((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  // One tier open at a time; null = just the three boxes, nothing below.
+  const [tier, setTier] = useState<ExperienceId | null>(null);
 
   // Published shifts come from the backend (with live spots-remaining).
   useEffect(() => {
@@ -315,25 +296,14 @@ export function Explore() {
       .catch(() => {});
   }, []);
 
-  const filtersActive = days.length > 0 || types.length > 0 || pathSel.length > 0;
-  const matches = openShifts.filter((s) => {
-    if (days.length && !days.includes(s.day)) return false;
-    if (types.length && !types.includes(s.experience)) return false;
-    if (pathSel.length) {
-      const p = pathsOf(s);
-      if (p !== null && !p.some((x) => pathSel.includes(x))) return false;
-    }
-    return true;
-  });
-  // Nothing survives the combination: say so, but never show an empty page.
-  const nothingMatched = filtersActive && matches.length === 0;
-  const shown = nothingMatched ? openShifts : matches;
+  const shown = tier === null ? [] : openShifts.filter((s) => s.experience === tier);
+  const tierName = tier ? (EXPERIENCES.find((e) => e.id === tier)?.name ?? tier) : '';
 
   return (
     <div>
       <PageTitle
         title="Explore"
-        sub="Real shadowing shifts at partner practices. Use the filters to find what fits."
+        sub="Real shadowing shifts at partner practices. Pick a session type to see what's open."
       />
 
       {!eligible && (
@@ -349,82 +319,76 @@ export function Explore() {
         </Card>
       )}
 
-      {/* Experience tiers */}
+      {/* Experience tiers: single-select buttons. Click one and its shifts
+          open below; click it again to close. */}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        {EXPERIENCES.map((e) => (
-          <Card key={e.id} className="!p-4">
-            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${e.bg} ${e.text}`}>{e.name}</span>
-            <p className="mt-2.5 text-xs font-bold text-gray-900 dark:text-slate-100">{e.duration}</p>
-            <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">{e.desc}</p>
-          </Card>
-        ))}
+        {EXPERIENCES.map((e) => {
+          const active = tier === e.id;
+          return (
+            <button
+              key={e.id}
+              type="button"
+              onClick={() => setTier((t) => (t === e.id ? null : e.id))}
+              className={`cursor-pointer rounded-2xl border bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg dark:bg-slate-900 ${
+                active
+                  ? 'border-blue-600 ring-2 ring-blue-600/60'
+                  : 'border-gray-100 dark:border-slate-800'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${e.bg} ${e.text}`}>{e.name}</span>
+                <ChevronDown
+                  size={15}
+                  className={`text-gray-400 transition-transform dark:text-slate-500 ${active ? 'rotate-180' : ''}`}
+                />
+              </div>
+              <p className="mt-2.5 text-xs font-bold text-gray-900 dark:text-slate-100">{e.duration}</p>
+              <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">{e.desc}</p>
+              <p className={`mt-2 text-xs font-bold ${active ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'}`}>
+                {active ? 'Hide shifts' : 'View shifts'}
+              </p>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Filters: multi-select dropdowns. Path defaults to onboarding tracks. */}
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <FilterDropdown
-          label="Days"
-          options={DAYS.map((d) => ({ id: d, name: d }))}
-          selected={days}
-          onToggle={toggleIn(setDays)}
-          onClear={() => setDays([])}
-        />
-        <FilterDropdown
-          label="Type"
-          options={EXPERIENCES.map((e) => ({ id: e.id, name: e.name }))}
-          selected={types}
-          onToggle={toggleIn(setTypes)}
-          onClear={() => setTypes([])}
-        />
-        <FilterDropdown
-          label="Path"
-          options={TRACKS.map((t) => ({ id: t.id, name: t.name }))}
-          selected={pathSel}
-          onToggle={(id) => setPaths((s) => {
-            const cur = s ?? pathSel;
-            return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
-          })}
-          onClear={() => setPaths([])}
-        />
-        {pathSel.length > 0 && paths !== null && user && user.tracks.length > 0 && (
-          <span className="text-xs font-medium text-gray-400 dark:text-slate-500">
-            Path starts from your onboarding picks
-          </span>
-        )}
-      </div>
+      {tier !== null && (
+        <>
+          {/* On phones the schedule sits above the list; on wide screens it
+              rides along as a sticky rail. Hidden until the student has
+              booked something — an empty month is just clutter. */}
+          {hasBookings && (
+            <div className="mb-5 lg:hidden">
+              <SectionLabel>Your schedule</SectionLabel>
+              <MyCalendar bookings={booked} onOpen={() => navigate('/app/schedule')} />
+            </div>
+          )}
 
-      {nothingMatched && (
-        <Card className="mb-5 border-amber-200! bg-amber-50/60! text-sm text-gray-700 dark:border-amber-900/60! dark:bg-amber-950/20! dark:text-slate-300">
-          No shifts available.
-        </Card>
-      )}
-
-      {/* On phones the schedule sits above the list; on wide screens it rides
-          along as a sticky rail so it's in view the whole scroll. Hidden until
-          the student has booked something — an empty month is just clutter. */}
-      {hasBookings && (
-        <div className="mb-5 lg:hidden">
-          <SectionLabel>Your schedule</SectionLabel>
-          <MyCalendar bookings={booked} onOpen={() => navigate('/app/schedule')} />
-        </div>
-      )}
-
-      <div className="flex items-start gap-6">
-        <div className="min-w-0 flex-1">
-          <SectionLabel>All shifts</SectionLabel>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {shown.map((s) => (
-              <ShiftCard key={s.id} shift={s} />
-            ))}
+          <div className="flex items-start gap-6">
+            <div className="min-w-0 flex-1">
+              <SectionLabel>{tierName} shifts</SectionLabel>
+              {shown.length === 0 ? (
+                <Card className="text-sm text-gray-500 dark:text-slate-400">
+                  No {tierName.toLowerCase()} shifts are open right now — check
+                  back soon, new ones post all the time.
+                </Card>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {shown.map((s) => (
+                    <ShiftCard key={s.id} shift={s} />
+                  ))}
+                </div>
+              )}
+            </div>
+            {hasBookings && (
+              <aside className="sticky top-6 hidden shrink-0 lg:block">
+                <SectionLabel>Your schedule</SectionLabel>
+                <MyCalendar bookings={booked} onOpen={() => navigate('/app/schedule')} />
+              </aside>
+            )}
           </div>
-        </div>
-        {hasBookings && (
-          <aside className="sticky top-6 hidden shrink-0 lg:block">
-            <SectionLabel>Your schedule</SectionLabel>
-            <MyCalendar bookings={booked} onOpen={() => navigate('/app/schedule')} />
-          </aside>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }
