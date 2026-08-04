@@ -82,8 +82,9 @@ export function useMyApps(): MyAppRow[] {
   const bySlug = new Map(listed.map((s) => [s.id, s]));
   const matchedLocalIds = new Set<string>();
 
+  // Canceled rows stay VISIBLE: when an admin retires a slot, the student
+  // should see "Canceled" in My Requests, not watch their request vanish.
   const rows: MyAppRow[] = server
-    .filter((a) => a.status !== 'canceled')
     .map((a) => {
       const local =
         mine.find((l) => l.id === `srv-${a.id}`) ?? mine.find((l) => l.shiftId === a.shift.id);

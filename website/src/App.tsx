@@ -1,9 +1,9 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { ScrollManager } from './components/ScrollManager';
 import { AdminLayout } from './layouts/AdminLayout';
 import { AppLayout } from './layouts/AppLayout';
-import { AdminDashboard, Pipeline, PostSlot, Questions } from './pages/Admin';
+import { AdminDashboard, EditSlots, Pipeline, Questions } from './pages/Admin';
 import { AdminApplications, AdminApprovals, AdminSchedule } from './pages/AdminProgram';
 import { Account } from './pages/Account';
 import { ApplyForm } from './pages/Apply';
@@ -105,7 +105,8 @@ export default function App() {
           <Route path="applications" element={<AdminApplications />} />
           <Route path="schedule" element={<AdminSchedule />} />
           <Route path="approvals" element={<AdminApprovals />} />
-          <Route path="post-slot" element={<PostSlot />} />
+          <Route path="slots" element={<EditSlots />} />
+          <Route path="post-slot" element={<Navigate to="/admin/slots" replace />} />
           <Route path="questions" element={<Questions />} />
           <Route path="pipeline" element={<Pipeline />} />
           <Route path="*" element={<ShellNotFound to="/admin" label="Back to Dashboard" />} />

@@ -1,6 +1,6 @@
 import { ChevronRight, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag } from '../components/ui';
 import {
@@ -14,6 +14,8 @@ import {
   getSites,
   type ApiShift,
   type ApiSite,
+  adminDeleteShift,
+  formatPickedDate,
   type PipelineStudent,
   type Question,
 } from '../lib/api';
@@ -73,7 +75,7 @@ export function AdminDashboard() {
       <PageTitle
         title="Dashboard"
         sub="Digestive Disease Care · Program admin"
-        right={<Btn label="+ Post Slot" to="/admin/post-slot" />}
+        right={<Btn label="Edit Slots" to="/admin/slots" />}
       />
       <div className="grid grid-cols-3 gap-4">
         {[
@@ -148,8 +150,38 @@ const SESSION_LABEL: Record<ExperienceId, string> = {
   longitudinal: 'Longitudinal placement',
 };
 
-export function PostSlot() {
-  const navigate = useNavigate();
+export function EditSlots() {
+  // The live catalog, for the delete list below the form.
+  const [live, setLive] = useState<ApiShift[] | null>(null);
+  const [confirmSlug, setConfirmSlug] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState<string | null>(null);
+  const [deleteNote, setDeleteNote] = useState<string | null>(null);
+
+  const refreshLive = () => {
+    getShifts()
+      .then(setLive)
+      .catch(() => setLive([]));
+  };
+  useEffect(refreshLive, []);
+
+  const removeSlot = async (slug: string) => {
+    setDeleteBusy(slug);
+    setDeleteNote(null);
+    try {
+      const res = await adminDeleteShift(slug);
+      setDeleteNote(
+        res.canceled_bookings > 0
+          ? `Slot deleted. ${res.canceled_bookings} open request${res.canceled_bookings === 1 ? ' was' : 's were'} canceled — those students now see "Canceled" in My Requests.`
+          : 'Slot deleted. No open requests were affected.',
+      );
+      refreshLive();
+    } catch (e) {
+      setDeleteNote(e instanceof ApiError ? e.message : 'Delete failed — try again.');
+    } finally {
+      setDeleteBusy(null);
+      setConfirmSlug(null);
+    }
+  };
   // Shifts are named for their place: "<session> at <site>". The admin picks
   // the site and the window; the title, address, and hours come from the site.
   const [sites, setSites] = useState<ApiSite[] | null>(null);
@@ -198,7 +230,7 @@ export function PostSlot() {
         spots: Number(spots) || 1,
         about: about || undefined,
       });
-      navigate('/admin');
+      refreshLive();
     } catch (e) {
       setPublishError(
         e instanceof ApiError ? e.message : 'Could not publish — is the backend running?',
@@ -211,9 +243,11 @@ export function PostSlot() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle
-        title="Post a Slot"
-        sub="Open a shadowing offering at one of the practice's sites. It appears on students' Explore immediately."
+        title="Edit Slots"
+        sub="Add shadowing offerings and retire ones that shouldn't run. Changes hit students' Explore immediately."
       />
+
+      <SectionLabel>Add a slot</SectionLabel>
       <Card className="flex flex-col gap-4 !p-8">
         <label className="flex flex-col gap-1.5">
           <span className={postSlotLabel}>Site</span>
@@ -304,10 +338,70 @@ export function PostSlot() {
           <p className="text-sm font-semibold text-red-600 dark:text-red-400">{publishError}</p>
         )}
         <div className="mt-2 flex gap-3">
-          <Btn label="Cancel" variant="secondary" to="/admin" className="flex-1" />
+          <Btn label="Back to Dashboard" variant="secondary" to="/admin" className="flex-1" />
           <Btn label={publishing ? 'Publishing…' : 'Publish'} onClick={publish} className="flex-1" />
         </div>
       </Card>
+
+      <div className="mt-10">
+        <SectionLabel>Live slots ({live?.length ?? '…'})</SectionLabel>
+        {deleteNote && (
+          <Card className="mb-3 border-amber-200! bg-amber-50/60! text-sm text-gray-700 dark:border-amber-900/60! dark:bg-amber-950/20! dark:text-slate-300">
+            {deleteNote}
+          </Card>
+        )}
+        <div className="flex flex-col gap-3">
+          {live !== null && live.length === 0 && (
+            <Card className="text-sm text-gray-500 dark:text-slate-400">
+              No live slots — publish one above.
+            </Card>
+          )}
+          {live?.map((s) => (
+            <Card key={s.id} className="flex flex-wrap items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-gray-900 dark:text-slate-100">{s.title}</p>
+                <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
+                  {s.site ? `${s.site.address}, ${s.site.city}` : (s.location ?? '')}
+                  {' · '}
+                  {s.spots_total} spot{s.spots_total > 1 ? 's' : ''}
+                  {s.spots_are_per_day ? ' per day' : ''}
+                  {s.available_until ? ` · runs through ${formatPickedDate(s.available_until, { noWeekday: true })}` : ''}
+                </p>
+              </div>
+              {confirmSlug === s.id ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-red-600 dark:text-red-400">
+                    Cancels every open request on it — sure?
+                  </span>
+                  <button
+                    type="button"
+                    disabled={deleteBusy === s.id}
+                    onClick={() => removeSlot(s.id)}
+                    className="cursor-pointer rounded-xl bg-red-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50"
+                  >
+                    {deleteBusy === s.id ? 'Deleting…' : 'Yes, delete'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmSlug(null)}
+                    className="cursor-pointer rounded-xl bg-gray-100 px-3.5 py-2 text-xs font-bold text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    Keep it
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmSlug(s.id)}
+                  className="cursor-pointer rounded-xl bg-red-50 px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/60"
+                >
+                  Delete
+                </button>
+              )}
+            </Card>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

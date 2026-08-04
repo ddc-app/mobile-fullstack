@@ -18,7 +18,7 @@ const NAV = [
   { to: '/admin/applications', icon: ClipboardCheck, label: 'Applications' },
   { to: '/admin/schedule', icon: CalendarDays, label: 'Schedule' },
   { to: '/admin/approvals', icon: Inbox, label: 'Approvals' },
-  { to: '/admin/post-slot', icon: PlusCircle, label: 'Post a Slot' },
+  { to: '/admin/slots', icon: PlusCircle, label: 'Edit Slots' },
   { to: '/admin/questions', icon: FileText, label: 'Student Questions' },
   { to: '/admin/pipeline', icon: BarChart2, label: 'Talent Pipeline' },
 ];

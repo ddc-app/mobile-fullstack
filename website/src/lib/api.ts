@@ -748,3 +748,9 @@ export function getSites(): Promise<ApiSite[]> {
 export function adminPostShift(fields: AdminShiftCreate): Promise<ApiShift> {
   return request<ApiShift>('POST', '/shifts', fields);
 }
+
+/** Retire a slot: it leaves Explore, and every open request on it becomes
+ * Canceled (visible to the student). Returns how many were canceled. */
+export function adminDeleteShift(slug: string): Promise<{ slug: string; canceled_bookings: number }> {
+  return request('DELETE', `/shifts/${slug}`);
+}
