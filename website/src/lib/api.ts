@@ -313,6 +313,22 @@ export function submitAttempt(attemptId: number): Promise<SubmitResult> {
 
 // --- Shifts & applications ---
 
+/** A shadowing location: where it is, when it's open, who works there. */
+export interface ApiSite {
+  id: string;
+  name: string;
+  short_name: string;
+  address: string;
+  city: string;
+  state: string;
+  postal_code: string | null;
+  days: string[];
+  opens_at: string;
+  closes_at: string;
+  roles: string[];
+  focus: string | null;
+}
+
 export interface ApiShift {
   id: string; // slug
   title: string;
@@ -325,6 +341,10 @@ export interface ApiShift {
   block: string | null;
   date: string | null;
   shift_date: string | null; // real ISO date (YYYY-MM-DD); `date` is display text
+  // Site-based shifts: the place, and the window this offering runs for.
+  site: ApiSite | null;
+  available_from: string | null;
+  available_until: string | null;
   about: string;
   spots_total: number;
   spots_remaining: number;
@@ -621,11 +641,14 @@ export function getMentorDirectory(): Promise<DirectoryMentor[]> {
 }
 
 export interface AdminShiftCreate {
-  title: string;
-  about: string;
+  title?: string;          // derived from the site when site_id is given
+  site_id?: string;        // site slug — the current model
+  available_from?: string;
+  available_until?: string;
+  about?: string;          // falls back to the site's own description
   experience: string;
-  day: string;
-  block: string;
+  day?: string;
+  block?: string;
   date?: string; // display label, e.g. "Aug 21"
   shift_date?: string; // real ISO date — drives past-shift hiding
   spots?: number;
@@ -634,6 +657,10 @@ export interface AdminShiftCreate {
   mentor?: string;
   mentor_role?: string;
   mentor_id?: number; // linked roster record (preferred over the strings)
+}
+
+export function getSites(): Promise<ApiSite[]> {
+  return request<ApiSite[]>('GET', '/sites');
 }
 
 export function adminPostShift(fields: AdminShiftCreate): Promise<ApiShift> {

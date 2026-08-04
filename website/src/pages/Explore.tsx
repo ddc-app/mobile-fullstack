@@ -1,4 +1,4 @@
-import { Calendar, Check, CheckCircle, ChevronDown, Circle, Clock, FileSignature, HeartPulse, MapPin, Sparkles, Users } from 'lucide-react';
+import { Calendar, Check, CheckCircle, ChevronDown, Circle, Clock, FileSignature, HeartPulse, MapPin, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -20,7 +20,6 @@ import {
   EXPERIENCES,
   STATIC_REQUIREMENTS,
   experienceById,
-  timeBlockById,
   type DayCode,
   type ExperienceId,
   type Shift,
@@ -46,7 +45,7 @@ function useEligibility() {
 }
 
 /** Map a backend shift onto the UI's Shift shape (spots = spots remaining). */
-function toShift(s: ApiShift): Shift {
+function toShift(s: ApiShift): Shift & { site: ApiShift['site']; availableFrom: string | null; availableUntil: string | null } {
   return {
     id: s.id,
     title: s.title,
@@ -60,37 +59,70 @@ function toShift(s: ApiShift): Shift {
     date: s.date ?? 'TBD',
     spots: s.spots_remaining,
     about: s.about,
+    site: s.site,
+    availableFrom: s.available_from,
+    availableUntil: s.available_until,
   };
 }
 
-function ShiftCard({ shift, recommended }: { shift: Shift; recommended?: boolean }) {
+/** "Aug 4, 2026 – Dec 31, 2027" */
+export function formatWindow(from: string | null, until: string | null): string | null {
+  const fmt = (iso: string) =>
+    new Date(iso + 'T00:00:00').toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  if (from && until) return `${fmt(from)} – ${fmt(until)}`;
+  if (from) return `From ${fmt(from)}`;
+  if (until) return `Through ${fmt(until)}`;
+  return null;
+}
+
+/** "Mon–Fri" when the days are a contiguous weekday run, else "Mon, Wed, Fri". */
+export function formatDays(days: string[]): string {
+  const order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const sorted = [...days].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  if (sorted.length < 3) return sorted.join(', ');
+  const idx = sorted.map((d) => order.indexOf(d));
+  const contiguous = idx.every((n, i) => i === 0 || n === idx[i - 1] + 1);
+  return contiguous ? `${sorted[0]}–${sorted[sorted.length - 1]}` : sorted.join(', ');
+}
+
+type UiShift = ReturnType<typeof toShift>;
+
+function ShiftCard({ shift }: { shift: UiShift }) {
   const exp = experienceById(shift.experience);
-  const block = timeBlockById(shift.block);
+  const site = shift.site;
+  const window = formatWindow(shift.availableFrom, shift.availableUntil);
   return (
     <Link to={`/app/opportunity/${shift.id}`} className="block h-full">
       <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
         <div className="flex items-start justify-between gap-2">
-          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${exp.bg} ${exp.text}`}>{exp.name}</span>
-          {recommended && (
-            <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
-              <Sparkles size={11} /> Fits your hours
-            </span>
-          )}
+          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${exp.bg} ${exp.text}`}>
+            {exp.duration}
+          </span>
         </div>
         <p className="mt-3 font-bold text-gray-900 dark:text-slate-100">{shift.title}</p>
-        <p className="text-xs text-gray-500 dark:text-slate-400">
-          {shift.practice} · {shift.location}
-        </p>
-        <p className="mt-1.5 text-xs text-gray-500 dark:text-slate-400">
-          with <span className="font-semibold text-gray-700 dark:text-slate-300">{shift.mentor}</span>, {shift.mentorRole}
-        </p>
+        {site && (
+          <p className="mt-0.5 flex items-start gap-1.5 text-xs text-gray-500 dark:text-slate-400">
+            <MapPin size={12} className="mt-0.5 shrink-0" />
+            <span>
+              {site.address}, {site.city}
+            </span>
+          </p>
+        )}
         <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 text-xs text-gray-400 dark:text-slate-500">
-          <span className="flex items-center gap-1">
-            <Calendar size={11} /> {shift.day} · {shift.date}
-          </span>
-          <span className="flex items-center gap-1">
-            <Clock size={11} /> {block.hours}
-          </span>
+          {site && (
+            <span className="flex items-center gap-1">
+              <Clock size={11} /> {formatDays(site.days)} · {site.opens_at}–{site.closes_at}
+            </span>
+          )}
+          {window && (
+            <span className="flex items-center gap-1">
+              <Calendar size={11} /> {window}
+            </span>
+          )}
           <span className="flex items-center gap-1">
             <Users size={11} /> {shift.spots} spot{shift.spots > 1 ? 's' : ''}
           </span>
@@ -108,21 +140,33 @@ function ShiftCard({ shift, recommended }: { shift: Shift; recommended?: boolean
 const PATHS_OF_ROLE: Record<string, string[]> = {
   MD: ['doctor'],
   DO: ['doctor'],
-  GASTROENTEROLOGIST: ['doctor'],
-  // A PA's day shows both medicine and team-based care; no PA track exists,
-  // so surface PA shifts to both nearby paths rather than neither.
+  // A PA's day shows both medicine and team-based care; there's no PA track,
+  // so surface these to both nearby paths rather than neither.
   PA: ['doctor', 'nurse'],
   NP: ['nurse'],
   RN: ['nurse'],
-  'NURSE PRACTITIONER': ['nurse'],
-  'ASC NURSE': ['nurse'],
-  'PATHOLOGY LAB SUPERVISOR': ['technician'],
-  'MEDICAL LABORATORY SCIENTIST': ['technician'],
+  NURSE: ['nurse'],
+  MA: ['nurse'],
+  TECHNICIAN: ['technician'],
+  'LAB TECHNOLOGIST': ['technician'],
   IT: ['it', 'data'],
 };
 
-function pathsOf(shift: Shift): string[] | null {
-  return PATHS_OF_ROLE[shift.mentorRole.trim().toUpperCase()] ?? null;
+/** Union of the tracks every role at this site speaks to. null = matches any
+ * filter, so an unmapped role never hides a shift from a student. */
+function pathsOf(shift: UiShift): string[] | null {
+  const roles = shift.site?.roles ?? [];
+  if (roles.length === 0) return null;
+  const tracks = new Set<string>();
+  let mapped = false;
+  for (const r of roles) {
+    const hit = PATHS_OF_ROLE[r.trim().toUpperCase()];
+    if (hit) {
+      mapped = true;
+      hit.forEach((t) => tracks.add(t));
+    }
+  }
+  return mapped ? [...tracks] : null;
 }
 
 /** A dropdown of checkboxes. Empty selection means "All". */
@@ -211,7 +255,7 @@ function FilterDropdown({
 export function Explore() {
   const { eligible } = useEligibility();
   const user = useUser();
-  const [openShifts, setOpenShifts] = useState<Shift[]>([]);
+  const [openShifts, setOpenShifts] = useState<UiShift[]>([]);
 
   const [days, setDays] = useState<string[]>([]);
   const [types, setTypes] = useState<string[]>([]);
@@ -365,7 +409,8 @@ export function OpportunityDetail() {
 
   const shift = toShift(detail);
   const exp = experienceById(shift.experience);
-  const block = timeBlockById(shift.block);
+  const site = shift.site;
+  const window = formatWindow(shift.availableFrom, shift.availableUntil);
   const reqs = detail.requirements;
 
   const autoRequirements = [
@@ -376,23 +421,28 @@ export function OpportunityDetail() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="rounded-3xl bg-gradient-to-br from-blue-800 to-blue-500 p-8 text-white">
-        <span className="rounded-full bg-white/25 px-2.5 py-1 text-xs font-bold">{exp.name} Experience</span>
+        <span className="rounded-full bg-white/25 px-2.5 py-1 text-xs font-bold">{exp.duration}</span>
         <h1 className="mt-3 text-2xl font-extrabold">{shift.title}</h1>
-        <p className="mt-1 text-blue-100">
-          {shift.practice} · {shift.location}
-        </p>
+        <p className="mt-1 text-blue-100">{site ? site.name : shift.practice}</p>
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-blue-50">
-          <span className="flex items-center gap-1.5">
-            <Calendar size={14} /> {shift.day} · {shift.date}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Clock size={14} /> {block.hours}
-          </span>
+          {site && (
+            <span className="flex items-center gap-1.5">
+              <MapPin size={14} /> {site.address}, {site.city}, {site.state}
+              {site.postal_code ? ` ${site.postal_code}` : ''}
+            </span>
+          )}
+          {site && (
+            <span className="flex items-center gap-1.5">
+              <Clock size={14} /> {formatDays(site.days)} · {site.opens_at}–{site.closes_at}
+            </span>
+          )}
+          {window && (
+            <span className="flex items-center gap-1.5">
+              <Calendar size={14} /> {window}
+            </span>
+          )}
           <span className="flex items-center gap-1.5">
             <Users size={14} /> {shift.spots} spot{shift.spots > 1 ? 's' : ''}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <MapPin size={14} /> {shift.location}
           </span>
         </div>
       </div>
@@ -406,10 +456,46 @@ export function OpportunityDetail() {
           </p>
         </div>
 
-        <div>
-          <SectionLabel>Your mentor</SectionLabel>
-          <p className="text-sm text-gray-700 dark:text-slate-300">
-            <span className="font-bold">{shift.mentor}</span> · {shift.mentorRole}
+        {site && (
+          <div>
+            <SectionLabel>Where you'll be</SectionLabel>
+            <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{site.name}</p>
+            <p className="text-sm text-gray-700 dark:text-slate-300">
+              {site.address}
+              <br />
+              {site.city}, {site.state}
+              {site.postal_code ? ` ${site.postal_code}` : ''}
+            </p>
+            <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-gray-500 dark:text-slate-400">Open</dt>
+                <dd className="font-semibold text-gray-900 dark:text-slate-100">
+                  {formatDays(site.days)} · {site.opens_at} – {site.closes_at}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-500 dark:text-slate-400">Available</dt>
+                <dd className="font-semibold text-gray-900 dark:text-slate-100">
+                  {window ?? 'Dates to be confirmed'}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-gray-500 dark:text-slate-400">You may shadow</dt>
+                <dd className="font-semibold text-gray-900 dark:text-slate-100">
+                  {site.roles.join(' · ')}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )}
+
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-5 dark:border-slate-700 dark:bg-slate-800/50">
+          <p className="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-slate-100">
+            <Calendar size={15} /> Choosing your dates
+          </p>
+          <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+            Date selection is coming. For now, apply and the program will confirm specific dates
+            with you — any weekday inside the window above works.
           </p>
         </div>
 
