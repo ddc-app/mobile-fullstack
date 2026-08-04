@@ -12,6 +12,7 @@
 import { CalendarDays, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { APPLICATION_STATUS_LABEL, getMyApplications } from '../lib/api';
 import { addMonths, firstOfMonth, isoOf, parseIso } from './DatePicker';
@@ -21,7 +22,7 @@ const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 /** approved | pending | completed | missed — awaiting_consent folds into
  * approved; declined/canceled days don't appear (they're not on the
  * schedule). Completed = hours verified. */
-type Bucket = 'pending' | 'approved' | 'completed' | 'missed';
+export type Bucket = 'pending' | 'approved' | 'completed' | 'missed';
 
 export interface BookedDay {
   bucket: Bucket;
@@ -44,7 +45,7 @@ const DOT: Record<Bucket, string> = {
 // A day with several bookings shows one bubble: the one that most matters.
 const PRIORITY: Bucket[] = ['approved', 'pending', 'completed', 'missed'];
 
-function bucketOf(status: string, hoursVerified: boolean): Bucket | null {
+export function bucketOf(status: string, hoursVerified: boolean): Bucket | null {
   if (status === 'missed') return 'missed';
   if (status === 'approved' || status === 'awaiting_consent')
     return hoursVerified ? 'completed' : 'approved';
@@ -85,11 +86,15 @@ export function MyCalendar({
   bookings,
   highlight = [],
   className = '',
+  onOpen,
 }: {
   bookings: Record<string, BookedDay[]>;
   /** Days being picked right now (blue ring), e.g. the DatePicker selection. */
   highlight?: string[];
   className?: string;
+  /** When set, clicking the calendar body opens the full Schedule view; the
+   *  month pagers keep working (they stop propagation). */
+  onOpen?: () => void;
 }) {
   const [month, setMonth] = useState<Date>(() => firstOfMonth(new Date()));
   // Once the student pages, stay where they put it — don't yank the view when
@@ -118,7 +123,11 @@ export function MyCalendar({
 
   return (
     <div
-      className={`w-[300px] max-w-full rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 ${className}`}
+      onClick={onOpen}
+      className={`w-[300px] max-w-full rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 ${
+        onOpen ? 'cursor-pointer transition-shadow hover:shadow-md' : ''
+      } ${className}`}
+      title={onOpen ? 'Open your full schedule' : undefined}
     >
       <div className="flex items-center justify-between py-2 pr-2 pl-4">
         <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">
@@ -127,7 +136,8 @@ export function MyCalendar({
         <div className="flex">
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation(); // page, don't navigate
               touched.current = true;
               setMonth((m) => addMonths(m, -1));
             }}
@@ -138,7 +148,8 @@ export function MyCalendar({
           </button>
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               touched.current = true;
               setMonth((m) => addMonths(m, 1));
             }}
@@ -193,6 +204,11 @@ export function MyCalendar({
           })}
         </div>
 
+        {onOpen && (
+          <p className="mt-1 text-center text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+            Open full schedule →
+          </p>
+        )}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-gray-100 pt-2 text-[11px] font-medium text-gray-500 dark:border-slate-800 dark:text-slate-400">
           {(['approved', 'pending', 'completed', 'missed'] as const).map((b) => (
             <span key={b} className="flex items-center gap-1">
@@ -232,6 +248,7 @@ export function ScheduleFab({
 }) {
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!open) return;
@@ -246,7 +263,15 @@ export function ScheduleFab({
     <div ref={boxRef}>
       {open && (
         <div className="fixed right-5 bottom-24 z-40">
-          <MyCalendar bookings={bookings} highlight={highlight} className="!shadow-xl" />
+          <MyCalendar
+            bookings={bookings}
+            highlight={highlight}
+            className="!shadow-xl"
+            onOpen={() => {
+              setOpen(false);
+              navigate('/app/schedule');
+            }}
+          />
         </div>
       )}
       <button

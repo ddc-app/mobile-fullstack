@@ -180,10 +180,10 @@ const PATHS_OF_ROLE: Record<string, string[]> = {
   IT: ['it', 'data'],
 };
 
-/** Union of the tracks every role at this site speaks to. null = matches any
- * filter, so an unmapped role never hides a shift from a student. */
-function pathsOf(shift: UiShift): string[] | null {
-  const roles = shift.site?.roles ?? [];
+/** Union of the tracks a set of site roles speaks to. null = matches any
+ * filter, so an unmapped role never hides anything from a student. Shared
+ * with the Schedule calendar's path filter. */
+export function pathsOfRoles(roles: string[]): string[] | null {
   if (roles.length === 0) return null;
   const tracks = new Set<string>();
   let mapped = false;
@@ -195,6 +195,10 @@ function pathsOf(shift: UiShift): string[] | null {
     }
   }
   return mapped ? [...tracks] : null;
+}
+
+function pathsOf(shift: UiShift): string[] | null {
+  return pathsOfRoles(shift.site?.roles ?? []);
 }
 
 /** A dropdown of checkboxes. Empty selection means "All". */
@@ -283,6 +287,7 @@ function FilterDropdown({
 export function Explore() {
   const { eligible } = useEligibility();
   const user = useUser();
+  const navigate = useNavigate();
   const [openShifts, setOpenShifts] = useState<UiShift[]>([]);
   const booked = useMyBookedDays();
   const hasBookings = Object.keys(booked).length > 0;
@@ -399,7 +404,7 @@ export function Explore() {
       {hasBookings && (
         <div className="mb-5 lg:hidden">
           <SectionLabel>Your schedule</SectionLabel>
-          <MyCalendar bookings={booked} />
+          <MyCalendar bookings={booked} onOpen={() => navigate('/app/schedule')} />
         </div>
       )}
 
@@ -415,7 +420,7 @@ export function Explore() {
         {hasBookings && (
           <aside className="sticky top-6 hidden shrink-0 lg:block">
             <SectionLabel>Your schedule</SectionLabel>
-            <MyCalendar bookings={booked} />
+            <MyCalendar bookings={booked} onOpen={() => navigate('/app/schedule')} />
           </aside>
         )}
       </div>

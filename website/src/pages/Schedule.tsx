@@ -1,9 +1,19 @@
-import { Award, Calendar, CheckCircle, ChevronRight, Clock, HeartPulse, Mail, MapPin } from 'lucide-react';
-import { useState } from 'react';
+import { Award, Calendar, CheckCircle, ChevronLeft, ChevronRight, Clock, HeartPulse, Mail, MapPin } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
-import { APPLICATION_STATUS_LABEL, formatPickedDates, submitReflection } from '../lib/api';
+import {
+  APPLICATION_STATUS_LABEL,
+  formatPickedDates,
+  getMyApplications,
+  getShifts,
+  submitReflection,
+} from '../lib/api';
+import { addMonths, firstOfMonth, isoOf } from '../components/DatePicker';
+import { bucketOf, type Bucket } from '../components/MyCalendar';
+import { TRACKS } from '../lib/data';
+import { pathsOfRoles } from './Explore';
 import { useMyApps, type MyAppRow } from '../lib/myApps';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import { checkInFromRow, completeApplication, hoursForShift } from '../lib/program';
@@ -31,13 +41,189 @@ function useTargetApp(fallback: (apps: MyAppRow[]) => MyAppRow | undefined) {
 
 // ─── Schedule ────────────────────────────────────────────────────────────────
 
+interface ScheduleEntry {
+  bucket: Bucket;
+  title: string;
+  label: string;
+  /** Career paths this shift speaks to; null = unknown, matches any filter. */
+  paths: string[] | null;
+}
+
+/** Every booked day with enough context to filter by path. Path comes from
+ * the shift's site roles via the open-shifts list; a shift no longer listed
+ * (e.g. its window ended) gets null and is never hidden by a filter. */
+function useScheduleEntries(): Record<string, ScheduleEntry[]> {
+  const [byDay, setByDay] = useState<Record<string, ScheduleEntry[]>>({});
+  useEffect(() => {
+    Promise.allSettled([getMyApplications(), getShifts()]).then(([apps, shifts]) => {
+      if (apps.status !== 'fulfilled') return;
+      const bySlug = new Map(
+        (shifts.status === 'fulfilled' ? shifts.value : []).map((sh) => [sh.id, sh]),
+      );
+      const map: Record<string, ScheduleEntry[]> = {};
+      for (const a of apps.value) {
+        const bucket = bucketOf(a.status, a.hours_verified != null);
+        if (bucket === null) continue;
+        const site = bySlug.get(a.shift.id)?.site;
+        const entry: ScheduleEntry = {
+          bucket,
+          title: a.shift.title,
+          label:
+            bucket === 'completed'
+              ? 'Completed'
+              : (APPLICATION_STATUS_LABEL[a.status] ?? a.status),
+          paths: site ? pathsOfRoles(site.roles) : null,
+        };
+        for (const iso of a.shift.requested_dates) (map[iso] ??= []).push(entry);
+      }
+      setByDay(map);
+    });
+  }, []);
+  return byDay;
+}
+
+const CHIP: Record<Bucket, string> = {
+  approved: 'bg-emerald-500 text-white',
+  pending: 'bg-amber-400 text-white',
+  completed: 'bg-orange-400 text-white',
+  missed: 'bg-red-400 text-white',
+};
+const BIG_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** The full-page month view: big cells, shift chips, and a path filter. */
+function BigScheduleCalendar() {
+  const entries = useScheduleEntries();
+  const [month, setMonth] = useState<Date>(() => firstOfMonth(new Date()));
+  const [path, setPath] = useState<string>('all');
+
+  const cells = useMemo(() => {
+    const start = new Date(month.getFullYear(), month.getMonth(), 1 - month.getDay());
+    return Array.from(
+      { length: 42 },
+      (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i),
+    );
+  }, [month]);
+
+  const todayIso = isoOf(new Date());
+  const matches = (e: ScheduleEntry) =>
+    path === 'all' || e.paths === null || e.paths.includes(path);
+
+  const pill = (id: string, name: string) => (
+    <button
+      key={id}
+      type="button"
+      onClick={() => setPath(id)}
+      className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+        path === id
+          ? 'bg-blue-600 text-white'
+          : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+      }`}
+    >
+      {name}
+    </button>
+  );
+
+  return (
+    <Card className="!p-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setMonth((m) => addMonths(m, -1))}
+            aria-label="Previous month"
+            className="cursor-pointer rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-800"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <p className="min-w-36 text-center text-base font-extrabold text-gray-900 dark:text-slate-100">
+            {month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+          </p>
+          <button
+            type="button"
+            onClick={() => setMonth((m) => addMonths(m, 1))}
+            aria-label="Next month"
+            className="cursor-pointer rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-800"
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+        {/* Filter by path — unknown-path shifts always show (an attribution
+            gap must never hide a real commitment). */}
+        <div className="flex flex-wrap gap-1.5">
+          {pill('all', 'All paths')}
+          {TRACKS.map((t) => pill(t.id, t.name))}
+        </div>
+      </div>
+      <div className="border-t border-gray-100 dark:border-slate-800" />
+
+      <div className="grid grid-cols-7">
+        {BIG_WEEKDAYS.map((d) => (
+          <span
+            key={d}
+            className="border-b border-gray-100 py-2 text-center text-xs font-bold text-gray-400 uppercase dark:border-slate-800 dark:text-slate-500"
+          >
+            {d}
+          </span>
+        ))}
+        {cells.map((d, i) => {
+          const iso = isoOf(d);
+          const outside = d.getMonth() !== month.getMonth();
+          const dayEntries = (entries[iso] ?? []).filter(matches);
+          const isToday = iso === todayIso;
+          return (
+            <div
+              key={iso}
+              className={`min-h-24 border-gray-100 p-1.5 dark:border-slate-800 ${
+                i % 7 !== 0 ? 'border-l' : ''
+              } ${i >= 7 ? 'border-t' : ''} ${outside ? 'bg-gray-50/60 dark:bg-slate-800/30' : ''}`}
+            >
+              <span
+                className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                  isToday
+                    ? 'bg-blue-600 text-white'
+                    : outside
+                      ? 'text-gray-300 dark:text-slate-600'
+                      : 'text-gray-700 dark:text-slate-300'
+                }`}
+              >
+                {d.getDate()}
+              </span>
+              <div className="mt-1 flex flex-col gap-1">
+                {dayEntries.map((e, j) => (
+                  <span
+                    key={j}
+                    title={`${e.label} · ${e.title}`}
+                    className={`truncate rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${CHIP[e.bucket]}`}
+                  >
+                    {e.title}
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-gray-100 px-5 py-3 text-xs font-medium text-gray-500 dark:border-slate-800 dark:text-slate-400">
+        {(Object.keys(CHIP) as Bucket[]).map((b) => (
+          <span key={b} className="flex items-center gap-1.5">
+            <span className={`h-2.5 w-2.5 rounded-full ${CHIP[b].split(' ')[0]}`} />
+            {b[0].toUpperCase() + b.slice(1)}
+          </span>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+
 export function Schedule() {
   const navigate = useNavigate();
   const apps = useMyApps();
+  // Only the actionable list stays below the calendar — everything else
+  // (pending / consent / past) is visible as chips above and listed in
+  // My Requests.
   const upcoming = apps.filter((a) => a.status === 'approved' && !a.completedAt);
-  const awaitingConsent = apps.filter((a) => a.status === 'awaiting_consent' && !a.completedAt);
-  const pending = apps.filter((a) => a.status === 'pending');
-  const past = apps.filter((a) => a.completedAt);
 
   const healthDocs = useHealthDocs();
   const healthDone = ALL_HEALTH_REQUIREMENTS.filter((r) => healthDocs[r.id]).length;
@@ -94,8 +280,12 @@ export function Schedule() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageTitle title="My Schedule" sub="Your upcoming shadowing shifts." />
+    <div className="mx-auto max-w-5xl">
+      <PageTitle title="My Schedule" sub="Every day you've booked, at a glance." />
+
+      <div className="mb-8">
+        <BigScheduleCalendar />
+      </div>
 
       {apps.length > 0 && healthMissing > 0 && (
         <Link
@@ -129,30 +319,6 @@ export function Schedule() {
           </div>
         </div>
 
-        {awaitingConsent.length > 0 && (
-          <div>
-            <SectionLabel>Approved — waiting on parent consent</SectionLabel>
-            <p className="mb-3 text-xs text-gray-500 dark:text-slate-400">
-              Your spot is held. The program will follow up about the parent consent form —
-              nothing for you to do here yet.
-            </p>
-            <div className="flex flex-col gap-4">{awaitingConsent.map((a) => shiftCard(a, {}))}</div>
-          </div>
-        )}
-
-        {pending.length > 0 && (
-          <div>
-            <SectionLabel>Awaiting approval</SectionLabel>
-            <div className="flex flex-col gap-4">{pending.map((a) => shiftCard(a, {}))}</div>
-          </div>
-        )}
-
-        {past.length > 0 && (
-          <div>
-            <SectionLabel>Completed</SectionLabel>
-            <div className="flex flex-col gap-4">{past.map((a) => shiftCard(a, { done: true }))}</div>
-          </div>
-        )}
       </div>
     </div>
   );
