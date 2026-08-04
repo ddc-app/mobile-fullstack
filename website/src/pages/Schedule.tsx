@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
-import { APPLICATION_STATUS_LABEL, formatPickedDate, submitReflection } from '../lib/api';
+import { APPLICATION_STATUS_LABEL, formatPickedDates, submitReflection } from '../lib/api';
 import { useMyApps, type MyAppRow } from '../lib/myApps';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import { checkInFromRow, completeApplication, hoursForShift } from '../lib/program';
@@ -431,9 +431,9 @@ export function Applications() {
     title: a.shift.title,
     subtitle: [a.shift.practice, a.shift.location].filter(Boolean).join(' · '),
     day: a.shift.day,
-    // The date the student picked, when there is one — a site offering's
-    // `date` label is the whole 17-month window, not their shadowing day.
-    date: a.shift.requestedDate ? formatPickedDate(a.shift.requestedDate) : a.shift.date,
+    // The days the student picked, when there are any — a site offering's
+    // `date` label is the whole 17-month window, not their shadowing days.
+    date: a.shift.requestedDates.length ? formatPickedDates(a.shift.requestedDates) : a.shift.date,
     appliedAt: a.appliedAt,
     label: a.completedAt ? 'Completed' : (APPLICATION_STATUS_LABEL[a.status] ?? a.status),
   }));

@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { Av, Card, PageTitle, SectionLabel, Tag, type TagTone } from '../components/ui';
 import {
   ApiError,
-  formatPickedDate,
+  formatPickedDates,
   getAdminApplications,
   getConsentGaps,
   reviewApplication,
@@ -123,11 +123,11 @@ export function AdminApplications() {
           <p className="mt-0.5 text-xs text-gray-400 dark:text-slate-500">
             {a.shift.title} · applied {fmtDate(a.applied_at)}
           </p>
-          {/* What the reviewer is actually approving: a specific day at a
+          {/* What the reviewer is actually approving: specific days at a
               specific site, not just "this offering". */}
-          {a.shift.requested_date && (
+          {a.shift.requested_dates.length > 0 && (
             <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">
-              <Calendar size={12} /> {formatPickedDate(a.shift.requested_date)}
+              <Calendar size={12} /> {formatPickedDates(a.shift.requested_dates)}
             </p>
           )}
         </div>

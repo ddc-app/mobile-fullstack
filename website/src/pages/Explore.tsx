@@ -8,6 +8,7 @@ import { AGREEMENT_FORMS, useAgreementUploads } from '../lib/agreements';
 import {
   APPLICATION_STATUS_LABEL,
   formatPickedDate,
+  formatPickedDates,
   getMe,
   getShifts,
   getShiftDetail,
@@ -397,15 +398,15 @@ export function OpportunityDetail() {
   const navigate = useNavigate();
   const [detail, setDetail] = useState<ApiShiftDetail | null>(null);
   const [loadError, setLoadError] = useState(false);
-  // The date the student clicked. Carried to the apply form as ?date= rather
-  // than router state so a refresh or a shared link keeps it.
-  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  // The days the student clicked (multi-select). Carried to the apply form as
+  // ?dates= rather than router state so a refresh or a shared link keeps them.
+  const [pickedDates, setPickedDates] = useState<string[]>([]);
 
   useEffect(() => {
     getShiftDetail(id ?? '')
       .then(setDetail)
       .catch(() => setLoadError(true));
-    setPickedDate(null); // navigating to another shift must not carry a date over
+    setPickedDates([]); // navigating to another shift must not carry dates over
   }, [id]);
 
   if (loadError) {
@@ -515,16 +516,16 @@ export function OpportunityDetail() {
 
         {site && !detail.already_applied && !shiftHasPassed(detail) && (
           <div>
-            <SectionLabel>Pick your date</SectionLabel>
+            <SectionLabel>Pick your dates</SectionLabel>
             <p className="mb-3 text-sm text-gray-600 dark:text-slate-400">
-              Choose the day you'd like to shadow. {site.short_name} takes{' '}
+              Choose one or more days you'd like to shadow. {site.short_name} takes{' '}
               {detail.spots_total} student{detail.spots_total > 1 ? 's' : ''} per day — greyed-out
               days are weekends, holidays, or already taken.
             </p>
-            <DatePicker slug={shift.id} value={pickedDate} onChange={setPickedDate} />
-            {pickedDate && (
+            <DatePicker slug={shift.id} value={pickedDates} onChange={setPickedDates} />
+            {pickedDates.length > 0 && (
               <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-300">
-                <Calendar size={15} /> {formatPickedDate(pickedDate)} · {site.opens_at}–
+                <Calendar size={15} /> {formatPickedDates(pickedDates)} · {site.opens_at}–
                 {site.closes_at}
               </p>
             )}
@@ -597,23 +598,29 @@ export function OpportunityDetail() {
             <Btn label="Track in My Applications" variant="secondary" to="/app/applications" className="mt-3" />
           </div>
         ) : detail.can_apply ? (
-          /* A site shift can't be applied to without a date — don't offer a
+          /* A site shift can't be applied to without dates — don't offer a
              button that would 422 at the gate. */
-          site && !pickedDate ? (
+          site && pickedDates.length === 0 ? (
             <div className="rounded-2xl bg-blue-50 p-4 text-center dark:bg-blue-950/30">
               <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">
-                Pick a date above to continue
+                Pick at least one date above to continue
               </p>
               <p className="mt-1 text-xs text-blue-700/80 dark:text-blue-300/80">
-                You'll confirm it on the next screen — nothing is booked yet.
+                You'll confirm them on the next screen — nothing is booked yet.
               </p>
             </div>
           ) : (
             <Btn
-              label={pickedDate ? `Apply for ${formatPickedDate(pickedDate)}` : 'Apply Now'}
+              label={
+                pickedDates.length === 0
+                  ? 'Apply Now'
+                  : pickedDates.length === 1
+                    ? `Apply for ${formatPickedDate(pickedDates[0])}`
+                    : `Apply for ${pickedDates.length} days`
+              }
               onClick={() =>
                 navigate(
-                  `/app/apply/${shift.id}${pickedDate ? `?date=${pickedDate}` : ''}`,
+                  `/app/apply/${shift.id}${pickedDates.length ? `?dates=${pickedDates.join(',')}` : ''}`,
                 )
               }
             />

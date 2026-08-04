@@ -27,8 +27,8 @@ export interface RowShift {
   date: string;
   block: string;
   experience: string;
-  /** The day the student picked (site shifts). Null on legacy one-offs. */
-  requestedDate: string | null;
+  /** The days the student picked (site shifts), sorted. Empty on one-offs. */
+  requestedDates: string[];
 }
 
 export interface MyAppRow extends ShiftApplication {
@@ -56,7 +56,7 @@ function rowShift(
     date: server?.date ?? listed?.date ?? local?.date ?? 'TBD',
     block: server?.block ?? listed?.block ?? local?.block ?? 'morning',
     experience: listed?.experience ?? local?.experience ?? 'intro',
-    requestedDate: server?.requested_date ?? null,
+    requestedDates: server?.requested_dates ?? [],
   };
 }
 

@@ -1,5 +1,7 @@
 /**
- * The shadowing date picker: a month calendar over one shift's availability.
+ * The shadowing date picker: a compact, booking-site-style month calendar
+ * over one shift's availability. Multi-select — every picked day is a day the
+ * student attends, and each holds its own seat.
  *
  * The server decides what's bookable. A day it doesn't return is not offerable
  * at all (weekend, holiday, outside the offering's window, or inside the
@@ -7,12 +9,12 @@
  * is a real day that filled up. This component never re-derives those rules —
  * if it did, the calendar and the apply gate could disagree.
  */
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { getShiftAvailability, type ApiDayAvailability } from '../lib/api';
 
-const WEEKDAY_HEADS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 /** Local-time YYYY-MM-DD. toISOString() would shift the day in US timezones. */
 export function isoOf(d: Date): string {
@@ -30,6 +32,10 @@ const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 const lastOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
 const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
 
+const frame =
+  'w-[300px] max-w-full rounded-xl border border-gray-200 bg-white shadow-sm ' +
+  'dark:border-slate-700 dark:bg-slate-900';
+
 export function DatePicker({
   slug,
   value,
@@ -37,8 +43,9 @@ export function DatePicker({
   className = '',
 }: {
   slug: string;
-  value: string | null;
-  onChange: (iso: string | null) => void;
+  /** Selected days, ISO, kept sorted. */
+  value: string[];
+  onChange: (dates: string[]) => void;
   className?: string;
 }) {
   const [month, setMonth] = useState<Date | null>(null);
@@ -113,28 +120,27 @@ export function DatePicker({
     };
   }, [month, slug]);
 
-  // The grid: leading blanks so the 1st lands under its weekday, then the days.
+  // Always 6 weeks (42 cells), Sunday-first, the neighbours' days greyed out —
+  // the fixed height keeps the card from jumping as months page.
   const cells = useMemo(() => {
     if (!month) return [];
-    const lead = Array.from({ length: month.getDay() }, () => null);
-    const count = lastOfMonth(month).getDate();
-    const dates = Array.from(
-      { length: count },
-      (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1),
+    const start = new Date(month.getFullYear(), month.getMonth(), 1 - month.getDay());
+    return Array.from(
+      { length: 42 },
+      (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i),
     );
-    return [...lead, ...dates];
   }, [month]);
 
   if (loading) {
     return (
-      <div className={`rounded-2xl border border-gray-200 p-6 text-center dark:border-slate-700 ${className}`}>
+      <div className={`${frame} p-6 text-center ${className}`}>
         <p className="text-sm font-semibold text-gray-500 dark:text-slate-400">Loading dates…</p>
       </div>
     );
   }
   if (error || !month) {
     return (
-      <div className={`rounded-2xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/30 ${className}`}>
+      <div className={`${frame} !border-red-200 !bg-red-50 p-6 text-center dark:!border-red-900 dark:!bg-red-950/30 ${className}`}>
         <p className="text-sm font-semibold text-red-600 dark:text-red-400">
           {error ?? 'No dates available.'}
         </p>
@@ -150,92 +156,106 @@ export function DatePicker({
   })();
   const canGoForward = !bounds.end || firstOfMonth(addMonths(month, 1)) <= parseIso(bounds.end);
 
-  const monthLabel = month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  const openThisMonth = cells.filter(
-    (d): d is Date => d instanceof Date && days[isoOf(d)]?.available === true,
-  ).length;
+  const toggle = (iso: string) =>
+    onChange(value.includes(iso) ? value.filter((v) => v !== iso) : [...value, iso].sort());
+
+  const pagerBtn =
+    'rounded-md p-1 text-gray-500 enabled:cursor-pointer enabled:hover:bg-gray-100 ' +
+    'disabled:opacity-30 dark:text-slate-400 dark:enabled:hover:bg-slate-800';
 
   return (
-    <div className={`rounded-2xl border border-gray-200 p-4 dark:border-slate-700 ${className}`}>
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => canGoBack && setMonth(addMonths(month, -1))}
-          disabled={!canGoBack}
-          aria-label="Previous month"
-          className="rounded-lg p-1.5 text-gray-500 enabled:cursor-pointer enabled:hover:bg-gray-100 disabled:opacity-30 dark:text-slate-400 dark:enabled:hover:bg-slate-800"
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <p className="text-sm font-bold text-gray-900 dark:text-slate-100">{monthLabel}</p>
-        <button
-          type="button"
-          onClick={() => canGoForward && setMonth(addMonths(month, 1))}
-          disabled={!canGoForward}
-          aria-label="Next month"
-          className="rounded-lg p-1.5 text-gray-500 enabled:cursor-pointer enabled:hover:bg-gray-100 disabled:opacity-30 dark:text-slate-400 dark:enabled:hover:bg-slate-800"
-        >
-          <ChevronRight size={18} />
-        </button>
-      </div>
-
-      <div className="mt-3 grid grid-cols-7 gap-1">
-        {WEEKDAY_HEADS.map((d, i) => (
-          <span
-            key={`${d}-${i}`}
-            className="py-1 text-center text-xs font-bold text-gray-400 dark:text-slate-500"
+    <div className={`${frame} ${className}`}>
+      <div className="flex items-center justify-between py-2 pr-2 pl-4">
+        <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">
+          {month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+        </p>
+        <div className="flex">
+          <button
+            type="button"
+            onClick={() => canGoBack && setMonth(addMonths(month, -1))}
+            disabled={!canGoBack}
+            aria-label="Previous month"
+            className={pagerBtn}
           >
-            {d}
-          </span>
-        ))}
-        {cells.map((d, i) => {
-          if (!d) return <span key={`blank-${i}`} />;
-          const iso = isoOf(d);
-          const entry = days[iso];
-          const selectable = entry?.available === true;
-          const selected = value === iso;
-          const full = entry !== undefined && !entry.available;
-          return (
-            <button
-              key={iso}
-              type="button"
-              disabled={!selectable}
-              onClick={() => onChange(selected ? null : iso)}
-              title={
-                selectable
-                  ? `${entry.spots_remaining} of ${entry.spots_total} spot${entry.spots_total > 1 ? 's' : ''} left`
-                  : full
-                    ? 'Fully booked'
-                    : 'Not available'
-              }
-              className={`aspect-square rounded-lg text-sm font-semibold transition-colors ${
-                selected
-                  ? 'bg-blue-600 text-white'
-                  : selectable
-                    ? 'cursor-pointer bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/50'
-                    : full
-                      ? 'bg-gray-100 text-gray-400 line-through dark:bg-slate-800 dark:text-slate-600'
-                      : 'text-gray-300 dark:text-slate-700'
-              }`}
-            >
-              {d.getDate()}
-            </button>
-          );
-        })}
+            <ChevronUp size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => canGoForward && setMonth(addMonths(month, 1))}
+            disabled={!canGoForward}
+            aria-label="Next month"
+            className={pagerBtn}
+          >
+            <ChevronDown size={16} />
+          </button>
+        </div>
       </div>
+      <div className="border-t border-gray-100 dark:border-slate-800" />
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-slate-800 dark:text-slate-400">
-        <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded bg-blue-50 dark:bg-blue-950/40" /> Available
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded bg-gray-100 dark:bg-slate-800" /> Full
-        </span>
-        <span className="ml-auto">
-          {openThisMonth > 0
-            ? `${openThisMonth} open in ${month.toLocaleDateString('en-US', { month: 'long' })}`
-            : 'None open this month'}
-        </span>
+      <div className="px-3 pt-1.5 pb-2.5">
+        <div className="grid grid-cols-7">
+          {WEEKDAYS.map((d) => (
+            <span
+              key={d}
+              className="py-1 text-center text-[11px] font-semibold text-gray-500 dark:text-slate-400"
+            >
+              {d}
+            </span>
+          ))}
+          {cells.map((d) => {
+            const iso = isoOf(d);
+            const outside = d.getMonth() !== month.getMonth();
+            const entry = days[iso];
+            const selectable = !outside && entry?.available === true;
+            const selected = !outside && value.includes(iso);
+            const full = !outside && entry !== undefined && !entry.available;
+            return (
+              <button
+                key={iso}
+                type="button"
+                disabled={!selectable}
+                onClick={() => toggle(iso)}
+                title={
+                  selectable
+                    ? `${entry.spots_remaining} of ${entry.spots_total} spot${entry.spots_total > 1 ? 's' : ''} left`
+                    : full
+                      ? 'Fully booked'
+                      : undefined
+                }
+                className="flex h-9 items-center justify-center"
+              >
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-[13px] transition-colors ${
+                    selected
+                      ? 'bg-blue-600 font-semibold text-white'
+                      : selectable
+                        ? 'cursor-pointer font-medium text-gray-900 hover:bg-gray-100 dark:text-slate-100 dark:hover:bg-slate-800'
+                        : full
+                          ? 'text-gray-300 line-through dark:text-slate-600'
+                          : 'text-gray-300 dark:text-slate-600'
+                  }`}
+                >
+                  {d.getDate()}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {value.length > 0 && (
+          <div className="mt-1.5 flex items-center justify-between border-t border-gray-100 pt-2 text-xs dark:border-slate-800">
+            <span className="font-semibold text-blue-700 dark:text-blue-300">
+              {value.length} day{value.length > 1 ? 's' : ''} selected
+            </span>
+            <button
+              type="button"
+              onClick={() => onChange([])}
+              className="cursor-pointer font-semibold text-gray-500 underline dark:text-slate-400"
+            >
+              Clear
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

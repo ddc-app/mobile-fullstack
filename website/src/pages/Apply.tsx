@@ -7,7 +7,7 @@ import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
 import {
   ApiError,
   applyToShift,
-  formatPickedDate,
+  formatPickedDates,
   getShiftDetail,
   shiftHasPassed,
   type ApiShiftDetail,
@@ -30,8 +30,10 @@ export function ApplyForm() {
   const [detail, setDetail] = useState<ApiShiftDetail | null>(null);
   const [loadError, setLoadError] = useState(false);
   // Normally carried in from the detail page's calendar. A deep link without
-  // one gets the picker inline rather than a dead end.
-  const [pickedDate, setPickedDate] = useState<string | null>(params.get('date'));
+  // any gets the picker inline rather than a dead end.
+  const [pickedDates, setPickedDates] = useState<string[]>(() =>
+    (params.get('dates') ?? params.get('date') ?? '').split(',').filter(Boolean).sort(),
+  );
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState<boolean[]>(CONFIRMATIONS.map(() => false));
@@ -49,8 +51,8 @@ export function ApplyForm() {
     (q) => q.required && !(answers[q.id] ?? '').trim(),
   );
   const allConfirmed = confirmed.every(Boolean);
-  // A site shift can't be submitted without a date — the server would 422.
-  const needsDate = detail?.site != null && !pickedDate;
+  // A site shift can't be submitted without dates — the server would 422.
+  const needsDate = detail?.site != null && pickedDates.length === 0;
   const ready = missingAnswers.length === 0 && allConfirmed && !needsDate;
 
   const submit = async () => {
@@ -70,7 +72,7 @@ export function ApplyForm() {
           q: q.label,
           a: (answers[q.id] ?? '').trim(),
         })),
-        pickedDate,
+        pickedDates,
       );
       navigate('/app/applied', {
         state: {
@@ -78,8 +80,8 @@ export function ApplyForm() {
           location: detail.site
             ? `${detail.site.name} · ${detail.site.address}, ${detail.site.city}`
             : `${detail.practice ?? ''} · ${detail.location ?? ''}`,
-          date: pickedDate
-            ? `${formatPickedDate(pickedDate)} · ${detail.site?.opens_at ?? ''}–${detail.site?.closes_at ?? ''}`
+          date: pickedDates.length
+            ? `${formatPickedDates(pickedDates)} · ${detail.site?.opens_at ?? ''}–${detail.site?.closes_at ?? ''}`
             : `${detail.day ?? ''} · ${detail.date ?? ''}`,
         },
       });
@@ -87,11 +89,11 @@ export function ApplyForm() {
       setServerError(
         e instanceof ApiError ? e.message : 'Could not submit. Check your connection and try again.',
       );
-      // 409/422 on a site shift means the date went stale (filled up, or the
-      // window moved). Clear it so the student re-picks from a fresh calendar
-      // instead of resubmitting the same dead date.
+      // 409/422 on a site shift means a date went stale (filled up, or the
+      // window moved). Clear them so the student re-picks from a fresh
+      // calendar instead of resubmitting the same dead days.
       if (e instanceof ApiError && (e.status === 409 || e.status === 422) && detail.site) {
-        setPickedDate(null);
+        setPickedDates([]);
       }
     } finally {
       setBusy(false);
@@ -188,25 +190,25 @@ export function ApplyForm() {
           )}
         </div>
 
-        {/* The chosen day, or the picker when we arrived without one. */}
-        {site && pickedDate && (
+        {/* The chosen days, or the picker when we arrived without any. */}
+        {site && pickedDates.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-950/30">
             <p className="flex items-center gap-2 text-sm font-bold text-blue-800 dark:text-blue-200">
-              <Calendar size={15} /> {formatPickedDate(pickedDate)}
+              <Calendar size={15} /> {formatPickedDates(pickedDates)}
             </p>
             <button
               type="button"
-              onClick={() => setPickedDate(null)}
+              onClick={() => setPickedDates([])}
               className="cursor-pointer text-xs font-bold text-blue-700 underline dark:text-blue-300"
             >
-              Change date
+              Change dates
             </button>
           </div>
         )}
-        {site && !pickedDate && (
+        {site && pickedDates.length === 0 && (
           <div className="mt-4">
-            <SectionLabel>Pick your date</SectionLabel>
-            <DatePicker slug={shift.id} value={pickedDate} onChange={setPickedDate} />
+            <SectionLabel>Pick your dates</SectionLabel>
+            <DatePicker slug={shift.id} value={pickedDates} onChange={setPickedDates} />
             <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
               Or go back to{' '}
               <Link
@@ -311,7 +313,7 @@ export function ApplyForm() {
           {showErrors && !ready && (
             <p className="mt-4 text-center text-sm font-semibold text-red-500">
               {needsDate
-                ? 'Pick the date you want to shadow.'
+                ? 'Pick at least one date to shadow.'
                 : missingAnswers.length > 0
                   ? 'Answer the required questions above, a sentence is enough.'
                   : 'Please confirm the items above to submit.'}

@@ -407,7 +407,7 @@ export interface ApiShiftAvailability {
   window_end: string | null;
   earliest_bookable: string;
   days: ApiDayAvailability[];
-  your_date: string | null;
+  your_dates: string[];
 }
 
 /** The calendar behind the date picker. `from`/`to` are YYYY-MM-DD; the server
@@ -423,18 +423,19 @@ export function getShiftAvailability(
   );
 }
 
-/** Server-gated apply: 403 when ineligible or missing documents, 409 when the
- * date filled up or the row already exists, 422 when the date isn't valid for
- * this offering. Site shifts REQUIRE a date; the client gate is never trusted.
+/** Server-gated apply: 403 when ineligible or missing documents, 409 when a
+ * day filled up or the row already exists, 422 when a date isn't valid for
+ * this offering. Site shifts REQUIRE at least one date — every picked day is
+ * attended and holds its own seat; one bad day rejects the whole application.
  * Answers are advisory context for the reviewing admin (max 8, 500 chars each). */
 export function applyToShift(
   slug: string,
   answers?: { q: string; a: string }[],
-  date?: string | null,
+  dates?: string[],
 ): Promise<unknown> {
-  const body: { answers?: { q: string; a: string }[]; date?: string } = {};
+  const body: { answers?: { q: string; a: string }[]; dates?: string[] } = {};
   if (answers && answers.length) body.answers = answers;
-  if (date) body.date = date;
+  if (dates && dates.length) body.dates = dates;
   return request('POST', `/shifts/${slug}/applications`, body);
 }
 
@@ -447,6 +448,13 @@ export function formatPickedDate(iso: string, opts?: { short?: boolean }): strin
     day: 'numeric',
     year: opts?.short ? undefined : 'numeric',
   });
+}
+
+/** "Tue, Sep 15, 2026" for one day; "Sep 15, Sep 16, Sep 22" for several. */
+export function formatPickedDates(isos: string[]): string {
+  if (isos.length === 0) return '';
+  if (isos.length === 1) return formatPickedDate(isos[0]);
+  return isos.map((d) => formatPickedDate(d, { short: true })).join(', ');
 }
 
 /** Persist availability server-side (drives shift recommendations + /me). */
@@ -468,8 +476,8 @@ export interface MyApplication {
     day: string | null;
     block: string | null;
     date: string | null;
-    /** The day the student picked (site shifts). NULL on legacy one-offs. */
-    requested_date: string | null;
+    /** The days the student picked (site shifts), sorted. Empty on one-offs. */
+    requested_dates: string[];
   };
   reflection: string | null;
   hours_verified: number | null;
@@ -531,8 +539,8 @@ export interface AdminApplication {
     day: string | null;
     block: string | null;
     date: string | null;
-    /** The day the student picked (site shifts). Null on legacy one-offs. */
-    requested_date: string | null;
+    /** The days the student picked (site shifts), sorted. Empty on one-offs. */
+    requested_dates: string[];
   };
   answers: { q: string; a: string }[];
 }
@@ -568,8 +576,8 @@ export interface MentorApplicant {
   shift_slug: string;
   shift_title: string;
   shift_date: string | null;
-  /** The day this student picked — what the mentor actually needs to know. */
-  requested_date: string | null;
+  /** The days this student picked — what the mentor actually needs to know. */
+  requested_dates: string[];
   reflection: string | null;
   hours_earned: number | null;
   hours_verified: boolean;

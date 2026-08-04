@@ -11,7 +11,7 @@ import {
   APPLICATION_STATUS_LABEL,
   ApiError,
   answerQuestion,
-  formatPickedDate,
+  formatPickedDates,
   getMentorApplicants,
   getMentorInbox,
   getMentorMe,
@@ -168,9 +168,9 @@ function ApplicantCard({ a }: { a: MentorApplicant }) {
           <p className="mt-0.5 text-xs text-gray-400 dark:text-slate-500">
             {a.shift_title} · applied {fmtDate(a.applied_at)}
           </p>
-          {a.requested_date && (
+          {a.requested_dates.length > 0 && (
             <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400">
-              <Calendar size={12} /> Wants {formatPickedDate(a.requested_date)}
+              <Calendar size={12} /> Wants {formatPickedDates(a.requested_dates)}
             </p>
           )}
         </div>
@@ -296,8 +296,8 @@ export function MentorStudents() {
                   <p className="font-bold text-gray-900 dark:text-slate-100">{a.student_name}</p>
                   <p className="text-xs text-gray-500 dark:text-slate-400">
                     {a.shift_title}
-                    {a.requested_date
-                      ? ` · ${formatPickedDate(a.requested_date)}`
+                    {a.requested_dates.length
+                      ? ` · ${formatPickedDates(a.requested_dates)}`
                       : a.shift_date
                         ? ` · ${a.shift_date}`
                         : ''}

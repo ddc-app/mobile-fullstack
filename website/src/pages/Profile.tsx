@@ -6,7 +6,7 @@ import { Av, Btn, Card, PageTitle, ProgressBar, SectionLabel, Tag } from '../com
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { TRACKS } from '../lib/data';
 import { loadResult } from '../lib/assessment';
-import { formatPickedDate, updateProfile } from '../lib/api';
+import { formatPickedDates, updateProfile } from '../lib/api';
 import { useMyApps } from '../lib/myApps';
 import { clearUser, useUser } from '../lib/user';
 
@@ -75,8 +75,8 @@ export function Profile() {
                     <p className="text-xs text-gray-500 dark:text-slate-400">
                       {[
                         a.shift.practice || a.shift.location,
-                        a.shift.requestedDate
-                          ? formatPickedDate(a.shift.requestedDate)
+                        a.shift.requestedDates.length
+                          ? formatPickedDates(a.shift.requestedDates)
                           : a.shift.date,
                       ]
                         .filter(Boolean)
