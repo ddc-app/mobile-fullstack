@@ -62,49 +62,58 @@ export function DatePicker({
   // cleanup then discarded the very response it was waiting for. Every paged-in
   // month rendered empty. A cache is not render state.
   const fetched = useRef<Set<string>>(new Set());
+  // Which shift the in-flight requests belong to. The ONLY thing that can
+  // invalidate a response — see the fetch effect.
+  const activeSlug = useRef(slug);
 
   // First load: ask for the month containing the soonest bookable day, so the
   // calendar opens where the student can actually click.
   useEffect(() => {
-    let live = true;
+    activeSlug.current = slug;
+    fetched.current = new Set();
+    setDays({});
+    setMonth(null);
+    setError(null);
+    setLoading(true);
     const today = new Date();
     const from = isoOf(firstOfMonth(today));
     const to = isoOf(lastOfMonth(addMonths(today, 1)));
     getShiftAvailability(slug, from, to)
       .then((res) => {
-        if (!live) return;
+        if (activeSlug.current !== slug) return;
         const map: Record<string, ApiDayAvailability> = {};
         res.days.forEach((d) => (map[d.date] = d));
         setDays(map);
         setBounds({ start: res.window_start, end: res.window_end });
         const opensOn = res.days[0]?.date ?? res.earliest_bookable;
         setMonth(firstOfMonth(parseIso(opensOn)));
-        fetched.current = new Set([
-          isoOf(firstOfMonth(today)),
-          isoOf(firstOfMonth(addMonths(today, 1))),
-        ]);
+        fetched.current.add(isoOf(firstOfMonth(today)));
+        fetched.current.add(isoOf(firstOfMonth(addMonths(today, 1))));
         setLoading(false);
       })
       .catch(() => {
-        if (!live) return;
+        if (activeSlug.current !== slug) return;
         setError("Couldn't load available dates. Refresh and try again.");
         setLoading(false);
       });
-    return () => {
-      live = false;
-    };
   }, [slug]);
 
   // Paging into an unfetched month pulls just that month.
+  //
+  // Deliberately NOT cancelled when `month` changes. Days merge by date, so a
+  // response that lands after the student has paged on is still correct — and
+  // discarding it left that month permanently blank, because `fetched` had
+  // already marked it done. Page past October faster than its response comes
+  // back and October was dead for the rest of the session. Only a change of
+  // SHIFT can invalidate a response, which is what activeSlug guards.
   useEffect(() => {
     if (!month) return;
     const key = isoOf(month);
     if (fetched.current.has(key)) return;
-    let live = true;
     fetched.current.add(key);
     getShiftAvailability(slug, key, isoOf(lastOfMonth(month)))
       .then((res) => {
-        if (!live) return;
+        if (activeSlug.current !== slug) return;
         setDays((prev) => {
           const next = { ...prev };
           res.days.forEach((d) => (next[d.date] = d));
@@ -115,9 +124,6 @@ export function DatePicker({
         // Let a failed month be retried when the student pages back to it.
         fetched.current.delete(key);
       });
-    return () => {
-      live = false;
-    };
   }, [month, slug]);
 
   // Always 6 weeks (42 cells), Sunday-first, the neighbours' days greyed out —
@@ -170,9 +176,11 @@ export function DatePicker({
           {month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
         </p>
         <div className="flex">
+          {/* Functional updates: two quick clicks both read the same `month`
+              from the closure otherwise, and collapse into a single step. */}
           <button
             type="button"
-            onClick={() => canGoBack && setMonth(addMonths(month, -1))}
+            onClick={() => canGoBack && setMonth((m) => addMonths(m ?? month, -1))}
             disabled={!canGoBack}
             aria-label="Previous month"
             className={pagerBtn}
@@ -181,7 +189,7 @@ export function DatePicker({
           </button>
           <button
             type="button"
-            onClick={() => canGoForward && setMonth(addMonths(month, 1))}
+            onClick={() => canGoForward && setMonth((m) => addMonths(m ?? month, 1))}
             disabled={!canGoForward}
             aria-label="Next month"
             className={pagerBtn}

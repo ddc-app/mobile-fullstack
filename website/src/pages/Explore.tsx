@@ -54,6 +54,7 @@ function toShift(s: ApiShift): Shift & {
   availableUntil: string | null;
   spotsPerDay: boolean;
   nextDate: string | null;
+  bookingOpenThrough: string | null;
 } {
   return {
     id: s.id,
@@ -74,6 +75,7 @@ function toShift(s: ApiShift): Shift & {
     // On a site shift `spots` is the per-day count, not the whole window.
     spotsPerDay: s.spots_are_per_day,
     nextDate: s.next_available_date,
+    bookingOpenThrough: s.booking_open_through,
   };
 }
 
@@ -106,7 +108,12 @@ type UiShift = ReturnType<typeof toShift>;
 function ShiftCard({ shift }: { shift: UiShift }) {
   const exp = experienceById(shift.experience);
   const site = shift.site;
-  const window = formatWindow(shift.availableFrom, shift.availableUntil);
+  // Booking releases on a rolling basis, so show the date a student can
+  // actually book through — the offering's own end is months further out and
+  // would promise dates the calendar won't offer.
+  const window = shift.bookingOpenThrough
+    ? `Booking open through ${formatPickedDate(shift.bookingOpenThrough, { noWeekday: true })}`
+    : formatWindow(shift.availableFrom, shift.availableUntil);
   return (
     <Link to={`/app/opportunity/${shift.id}`} className="block h-full">
       <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
@@ -434,7 +441,9 @@ export function OpportunityDetail() {
   const shift = toShift(detail);
   const exp = experienceById(shift.experience);
   const site = shift.site;
-  const window = formatWindow(shift.availableFrom, shift.availableUntil);
+  const window = shift.bookingOpenThrough
+    ? `Booking open through ${formatPickedDate(shift.bookingOpenThrough, { noWeekday: true })}`
+    : formatWindow(shift.availableFrom, shift.availableUntil);
   const reqs = detail.requirements;
 
   const autoRequirements = [
@@ -499,10 +508,19 @@ export function OpportunityDetail() {
                 </dd>
               </div>
               <div>
-                <dt className="text-gray-500 dark:text-slate-400">Available</dt>
+                <dt className="text-gray-500 dark:text-slate-400">Booking open</dt>
                 <dd className="font-semibold text-gray-900 dark:text-slate-100">
-                  {window ?? 'Dates to be confirmed'}
+                  {shift.bookingOpenThrough
+                    ? `Through ${formatPickedDate(shift.bookingOpenThrough)}`
+                    : (formatWindow(shift.availableFrom, shift.availableUntil) ??
+                       'Dates to be confirmed')}
                 </dd>
+                {shift.availableUntil && (
+                  <dd className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
+                    This shift runs through{' '}
+                    {formatPickedDate(shift.availableUntil, { noWeekday: true })}
+                  </dd>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <dt className="text-gray-500 dark:text-slate-400">You may shadow</dt>
@@ -522,6 +540,15 @@ export function OpportunityDetail() {
               {detail.spots_total} student{detail.spots_total > 1 ? 's' : ''} per day — greyed-out
               days are weekends, holidays, or already taken.
             </p>
+            {shift.bookingOpenThrough && (
+              <p className="mb-3 text-sm text-gray-500 dark:text-slate-400">
+                Dates open about three months ahead — right now you can book through{' '}
+                <span className="font-semibold text-gray-700 dark:text-slate-300">
+                  {formatPickedDate(shift.bookingOpenThrough)}
+                </span>
+                , and a new day opens every day after that.
+              </p>
+            )}
             <DatePicker slug={shift.id} value={pickedDates} onChange={setPickedDates} />
             {pickedDates.length > 0 && (
               <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-300">

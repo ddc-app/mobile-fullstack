@@ -345,6 +345,10 @@ export interface ApiShift {
   site: ApiSite | null;
   available_from: string | null;
   available_until: string | null;
+  /** Booking releases on a rolling basis, so what students can pick today
+   *  stops short of available_until. This cutoff moves forward on its own
+   *  every day. Null on legacy one-off shifts. */
+  booking_open_through: string | null;
   about: string;
   // On a site shift these are PER DAY: spots_total is how many students that
   // location takes on any one date, spots_remaining is what's left on
@@ -441,16 +445,20 @@ export function applyToShift(
 
 /** "Mon, Aug 17, 2026" — the one place a picked date is spelled out. Parses as
  * local time; `new Date('2026-08-17')` would be UTC and can slip a day back. */
-export function formatPickedDate(iso: string, opts?: { short?: boolean }): string {
+export function formatPickedDate(
+  iso: string,
+  opts?: { short?: boolean; noWeekday?: boolean },
+): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', {
-    weekday: opts?.short ? undefined : 'short',
+    weekday: opts?.short || opts?.noWeekday ? undefined : 'short',
     month: 'short',
     day: 'numeric',
     year: opts?.short ? undefined : 'numeric',
   });
 }
 
-/** "Tue, Sep 15, 2026" for one day; "Sep 15, Sep 16, Sep 22" for several. */
+/** "Tue, Sep 15, 2026"; `short` drops the weekday and year ("Sep 15");
+ *  `noWeekday` keeps the year but drops the weekday ("Sep 15, 2026"). */
 export function formatPickedDates(isos: string[]): string {
   if (isos.length === 0) return '';
   if (isos.length === 1) return formatPickedDate(isos[0]);
