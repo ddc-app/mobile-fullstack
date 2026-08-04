@@ -239,19 +239,6 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
     explanation: 'Gloves pick up germs, touching your face or phone defeats their purpose.',
   },
   {
-    id: 'a4-4',
-    module: 'm4',
-    situation: "A patient's door has an isolation sign you don't recognize.",
-    question: 'Before entering, you should:',
-    options: [
-      'Check with staff about what precautions are needed',
-      'Walk in quietly since you are only observing',
-      'Put on gloves and go in',
-      'Knock and enter if no one answers',
-    ],
-    explanation: 'Isolation signs mean extra precautions. Always confirm with staff first.',
-  },
-  {
     id: 'a4-5',
     module: 'm4',
     situation: 'You spot a used needle left on a counter.',
