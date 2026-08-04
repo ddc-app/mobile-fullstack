@@ -28,6 +28,12 @@ export function parseIso(iso: string): Date {
   return new Date(`${iso}T00:00:00`);
 }
 
+/** Monday of the ISO week an ISO date falls in — the weekly-cap bucket. */
+function mondayOf(iso: string): string {
+  const d = parseIso(iso);
+  return isoOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
+}
+
 export const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 export const lastOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
 export const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
@@ -54,6 +60,8 @@ export function DatePicker({
     start: null,
     end: null,
   });
+  // The student's overall allowance (10-at-a-time cap minus days held).
+  const [slotsRemaining, setSlotsRemaining] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Months already fetched — paging back to one shouldn't refetch or flicker.
@@ -85,6 +93,7 @@ export function DatePicker({
         res.days.forEach((d) => (map[d.date] = d));
         setDays(map);
         setBounds({ start: res.window_start, end: res.window_end });
+        setSlotsRemaining(res.slots_remaining);
         const opensOn = res.days[0]?.date ?? res.earliest_bookable;
         setMonth(firstOfMonth(parseIso(opensOn)));
         fetched.current.add(isoOf(firstOfMonth(today)));
@@ -214,8 +223,17 @@ export function DatePicker({
             const iso = isoOf(d);
             const outside = d.getMonth() !== month.getMonth();
             const entry = days[iso];
-            const selectable = !outside && entry?.available === true;
             const selected = !outside && value.includes(iso);
+            const open = !outside && entry?.available === true;
+            // The student's own limits: their filled weeks (counting existing
+            // bookings AND the current selection) and the overall cap. A
+            // selected day stays clickable so it can always be deselected.
+            const pickedThisWeek = value.filter((v) => mondayOf(v) === mondayOf(iso)).length;
+            const weekBlocked =
+              open && !selected && entry.week_remaining - pickedThisWeek <= 0;
+            const capBlocked =
+              open && !selected && slotsRemaining !== null && value.length >= slotsRemaining;
+            const selectable = open && (selected || (!weekBlocked && !capBlocked));
             const full = !outside && entry !== undefined && !entry.available;
             return (
               <button
@@ -226,9 +244,13 @@ export function DatePicker({
                 title={
                   selectable
                     ? `${entry.spots_remaining} of ${entry.spots_total} spot${entry.spots_total > 1 ? 's' : ''} left`
-                    : full
-                      ? 'Fully booked'
-                      : undefined
+                    : weekBlocked
+                      ? 'You can shadow at most 2 days per week'
+                      : capBlocked
+                        ? 'You can hold at most 10 upcoming shifts'
+                        : full
+                          ? 'Fully booked'
+                          : undefined
                 }
                 className="flex h-9 items-center justify-center"
               >
@@ -250,6 +272,12 @@ export function DatePicker({
           })}
         </div>
 
+        {slotsRemaining !== null && slotsRemaining <= 0 && (
+          <p className="mt-1.5 border-t border-gray-100 pt-2 text-xs font-semibold text-amber-700 dark:border-slate-800 dark:text-amber-400">
+            You're holding the maximum of 10 upcoming shifts — a slot frees up
+            when one finishes.
+          </p>
+        )}
         {value.length > 0 && (
           <div className="mt-1.5 flex items-center justify-between border-t border-gray-100 pt-2 text-xs dark:border-slate-800">
             <span className="font-semibold text-blue-700 dark:text-blue-300">

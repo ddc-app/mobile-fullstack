@@ -559,7 +559,7 @@ export function OpportunityDetail() {
           </div>
         )}
 
-        {site && !detail.already_applied && !shiftHasPassed(detail) && (
+        {site && !detail.already_applied && !detail.at_shift_limit && !shiftHasPassed(detail) && (
           <div>
             <SectionLabel>Pick your dates</SectionLabel>
             <p className="mb-3 text-sm text-gray-600 dark:text-slate-400">
@@ -650,6 +650,19 @@ export function OpportunityDetail() {
                 : ''}
             </p>
             <Btn label="Track in My Requests" variant="secondary" to="/app/applications" className="mt-3" />
+          </div>
+        ) : detail.at_shift_limit ? (
+          /* can_apply is false at the cap, so this must be checked FIRST or
+             the student lands on a misleading "get certified" message. */
+          <div className="rounded-2xl bg-amber-50 p-4 text-center dark:bg-amber-950/30">
+            <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
+              You're holding the maximum of 10 upcoming shifts
+            </p>
+            <p className="mt-1 text-xs text-amber-700/80 dark:text-amber-300/80">
+              A slot frees up whenever one of your shifts finishes (or is
+              declined) — check My Requests to see where things stand.
+            </p>
+            <Btn label="Go to My Requests" variant="secondary" to="/app/applications" className="mt-3" />
           </div>
         ) : detail.can_apply ? (
           /* A site shift can't be applied to without dates — don't offer a

@@ -384,6 +384,9 @@ export interface ApiShiftDetail extends ApiShift {
   already_applied: boolean;
   application_status: string | null;
   can_apply: boolean;
+  /** You hold the max upcoming shift-days — applying is paused until one
+   *  finishes. */
+  at_shift_limit: boolean;
 }
 
 export function getShifts(): Promise<ApiShift[]> {
@@ -401,6 +404,9 @@ export interface ApiDayAvailability {
   spots_total: number;
   spots_remaining: number;
   available: boolean;
+  /** How many more days YOU may still book that calendar week (2-per-week
+   *  cap minus days you already hold). 0 = your week is full. */
+  week_remaining: number;
 }
 
 export interface ApiShiftAvailability {
@@ -412,6 +418,8 @@ export interface ApiShiftAvailability {
   earliest_bookable: string;
   days: ApiDayAvailability[];
   your_dates: string[];
+  /** How many more days you may book AT ALL right now (10-at-a-time cap). */
+  slots_remaining: number;
 }
 
 /** The calendar behind the date picker. `from`/`to` are YYYY-MM-DD; the server
