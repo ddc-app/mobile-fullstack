@@ -1,7 +1,19 @@
+// Tailwind entry. Must be imported from the app entry point: NativeWind compiles
+// the stylesheet only if it is reachable in the module graph, and the previous
+// importer (constants/theme.ts) is template code no route pulls in.
+import '@/global.css';
+
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { PropsWithChildren } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+
+/** Canvas colors. Literals are unavoidable here because Stack.contentStyle takes
+ *  a value, not a className — so they must be kept in step by hand:
+ *    light = --color-canvas (shared/theme.css)
+ *    dark  = Tailwind 4's slate-950, i.e. what `dark:bg-slate-950` resolves to.
+ *  Note Tailwind 4 shifted the palette: slate-950 is #020618, not v3's #020617. */
+const CANVAS = { light: '#eceff5', dark: '#020618' } as const;
 
 /**
  * On web, contain the mobile-first UI in a centered phone-width column over
@@ -15,17 +27,30 @@ function WebFrame({ children }: PropsWithChildren) {
   const wide = width >= 768;
   return (
     <View style={styles.page}>
-      <View style={[styles.frame, wide && styles.frameWide]}>{children}</View>
+      <View
+        className="bg-canvas dark:bg-slate-950"
+        style={[styles.frame, wide && styles.frameWide]}
+      >
+        {children}
+      </View>
     </View>
   );
 }
 
 export default function RootLayout() {
-  // The Figma prototype is a fixed light-mode design with custom in-screen headers.
+  // Dark mode follows the OS (app.json sets userInterfaceStyle: "automatic").
+  // NativeWind resolves `dark:` from the same signal, so screens using dark:
+  // variants stay in step with this chrome automatically.
+  const dark = useColorScheme() === 'dark';
   return (
     <WebFrame>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' } }}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: dark ? CANVAS.dark : CANVAS.light },
+        }}
+      >
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
@@ -63,8 +88,8 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: 430,
-    backgroundColor: '#FFFFFF',
     overflow: 'hidden',
+    // Background comes from the className above so it can respond to dark mode.
   },
   frameWide: {
     marginVertical: 24,

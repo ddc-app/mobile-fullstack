@@ -1,7 +1,31 @@
+/*
+ * Tailwind v4 entry for the native app (NativeWind v5, CSS-first config).
+ *
+ * Imported for its side effect by src/app/_layout.tsx (the app entry). Keep it
+ * imported there: if nothing reachable imports this file, Metro never processes
+ * it and every className silently resolves to no style.
+ * Keep the @import rules first — CSS requires it.
+ */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css';
+@import 'nativewind/theme';
+
+/* Brand tokens shared with website/ — see shared/theme.css. */
+@import '../shared/theme.css';
+
+/* Explicit rather than relying on Tailwind's auto-detection: this file lives in
+   src/, so scanning from here covers every screen and component. */
+@source './';
+
+/* No dark-mode variant is declared here on purpose. NativeWind v5 keys `dark:`
+   off prefers-color-scheme, which maps to React Native's Appearance API, so it
+   works out of the box. (The website overrides the variant to be class-based
+   instead — that override is web-only and stays in website/src/index.css.) */
+
+/* Web-target font stacks. Consumed by Fonts in src/constants/theme.ts, which
+   only reads these CSS variables under Platform.select({ web }). */
 :root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
