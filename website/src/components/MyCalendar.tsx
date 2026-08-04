@@ -1,0 +1,200 @@
+/**
+ * The student's own schedule: a compact month calendar with a colored bubble
+ * on every day they've booked. Yellow = pending review, green = approved
+ * (including approved-awaiting-consent — the seat is held), red = declined.
+ *
+ * Read-only. It sits beside the DatePicker on a shift's page — `highlight`
+ * rings the days being picked right now, so a clash with an existing booking
+ * is visible before the student applies — and as a sticky rail on Explore.
+ */
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { APPLICATION_STATUS_LABEL, getMyApplications } from '../lib/api';
+import { addMonths, firstOfMonth, isoOf, parseIso } from './DatePicker';
+
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+/** pending | approved | declined — awaiting_consent folds into approved. */
+type Bucket = 'pending' | 'approved' | 'declined';
+
+export interface BookedDay {
+  bucket: Bucket;
+  title: string;
+  label: string; // student-facing status wording for the tooltip
+}
+
+const BUBBLE: Record<Bucket, string> = {
+  approved: 'bg-emerald-500 text-white',
+  pending: 'bg-amber-400 text-white',
+  declined: 'bg-red-400 text-white',
+};
+const DOT: Record<Bucket, string> = {
+  approved: 'bg-emerald-500',
+  pending: 'bg-amber-400',
+  declined: 'bg-red-400',
+};
+// A day with several bookings shows one bubble: the one that most matters.
+const PRIORITY: Bucket[] = ['approved', 'pending', 'declined'];
+
+function bucketOf(status: string): Bucket {
+  if (status === 'approved' || status === 'awaiting_consent') return 'approved';
+  if (status === 'declined') return 'declined';
+  return 'pending';
+}
+
+/** Every day the student has booked, keyed by ISO date. Canceled rows are
+ * gone from their schedule and legacy one-offs carry no ISO date — both skip. */
+export function useMyBookedDays(): Record<string, BookedDay[]> {
+  const [days, setDays] = useState<Record<string, BookedDay[]>>({});
+  useEffect(() => {
+    getMyApplications()
+      .then((apps) => {
+        const map: Record<string, BookedDay[]> = {};
+        for (const a of apps) {
+          if (a.status === 'canceled') continue;
+          for (const iso of a.shift.requested_dates) {
+            (map[iso] ??= []).push({
+              bucket: bucketOf(a.status),
+              title: a.shift.title,
+              label: APPLICATION_STATUS_LABEL[a.status] ?? a.status,
+            });
+          }
+        }
+        setDays(map);
+      })
+      .catch(() => {}); // not a student (or offline): the calendar stays empty
+  }, []);
+  return days;
+}
+
+export function MyCalendar({
+  bookings,
+  highlight = [],
+  className = '',
+}: {
+  bookings: Record<string, BookedDay[]>;
+  /** Days being picked right now (blue ring), e.g. the DatePicker selection. */
+  highlight?: string[];
+  className?: string;
+}) {
+  const [month, setMonth] = useState<Date>(() => firstOfMonth(new Date()));
+  // Once the student pages, stay where they put it — don't yank the view when
+  // the bookings request lands late.
+  const touched = useRef(false);
+
+  // Open on the first month with an upcoming booking, else today's.
+  useEffect(() => {
+    if (touched.current) return;
+    const today = isoOf(new Date());
+    const upcoming = Object.keys(bookings).filter((d) => d >= today).sort()[0];
+    if (upcoming) setMonth(firstOfMonth(parseIso(upcoming)));
+  }, [bookings]);
+
+  const cells = useMemo(() => {
+    const start = new Date(month.getFullYear(), month.getMonth(), 1 - month.getDay());
+    return Array.from(
+      { length: 42 },
+      (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i),
+    );
+  }, [month]);
+
+  const pagerBtn =
+    'rounded-md p-1 text-gray-500 cursor-pointer hover:bg-gray-100 ' +
+    'dark:text-slate-400 dark:hover:bg-slate-800';
+
+  return (
+    <div
+      className={`w-[300px] max-w-full rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 ${className}`}
+    >
+      <div className="flex items-center justify-between py-2 pr-2 pl-4">
+        <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">
+          {month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+        </p>
+        <div className="flex">
+          <button
+            type="button"
+            onClick={() => {
+              touched.current = true;
+              setMonth((m) => addMonths(m, -1));
+            }}
+            aria-label="Previous month"
+            className={pagerBtn}
+          >
+            <ChevronUp size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              touched.current = true;
+              setMonth((m) => addMonths(m, 1));
+            }}
+            aria-label="Next month"
+            className={pagerBtn}
+          >
+            <ChevronDown size={16} />
+          </button>
+        </div>
+      </div>
+      <div className="border-t border-gray-100 dark:border-slate-800" />
+
+      <div className="px-3 pt-1.5 pb-2.5">
+        <div className="grid grid-cols-7">
+          {WEEKDAYS.map((d) => (
+            <span
+              key={d}
+              className="py-1 text-center text-[11px] font-semibold text-gray-500 dark:text-slate-400"
+            >
+              {d}
+            </span>
+          ))}
+          {cells.map((d) => {
+            const iso = isoOf(d);
+            const outside = d.getMonth() !== month.getMonth();
+            const entries = outside ? undefined : bookings[iso];
+            const ringed = !outside && highlight.includes(iso);
+            const bucket = entries
+              ? PRIORITY.find((b) => entries.some((e) => e.bucket === b))!
+              : null;
+            return (
+              <span
+                key={iso}
+                title={entries?.map((e) => `${e.label} · ${e.title}`).join('\n')}
+                className="flex h-9 items-center justify-center"
+              >
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-[13px] ${
+                    bucket
+                      ? `${BUBBLE[bucket]} font-semibold ${ringed ? 'ring-2 ring-blue-600 ring-offset-1 dark:ring-offset-slate-900' : ''}`
+                      : ringed
+                        ? 'font-semibold text-blue-700 ring-2 ring-blue-600 ring-inset dark:text-blue-300'
+                        : outside
+                          ? 'text-gray-300 dark:text-slate-600'
+                          : 'text-gray-700 dark:text-slate-300'
+                  }`}
+                >
+                  {d.getDate()}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-gray-100 pt-2 text-[11px] font-medium text-gray-500 dark:border-slate-800 dark:text-slate-400">
+          {(['approved', 'pending', 'declined'] as const).map((b) => (
+            <span key={b} className="flex items-center gap-1">
+              <span className={`h-2.5 w-2.5 rounded-full ${DOT[b]}`} />
+              {b === 'approved' ? 'Approved' : b === 'pending' ? 'Pending' : 'Declined'}
+            </span>
+          ))}
+          {highlight.length > 0 && (
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full ring-2 ring-blue-600 ring-inset" />
+              Picking now
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -28,9 +28,9 @@ export function parseIso(iso: string): Date {
   return new Date(`${iso}T00:00:00`);
 }
 
-const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
-const lastOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
-const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
+export const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+export const lastOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
+export const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
 
 const frame =
   'w-[300px] max-w-full rounded-xl border border-gray-200 bg-white shadow-sm ' +

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { DatePicker } from '../components/DatePicker';
+import { MyCalendar, useMyBookedDays } from '../components/MyCalendar';
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
 import { AGREEMENT_FORMS, useAgreementUploads } from '../lib/agreements';
 import {
@@ -283,6 +284,8 @@ export function Explore() {
   const { eligible } = useEligibility();
   const user = useUser();
   const [openShifts, setOpenShifts] = useState<UiShift[]>([]);
+  const booked = useMyBookedDays();
+  const hasBookings = Object.keys(booked).length > 0;
 
   const [days, setDays] = useState<string[]>([]);
   const [types, setTypes] = useState<string[]>([]);
@@ -390,11 +393,31 @@ export function Explore() {
         </Card>
       )}
 
-      <SectionLabel>All shifts</SectionLabel>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {shown.map((s) => (
-          <ShiftCard key={s.id} shift={s} />
-        ))}
+      {/* On phones the schedule sits above the list; on wide screens it rides
+          along as a sticky rail so it's in view the whole scroll. Hidden until
+          the student has booked something — an empty month is just clutter. */}
+      {hasBookings && (
+        <div className="mb-5 lg:hidden">
+          <SectionLabel>Your schedule</SectionLabel>
+          <MyCalendar bookings={booked} />
+        </div>
+      )}
+
+      <div className="flex items-start gap-6">
+        <div className="min-w-0 flex-1">
+          <SectionLabel>All shifts</SectionLabel>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {shown.map((s) => (
+              <ShiftCard key={s.id} shift={s} />
+            ))}
+          </div>
+        </div>
+        {hasBookings && (
+          <aside className="sticky top-6 hidden shrink-0 lg:block">
+            <SectionLabel>Your schedule</SectionLabel>
+            <MyCalendar bookings={booked} />
+          </aside>
+        )}
       </div>
     </div>
   );
@@ -408,6 +431,9 @@ export function OpportunityDetail() {
   // The days the student clicked (multi-select). Carried to the apply form as
   // ?dates= rather than router state so a refresh or a shared link keeps them.
   const [pickedDates, setPickedDates] = useState<string[]>([]);
+  // Their existing bookings, shown beside the picker so a clash with another
+  // shift is visible before they apply.
+  const booked = useMyBookedDays();
 
   useEffect(() => {
     getShiftDetail(id ?? '')
@@ -549,7 +575,20 @@ export function OpportunityDetail() {
                 , and a new day opens every day after that.
               </p>
             )}
-            <DatePicker slug={shift.id} value={pickedDates} onChange={setPickedDates} />
+            <div className="flex flex-wrap items-start gap-5">
+              <div>
+                <p className="mb-1.5 text-xs font-bold tracking-wide text-gray-500 uppercase dark:text-slate-400">
+                  Available dates
+                </p>
+                <DatePicker slug={shift.id} value={pickedDates} onChange={setPickedDates} />
+              </div>
+              <div>
+                <p className="mb-1.5 text-xs font-bold tracking-wide text-gray-500 uppercase dark:text-slate-400">
+                  Your schedule
+                </p>
+                <MyCalendar bookings={booked} highlight={pickedDates} />
+              </div>
+            </div>
             {pickedDates.length > 0 && (
               <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-300">
                 <Calendar size={15} /> {formatPickedDates(pickedDates)} · {site.opens_at}–
