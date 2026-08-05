@@ -5,6 +5,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DatePicker, UPCOMING_CAP, shiftAvailability } from '@/components/date-picker';
+import { ScheduleFab } from '@/components/schedule-fab';
+import { useScheduleEntries } from '@/app/schedule';
 import { BackHeader, Btn, Card, SectionLabel } from '@/components/ui';
 import { markModulesComplete } from '@/constants/academy';
 import { setDemoResult } from '@/constants/assessment';
@@ -26,6 +28,7 @@ export default function OpportunityDetailScreen() {
   const block = timeBlockById(shift.block);
   const { modulesDone, assessmentPassed, eligible } = useEligibility();
   const applications = useApplications();
+  const booked = useScheduleEntries();
 
   // The days the student tapped (multi-select). Carried to the apply form as a
   // `dates` param rather than component state, so the two screens agree even
@@ -297,6 +300,10 @@ export default function OpportunityDetailScreen() {
           )}
         </Card>
       </ScrollView>
+
+      {/* Floating schedule toggle: the picked days ring blue on the calendar,
+          so a clash with an existing booking is visible before applying. */}
+      <ScheduleFab bookings={booked} highlight={pickedDates} />
     </View>
   );
 }

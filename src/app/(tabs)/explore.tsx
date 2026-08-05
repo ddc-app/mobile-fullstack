@@ -1,41 +1,16 @@
 import { useRouter } from 'expo-router';
-import { Calendar, Clock, Sparkles, Users } from 'lucide-react-native';
+import { Calendar, ChevronDown, Clock, Sparkles, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FilterSheet, toggleIn } from '@/components/filter-sheet';
-import { MyCalendar } from '@/components/my-calendar';
 import { MenuButton } from '@/components/sidebar';
+import { ScheduleFab } from '@/components/schedule-fab';
 import { useScheduleEntries } from '@/app/schedule';
 import { BackToHomeButton, Card, PageTitle, SectionLabel } from '@/components/ui';
-import { TRACKS } from '@/constants/tracks';
 import { useEligibility } from '@/hooks/use-eligibility';
 import { useLiveShifts, type LiveShift } from '@/constants/program';
-import { DAYS, EXPERIENCES, experienceById, timeBlockById } from '@/constants/shifts';
-
-/**
- * Which onboarding tracks a shift speaks to, judged by the mentor's
- * credential. Mirrors website/src/pages/Explore.tsx's PATHS_OF_ROLE. Unknown
- * credentials return null = "matches any path filter".
- */
-const PATHS_OF_ROLE: Record<string, string[]> = {
-  MD: ['doctor'],
-  DO: ['doctor'],
-  GASTROENTEROLOGIST: ['doctor'],
-  PA: ['doctor', 'nurse'],
-  NP: ['nurse'],
-  RN: ['nurse'],
-  'NURSE PRACTITIONER': ['nurse'],
-  'ASC NURSE': ['nurse'],
-  'PATHOLOGY LAB SUPERVISOR': ['technician'],
-  'MEDICAL LABORATORY SCIENTIST': ['technician'],
-  IT: ['it', 'data'],
-};
-
-function pathsOf(shift: LiveShift): string[] | null {
-  return PATHS_OF_ROLE[shift.mentorRole.trim().toUpperCase()] ?? null;
-}
+import { EXPERIENCES, experienceById, timeBlockById, type ExperienceId } from '@/constants/shifts';
 
 function ShiftCard({ shift, recommended }: { shift: LiveShift; recommended?: boolean }) {
   const router = useRouter();
@@ -87,29 +62,15 @@ function ShiftCard({ shift, recommended }: { shift: LiveShift; recommended?: boo
 
 export default function ExploreScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { eligible } = useEligibility();
   const booked = useScheduleEntries();
 
-  const [days, setDays] = useState<string[]>([]);
-  const [types, setTypes] = useState<string[]>([]);
-  const [paths, setPaths] = useState<string[]>([]);
-  const [locs, setLocs] = useState<string[]>([]);
+  // One tier open at a time; null = just the three boxes, nothing below.
+  const [tier, setTier] = useState<ExperienceId | null>(null);
 
   const openShifts = useLiveShifts().filter((s) => s.status === 'open');
-  const filtersActive = days.length > 0 || types.length > 0 || paths.length > 0 || locs.length > 0;
-  const matches = openShifts.filter((s) => {
-    if (days.length && !days.includes(s.day)) return false;
-    if (types.length && !types.includes(s.experience)) return false;
-    if (locs.length && !locs.includes(s.location)) return false;
-    if (paths.length) {
-      const p = pathsOf(s);
-      if (p !== null && !p.some((x) => paths.includes(x))) return false;
-    }
-    return true;
-  });
-  const nothingMatched = filtersActive && matches.length === 0;
-  const shown = nothingMatched ? openShifts : matches;
+  const shown = tier === null ? [] : openShifts.filter((s) => s.experience === tier);
+  const tierName = tier ? (EXPERIENCES.find((e) => e.id === tier)?.name ?? tier) : '';
 
   return (
     <View className="flex-1 bg-canvas dark:bg-slate-950">
@@ -119,7 +80,7 @@ export default function ExploreScreen() {
       >
         <PageTitle
           title="Explore"
-          sub="Real shadowing shifts at partner practices. Use the filters to find what fits."
+          sub="Real shadowing shifts at partner practices. Pick a session type to see what's open."
           left={<View className="flex-row items-center gap-2"><BackToHomeButton /><MenuButton /></View>}
         />
       </View>
@@ -136,77 +97,68 @@ export default function ExploreScreen() {
           </Card>
         )}
 
-        {/* Experience tiers */}
-        <View className="gap-3">
-          {EXPERIENCES.map((e) => (
-            <Card key={e.id} className="!p-4">
-              <Text className={`self-start rounded-full px-2.5 py-1 text-xs font-bold ${e.bg} ${e.text}`}>
-                {e.name}
-              </Text>
-              <Text className="mt-2.5 text-xs font-bold text-gray-900 dark:text-slate-100">{e.duration}</Text>
-              <Text className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">{e.desc}</Text>
-            </Card>
-          ))}
+        {/* Experience tiers: single-select buttons. Tap one and its shifts
+            open below; tap it again to close. */}
+        <View className="gap-4">
+          {EXPERIENCES.map((e) => {
+            const active = tier === e.id;
+            return (
+              <View key={e.id} className="relative">
+                {/* The "you are here" bubble: a soft halo in the tier's own
+                    color, sitting behind the active box. */}
+                <View
+                  pointerEvents="none"
+                  className={`absolute -inset-2 rounded-3xl ${e.bg} ${active ? 'opacity-100' : 'opacity-0'}`}
+                />
+                <Pressable
+                  onPress={() => setTier((t) => (t === e.id ? null : e.id))}
+                  className={`rounded-2xl border bg-white p-4 shadow-sm dark:bg-slate-900 ${
+                    active ? 'border-2 border-blue-600' : 'border-gray-100 dark:border-slate-800'
+                  }`}
+                >
+                  <View className="flex-row items-center justify-between">
+                    <Text className={`rounded-full px-2.5 py-1 text-xs font-bold ${e.bg} ${e.text}`}>
+                      {e.name}
+                    </Text>
+                    <View style={{ transform: [{ rotate: active ? '180deg' : '0deg' }] }}>
+                      <ChevronDown size={15} color="#9ca3af" />
+                    </View>
+                  </View>
+                  <Text className="mt-2.5 text-xs font-bold text-gray-900 dark:text-slate-100">{e.duration}</Text>
+                  <Text className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">{e.desc}</Text>
+                  <Text className={`mt-2 text-xs font-bold ${active ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'}`}>
+                    {active ? 'Hide shifts' : 'View shifts'}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })}
         </View>
 
-        {/* Filters */}
-        <View className="flex-row flex-wrap items-center gap-2">
-          <FilterSheet
-            label="Days"
-            options={DAYS.map((d) => ({ id: d, name: d }))}
-            selected={days}
-            onToggle={toggleIn(setDays)}
-            onClear={() => setDays([])}
-          />
-          <FilterSheet
-            label="Type"
-            options={EXPERIENCES.map((e) => ({ id: e.id, name: e.name }))}
-            selected={types}
-            onToggle={toggleIn(setTypes)}
-            onClear={() => setTypes([])}
-          />
-          <FilterSheet
-            label="Path"
-            options={TRACKS.map((t) => ({ id: t.id, name: t.name }))}
-            selected={paths}
-            onToggle={toggleIn(setPaths)}
-            onClear={() => setPaths([])}
-          />
-          <FilterSheet
-            label="Location"
-            options={[...new Set(openShifts.map((s) => s.location))]
-              .sort()
-              .map((l) => ({ id: l, name: l }))}
-            selected={locs}
-            onToggle={toggleIn(setLocs)}
-            onClear={() => setLocs([])}
-          />
-        </View>
-
-        {nothingMatched && (
-          <Card className="border-amber-200! bg-amber-50/60! dark:border-amber-900/60! dark:bg-amber-950/20!">
-            <Text className="text-sm text-gray-700 dark:text-slate-300">No shifts available.</Text>
-          </Card>
-        )}
-
-        {/* The student's own schedule, hidden until they've booked something —
-            an empty month is just clutter. Tapping opens the full Schedule. */}
-        {Object.keys(booked).length > 0 && (
+        {tier !== null && (
           <View>
-            <SectionLabel>Your schedule</SectionLabel>
-            <MyCalendar bookings={booked} onOpen={() => router.push('/schedule')} />
+            <SectionLabel>{tierName} shifts</SectionLabel>
+            {shown.length === 0 ? (
+              <Card>
+                <Text className="text-sm text-gray-500 dark:text-slate-400">
+                  No {tierName.toLowerCase()} shifts are open right now — check back soon, new ones
+                  post all the time.
+                </Text>
+              </Card>
+            ) : (
+              <View className="gap-3">
+                {shown.map((s) => (
+                  <ShiftCard key={s.id} shift={s} />
+                ))}
+              </View>
+            )}
           </View>
         )}
-
-        <View>
-          <SectionLabel>All shifts</SectionLabel>
-          <View className="gap-3">
-            {shown.map((s) => (
-              <ShiftCard key={s.id} shift={s} />
-            ))}
-          </View>
-        </View>
       </ScrollView>
+
+      {/* The schedule toggle floats over everything — one tap away whether or
+          not a tier is open. */}
+      <ScheduleFab bookings={booked} />
     </View>
   );
 }
