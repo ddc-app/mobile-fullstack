@@ -1,150 +1,60 @@
 import { useRouter } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Btn } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
-import { TRACKS, type TrackId } from '@/constants/tracks';
+import { Btn } from '@/components/ui';
+import { TRACK_HEX, TRACKS, type TrackId } from '@/constants/tracks';
 
 export default function OnboardingStepOneScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [sel, setSel] = useState<TrackId[]>([]);
-  const toggle = (id: TrackId) =>
-    setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const toggle = (id: TrackId) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   return (
     <View
-      style={[styles.container, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 32 }]}
+      className="flex-1 bg-white px-5 dark:bg-slate-950"
+      style={{ paddingTop: insets.top + 32, paddingBottom: insets.bottom + 32 }}
     >
-      <View style={styles.stepBar}>
+      <View className="mb-6 flex-row gap-1.5">
         {[1, 2, 3].map((i) => (
-          <View
-            key={i}
-            style={[styles.stepSeg, { backgroundColor: i === 1 ? C.primary : C.gray200 }]}
-          />
+          <View key={i} className={`h-1.5 flex-1 rounded-full ${i === 1 ? 'bg-blue-600' : 'bg-gray-200 dark:bg-slate-700'}`} />
         ))}
       </View>
-      <Text style={styles.stepLabel}>STEP 1 OF 3</Text>
-      <Text style={styles.title}>Choose your path</Text>
-      <Text style={styles.subtitle}>Pick the healthcare tracks you want to explore.</Text>
-      <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+      <Text className="mb-1 text-xs font-bold tracking-widest text-gray-400 dark:text-slate-500">STEP 1 OF 3</Text>
+      <Text className="mb-1 text-xl font-extrabold text-gray-900 dark:text-slate-100">Choose your path</Text>
+      <Text className="mb-5 text-sm text-gray-500 dark:text-slate-400">Pick the healthcare tracks you want to explore.</Text>
+      <ScrollView className="flex-1" contentContainerClassName="gap-3">
         {TRACKS.map((t) => {
           const on = sel.includes(t.id);
+          const Icon = t.icon;
           return (
             <Pressable
               key={t.id}
               onPress={() => toggle(t.id)}
-              style={[
-                styles.trackCard,
-                {
-                  backgroundColor: on ? t.bg : C.gray50,
-                  borderColor: on ? t.color : C.gray200,
-                },
-              ]}
+              className={`flex-row items-center gap-3 rounded-2xl border-2 p-3.5 ${on ? `border-blue-600 ${t.bg}` : 'border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-800/50'}`}
             >
-              <View style={[styles.trackIcon, { backgroundColor: on ? C.white : t.bg }]}>
-                <t.icon size={20} color={t.color} />
+              <View className={`h-[42px] w-[42px] items-center justify-center rounded-xl ${on ? 'bg-white dark:bg-slate-900' : t.bg}`}>
+                <Icon size={20} color={TRACK_HEX[t.id]} />
               </View>
-              <View style={styles.trackBody}>
-                <Text style={[styles.trackName, { color: on ? t.color : C.gray900 }]}>
-                  {t.name}
-                </Text>
-                <Text style={styles.trackDesc}>{t.desc}</Text>
+              <View className="flex-1">
+                <Text className={`text-sm font-bold ${on ? t.text : 'text-gray-900 dark:text-slate-100'}`}>{t.name}</Text>
+                <Text className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">{t.desc}</Text>
               </View>
               {on && (
-                <View style={[styles.checkBadge, { backgroundColor: t.color }]}>
-                  <Check size={12} color={C.white} strokeWidth={3} />
+                <View className={`h-[22px] w-[22px] items-center justify-center rounded-full ${t.solid}`}>
+                  <Check size={12} color="#ffffff" strokeWidth={3} />
                 </View>
               )}
             </Pressable>
           );
         })}
       </ScrollView>
-      <View style={styles.footer}>
+      <View className="mt-4">
         <Btn label="Next →" onPress={() => router.push('/onboarding/step-2')} />
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-    paddingHorizontal: 20,
-  },
-  stepBar: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: 24,
-  },
-  stepSeg: {
-    height: 6,
-    flex: 1,
-    borderRadius: 999,
-  },
-  stepLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.gray400,
-    marginBottom: 4,
-    letterSpacing: 2,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: C.gray900,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: C.gray500,
-    marginBottom: 20,
-  },
-  list: {
-    flex: 1,
-  },
-  listContent: {
-    gap: 12,
-  },
-  trackCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 2,
-  },
-  trackIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  trackBody: {
-    flex: 1,
-  },
-  trackName: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  trackDesc: {
-    fontSize: 12,
-    color: C.gray500,
-    marginTop: 1,
-  },
-  checkBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  footer: {
-    marginTop: 16,
-  },
-});

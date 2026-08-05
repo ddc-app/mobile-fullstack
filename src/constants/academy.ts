@@ -1925,16 +1925,31 @@ export function useAcademyProgress() {
   return { progress, markComplete };
 }
 
-/** Hex palette for each lesson tone (Tailwind 600/50/500 equivalents). */
-export const TONES: Record<LessonTone, { text: string; bg: string; solid: string }> = {
-  blue: { text: '#2563EB', bg: '#EFF6FF', solid: '#3B82F6' },
-  emerald: { text: '#059669', bg: '#ECFDF5', solid: '#10B981' },
-  amber: { text: '#D97706', bg: '#FFFBEB', solid: '#F59E0B' },
-  violet: { text: '#7C3AED', bg: '#F5F3FF', solid: '#8B5CF6' },
-  rose: { text: '#E11D48', bg: '#FFF1F2', solid: '#F43F5E' },
-  cyan: { text: '#0891B2', bg: '#ECFEFF', solid: '#06B6D4' },
-  indigo: { text: '#4F46E5', bg: '#EEF2FF', solid: '#6366F1' },
-  teal: { text: '#0D9488', bg: '#F0FDFA', solid: '#14B8A6' },
-  orange: { text: '#EA580C', bg: '#FFF7ED', solid: '#F97316' },
-  fuchsia: { text: '#C026D3', bg: '#FDF4FF', solid: '#D946EF' },
+/** Tailwind classes for each lesson tone, matching website/src/pages/Learn.tsx's TONES. */
+export const TONES: Record<LessonTone, { text: string; bg: string; solid: string; ring: string }> = {
+  blue: { text: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-950/40', solid: 'bg-blue-500', ring: 'border-blue-500' },
+  emerald: { text: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/40', solid: 'bg-emerald-500', ring: 'border-emerald-500' },
+  amber: { text: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/40', solid: 'bg-amber-500', ring: 'border-amber-500' },
+  violet: { text: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-50 dark:bg-violet-950/40', solid: 'bg-violet-500', ring: 'border-violet-500' },
+  rose: { text: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-50 dark:bg-rose-950/40', solid: 'bg-rose-500', ring: 'border-rose-500' },
+  cyan: { text: 'text-cyan-600 dark:text-cyan-400', bg: 'bg-cyan-50 dark:bg-cyan-950/40', solid: 'bg-cyan-500', ring: 'border-cyan-500' },
+  indigo: { text: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-950/40', solid: 'bg-indigo-500', ring: 'border-indigo-500' },
+  teal: { text: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-50 dark:bg-teal-950/40', solid: 'bg-teal-500', ring: 'border-teal-500' },
+  orange: { text: 'text-orange-600 dark:text-orange-400', bg: 'bg-orange-50 dark:bg-orange-950/40', solid: 'bg-orange-500', ring: 'border-orange-500' },
+  fuchsia: { text: 'text-fuchsia-600 dark:text-fuchsia-400', bg: 'bg-fuchsia-50 dark:bg-fuchsia-950/40', solid: 'bg-fuchsia-500', ring: 'border-fuchsia-500' },
+};
+
+/** lucide-react-native icons take a `color` prop, not a className — this is
+ *  TONES' `text` color (light-mode 600 shade) as a hex value for that prop. */
+export const TONE_HEX: Record<LessonTone, string> = {
+  blue: '#2563EB',
+  emerald: '#059669',
+  amber: '#D97706',
+  violet: '#7C3AED',
+  rose: '#E11D48',
+  cyan: '#0891B2',
+  indigo: '#4F46E5',
+  teal: '#0D9488',
+  orange: '#EA580C',
+  fuchsia: '#C026D3',
 };

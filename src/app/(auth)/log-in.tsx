@@ -1,70 +1,54 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Check } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
-import { Btn, Field } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { BackHeader, Btn, Field } from '@/components/ui';
+import { setLoggedIn } from '@/constants/auth-store';
 
 export default function LogInScreen() {
   const router = useRouter();
+  const [stayLoggedIn, setStayLoggedIn] = useState(true);
+
+  const submit = () => {
+    setLoggedIn(stayLoggedIn);
+    router.replace('/(tabs)/home');
+  };
+
   return (
-    <View style={styles.container}>
-      <View>
-        <Text style={styles.title}>Log In</Text>
-        <Text style={styles.subtitle}>Welcome back!</Text>
-      </View>
-      <View style={styles.fields}>
-        <Field label="Email" keyboardType="email-address" autoCapitalize="none" />
-        <Field label="Password" secureTextEntry />
-        <Text style={styles.forgot} onPress={() => router.push('/forgot-password')}>
-          Forgot password?
+    <View className="flex-1 bg-white dark:bg-slate-950">
+      <BackHeader onBack={() => router.back()} />
+      <View className="flex-1 justify-center gap-6 px-5">
+        <View>
+          <Text className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Log In</Text>
+          <Text className="mt-1 text-sm text-gray-500 dark:text-slate-400">Welcome back!</Text>
+        </View>
+        <View className="gap-4">
+          <Field label="Email" keyboardType="email-address" autoCapitalize="none" />
+          <Field label="Password" secureTextEntry />
+          <Text
+            className="-mt-1 text-right text-sm font-semibold text-blue-600 dark:text-blue-400"
+            onPress={() => router.push('/forgot-password')}
+          >
+            Forgot password?
+          </Text>
+        </View>
+        <Pressable className="flex-row items-center gap-2.5" onPress={() => setStayLoggedIn((v) => !v)}>
+          <View
+            className={`h-4 w-4 items-center justify-center rounded border-2 ${stayLoggedIn ? 'border-blue-600 bg-blue-600' : 'border-gray-300 dark:border-slate-600'}`}
+          >
+            {stayLoggedIn && <Check size={11} color="#ffffff" strokeWidth={3} />}
+          </View>
+          <Text className="text-sm text-gray-600 dark:text-slate-400">Stay logged in</Text>
+        </Pressable>
+        <Btn label="Log In" onPress={submit} />
+        <Text className="text-center text-sm text-gray-500 dark:text-slate-400">
+          No account?{' '}
+          <Text className="font-semibold text-blue-600 dark:text-blue-400" onPress={() => router.push('/sign-up')}>
+            Sign Up
+          </Text>
         </Text>
       </View>
-      <Btn label="Log In" onPress={() => router.replace('/(tabs)/home')} />
-      <Text style={styles.footer}>
-        No account?{' '}
-        <Text style={styles.link} onPress={() => router.push('/sign-up')}>
-          Sign Up
-        </Text>
-      </Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-    paddingHorizontal: 20,
-    justifyContent: 'center',
-    gap: 24,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: C.gray500,
-    marginTop: 4,
-  },
-  fields: {
-    gap: 16,
-  },
-  forgot: {
-    color: C.primary,
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'right',
-    marginTop: -4,
-  },
-  footer: {
-    textAlign: 'center',
-    fontSize: 14,
-    color: C.gray500,
-  },
-  link: {
-    color: C.primary,
-    fontWeight: '600',
-  },
-});

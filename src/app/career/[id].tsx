@@ -1,0 +1,130 @@
+/**
+ * Career path detail — native mirror of website/src/pages/CareerPath.tsx.
+ * Reached from the landing page's "Explore Your Path" cards, before signup.
+ */
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Play } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Btn } from '@/components/ui';
+import { CAREER_PATHS, CAREER_PATH_HEX, careerPathById } from '@/constants/career-paths';
+
+function Section({ label, tone, children }: { label: string; tone: string; children: ReactNode }) {
+  return (
+    <View className="border-t border-gray-100 py-6 first:border-t-0 first:pt-0 dark:border-slate-800">
+      <Text className={`mb-3 text-xs font-extrabold tracking-widest uppercase ${tone}`}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+export default function CareerPathScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const path = careerPathById(id);
+  const Icon = path.icon;
+  const others = CAREER_PATHS.filter((p) => p.id !== path.id);
+
+  return (
+    <View className="flex-1 bg-white dark:bg-slate-950">
+      {/* Hero, tinted with the path's color */}
+      <View className={`border-b border-black/5 px-6 pb-8 dark:border-white/5 ${path.bg}`} style={{ paddingTop: insets.top + 16 }}>
+        <Pressable onPress={() => router.back()}>
+          <Text className="text-sm font-semibold text-gray-500 underline dark:text-slate-400">All paths</Text>
+        </Pressable>
+
+        <View className="mt-5 flex-row items-center gap-3.5">
+          <View className={`h-14 w-14 items-center justify-center rounded-2xl ${path.solid}`}>
+            <Icon size={26} color="#ffffff" />
+          </View>
+          <View className="flex-1">
+            <Text className={`text-xs font-extrabold tracking-widest uppercase ${path.text}`}>Career Path</Text>
+            <Text className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+              {path.name}
+            </Text>
+          </View>
+        </View>
+        <Text className="mt-3 text-base leading-relaxed text-gray-600 dark:text-slate-300">{path.tagline}</Text>
+      </View>
+
+      <ScrollView className="flex-1" contentContainerClassName="px-6 py-6">
+        {/* Video placeholder, branded to the path */}
+        <View className={`aspect-video items-center justify-center gap-2 rounded-2xl border border-black/5 dark:border-white/5 ${path.bg}`}>
+          <View className={`h-14 w-14 items-center justify-center rounded-full ${path.solid}`}>
+            <Play size={22} color="#ffffff" fill="#ffffff" />
+          </View>
+          <Text className={`text-sm font-bold ${path.text}`}>A Day in the Life: {path.shortName}</Text>
+          <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</Text>
+        </View>
+
+        <Section label="Overview" tone={path.text}>
+          <Text className="leading-relaxed text-gray-700 dark:text-slate-300">{path.summary}</Text>
+        </Section>
+
+        <Section label="A Day in the Life" tone={path.text}>
+          <View className="gap-2.5">
+            {path.dayInLife.map((line) => (
+              <View key={line} className="flex-row items-start gap-2.5">
+                <View className={`mt-2 h-1.5 w-1.5 rounded-full ${path.solid}`} />
+                <Text className="flex-1 text-sm leading-relaxed text-gray-700 dark:text-slate-300">{line}</Text>
+              </View>
+            ))}
+          </View>
+        </Section>
+
+        <Section label="Path to Get There" tone={path.text}>
+          <Text className="leading-relaxed text-gray-700 dark:text-slate-300">{path.education}</Text>
+        </Section>
+
+        <Section label="Roles You Might Explore" tone={path.text}>
+          <View className="flex-row flex-wrap gap-2">
+            {path.roles.map((r) => (
+              <View key={r} className={`rounded-full px-3 py-1 ${path.bg}`}>
+                <Text className={`text-xs font-bold ${path.text}`}>{r}</Text>
+              </View>
+            ))}
+          </View>
+        </Section>
+
+        <Section label="Skills You'll Build" tone={path.text}>
+          <View className="flex-row flex-wrap gap-2">
+            {path.skills.map((s) => (
+              <View key={s} className="rounded-full bg-gray-100 px-3 py-1 dark:bg-slate-800">
+                <Text className="text-xs font-semibold text-gray-600 dark:text-slate-300">{s}</Text>
+              </View>
+            ))}
+          </View>
+        </Section>
+
+        <View className="mt-1 gap-3">
+          <Btn label="Start this path" onPress={() => router.push('/sign-up')} />
+          <Btn label="Talk to the AI Advisor" variant="secondary" onPress={() => router.push('/log-in')} />
+        </View>
+
+        <View className="mt-10 border-t border-gray-100 pt-6 dark:border-slate-800">
+          <Text className="mb-3 text-xs font-extrabold tracking-widest text-gray-400 uppercase dark:text-slate-500">
+            Other paths
+          </Text>
+          <View className="flex-row flex-wrap gap-2.5">
+            {others.map((p) => {
+              const OtherIcon = p.icon;
+              return (
+                <Pressable
+                  key={p.id}
+                  onPress={() => router.replace(`/career/${p.id}`)}
+                  className="flex-row items-center gap-2 rounded-full border border-gray-200 bg-white px-3.5 py-2 dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <OtherIcon size={15} color={CAREER_PATH_HEX[p.id]} />
+                  <Text className="text-sm font-semibold text-gray-700 dark:text-slate-300">{p.shortName}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}

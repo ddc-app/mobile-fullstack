@@ -1,23 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader, Btn } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
-import {
-  completeApplication,
-  hoursForShift,
-  liveShiftById,
-  useApplications,
-} from '@/constants/program';
+import { BackHeader, Btn } from '@/components/ui';
+import { completeApplication, hoursForShift, liveShiftById, useApplications } from '@/constants/program';
 
 const MAX = 500;
 
@@ -27,16 +14,15 @@ export default function ReflectionScreen() {
   const [text, setText] = useState('');
   const { app: appParam } = useLocalSearchParams<{ app?: string }>();
   const apps = useApplications();
-  const app =
-    apps.find((a) => a.id === appParam) ?? apps.find((a) => a.checkedInAt && !a.completedAt);
+  const app = apps.find((a) => a.id === appParam) ?? apps.find((a) => a.checkedInAt && !a.completedAt);
 
   if (!app) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
         <BackHeader title="Post-Shift Reflection" />
-        <View style={styles.body}>
-          <View style={styles.shiftInfo}>
-            <Text style={styles.shiftInfoText}>
+        <View className="flex-1 px-5 py-4">
+          <View className="rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+            <Text className="text-xs font-semibold text-gray-600 dark:text-slate-400">
               Check in to a shift first, then reflect on it here.
             </Text>
           </View>
@@ -50,33 +36,36 @@ export default function ReflectionScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { paddingTop: insets.top }]}
+      className="flex-1 bg-canvas dark:bg-slate-950"
+      style={{ paddingTop: insets.top }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <BackHeader title="Post-Shift Reflection" />
-      <View style={styles.body}>
-        <View style={styles.shiftInfo}>
-          <Text style={styles.shiftInfoText}>
+      <View className="flex-1 gap-4 px-5 py-4">
+        <View className="rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+          <Text className="text-xs font-semibold text-gray-600 dark:text-slate-400">
             {s.title} · {s.date} · {hours} hrs
           </Text>
         </View>
-        <Text style={styles.prompt}>What did you observe, learn, or find surprising today?</Text>
-        <View style={styles.textareaWrap}>
+        <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">
+          What did you observe, learn, or find surprising today?
+        </Text>
+        <View className="flex-1">
           <TextInput
             value={text}
             onChangeText={(t) => setText(t.slice(0, MAX))}
             placeholder="Write your reflection here..."
-            placeholderTextColor={C.gray400}
+            placeholderTextColor="#9ca3af"
             multiline
             textAlignVertical="top"
-            style={styles.textarea}
+            className="min-h-[200px] flex-1 rounded-2xl border-[1.5px] border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100"
           />
-          <Text style={styles.counter}>
+          <Text className="mt-1.5 text-right text-xs font-medium text-gray-400 dark:text-slate-500">
             {text.length}/{MAX}
           </Text>
         </View>
       </View>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+      <View className="border-t border-gray-200 px-5 pt-3 dark:border-slate-700" style={{ paddingBottom: insets.bottom + 16 }}>
         <Btn
           label="Submit Reflection"
           onPress={() => {
@@ -89,61 +78,3 @@ export default function ReflectionScreen() {
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-  },
-  body: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 16,
-  },
-  shiftInfo: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: C.gray50,
-    borderWidth: 1,
-    borderColor: C.gray200,
-  },
-  shiftInfoText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: C.gray600,
-  },
-  prompt: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  textareaWrap: {
-    flex: 1,
-  },
-  textarea: {
-    flex: 1,
-    minHeight: 200,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 16,
-    fontSize: 14,
-    backgroundColor: C.gray50,
-    borderWidth: 1.5,
-    borderColor: C.gray200,
-    color: C.gray900,
-  },
-  counter: {
-    fontSize: 12,
-    color: C.gray400,
-    textAlign: 'right',
-    marginTop: 6,
-    fontWeight: '500',
-  },
-  footer: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: C.gray200,
-  },
-});

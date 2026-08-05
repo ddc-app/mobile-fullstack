@@ -3,10 +3,6 @@
  * PORTED from website/src/lib/shifts.ts (keep shifts in sync; placeholders
  * until the real schedule arrives).
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
-
-
 // ── Schedule vocabulary ─────────────────────────────────────────────────────
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -33,6 +29,7 @@ export interface Experience {
   name: string;
   duration: string;
   desc: string;
+  /** Tailwind classes, matching website/src/lib/shifts.ts. */
   text: string;
   bg: string;
   solid: string;
@@ -44,27 +41,27 @@ export const EXPERIENCES: Experience[] = [
     name: 'Introductory',
     duration: '4-hour session',
     desc: 'Designed for students exploring healthcare for the first time.',
-    text: '#2563EB',
-    bg: '#EFF6FF',
-    solid: '#2563EB',
+    text: 'text-blue-600 dark:text-blue-400',
+    bg: 'bg-blue-50 dark:bg-blue-950/40',
+    solid: 'bg-blue-600',
   },
   {
     id: 'standard',
     name: 'Standard',
     duration: '8-hour session · full clinic day',
     desc: 'Observe patient flow, procedures, and provider interactions across a whole day.',
-    text: '#059669',
-    bg: '#ECFDF5',
-    solid: '#10B981',
+    text: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/40',
+    solid: 'bg-emerald-500',
   },
   {
     id: 'longitudinal',
     name: 'Longitudinal',
     duration: '3–5 visits · about 24–40 hours',
     desc: 'Return to the same mentor for a deeper look at continuity of care and the real day-to-day.',
-    text: '#7C3AED',
-    bg: '#F5F3FF',
-    solid: '#8B5CF6',
+    text: 'text-violet-600 dark:text-violet-400',
+    bg: 'bg-violet-50 dark:bg-violet-950/40',
+    solid: 'bg-violet-500',
   },
 ];
 
@@ -259,62 +256,3 @@ export const STATIC_REQUIREMENTS = [
   'Photo ID',
 ];
 
-// ── Availability preferences ────────────────────────────────────────────────
-
-export interface ShiftPrefs {
-  days: DayCode[];
-  blocks: TimeBlockId[];
-}
-
-const PREFS_KEY = 'shadow360-shift-prefs';
-
-export function useShiftPrefs() {
-  const [prefs, setPrefs] = useState<ShiftPrefs>({ days: [], blocks: [] });
-
-  useEffect(() => {
-    AsyncStorage.getItem(PREFS_KEY).then((raw) => {
-      if (raw) {
-        try {
-          setPrefs(JSON.parse(raw));
-        } catch {
-          // ignore corrupt data
-        }
-      }
-    });
-  }, []);
-
-  const update = useCallback((fn: (p: ShiftPrefs) => ShiftPrefs) => {
-    setPrefs((p) => {
-      const next = fn(p);
-      AsyncStorage.setItem(PREFS_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, []);
-
-  const toggleDay = useCallback(
-    (d: DayCode) =>
-      update((p) => ({
-        ...p,
-        days: p.days.includes(d) ? p.days.filter((x) => x !== d) : [...p.days, d],
-      })),
-    [update],
-  );
-  const toggleBlock = useCallback(
-    (b: TimeBlockId) =>
-      update((p) => ({
-        ...p,
-        blocks: p.blocks.includes(b) ? p.blocks.filter((x) => x !== b) : [...p.blocks, b],
-      })),
-    [update],
-  );
-
-  return { prefs, toggleDay, toggleBlock };
-}
-
-/** A shift is recommended when it fits both the preferred days and time blocks. */
-export function matchesPrefs(shift: Shift, prefs: ShiftPrefs): boolean {
-  if (prefs.days.length === 0 && prefs.blocks.length === 0) return false;
-  const dayOk = prefs.days.length === 0 || prefs.days.includes(shift.day);
-  const blockOk = prefs.blocks.length === 0 || prefs.blocks.includes(shift.block);
-  return dayOk && blockOk;
-}

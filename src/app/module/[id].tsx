@@ -13,12 +13,13 @@ import {
   X,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LessonBlocks } from '@/components/lesson-blocks';
-import { BackHeader, Btn } from '@/components/ui-kit';
+import { BackHeader, Btn, SectionLabel } from '@/components/ui';
 import {
+  TONE_HEX,
   TONES,
   academyModuleById,
   useAcademyProgress,
@@ -26,7 +27,6 @@ import {
   type QuizQuestion,
 } from '@/constants/academy';
 import { EXAM_MINUTES, useAssessmentResult } from '@/constants/assessment';
-import { Palette as C } from '@/constants/design';
 
 // ─── Quick check ─────────────────────────────────────────────────────────────
 
@@ -63,64 +63,59 @@ function QuickCheck({
   };
 
   return (
-    <View style={{ gap: 14 }}>
-      {/* progress dots */}
-      <View style={{ flexDirection: 'row', gap: 6 }}>
+    <View className="gap-3.5">
+      <View className="flex-row gap-1.5">
         {quiz.map((_, i) => (
           <View
             key={i}
-            style={[
-              qcStyles.dot,
-              { backgroundColor: i < qi || (i === qi && answered) ? tone.solid : C.gray200 },
-            ]}
+            className={`h-1.5 flex-1 rounded-full ${i < qi || (i === qi && answered) ? tone.solid : 'bg-gray-200 dark:bg-slate-700'}`}
           />
         ))}
       </View>
-      <Text style={qcStyles.counter}>
+      <Text className="text-xs font-bold text-gray-400 dark:text-slate-500">
         Question {qi + 1} of {quiz.length}
       </Text>
-      <Text style={qcStyles.question}>{question.question}</Text>
-      <View style={{ gap: 8 }}>
+      <Text className="text-base leading-snug font-extrabold text-gray-900 dark:text-slate-100">
+        {question.question}
+      </Text>
+      <View className="gap-2">
         {question.options.map((opt, idx) => {
           const isCorrect = idx === question.correct;
           const isChosen = idx === selected;
-          let border: string = C.gray200;
-          let bg: string = C.gray50;
-          let color: string = C.gray700;
+          let cls = 'border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-800/50';
+          let textCls = 'text-gray-700 dark:text-slate-300';
           if (answered && isCorrect) {
-            border = '#10B981';
-            bg = '#ECFDF5';
-            color = '#047857';
+            cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40';
+            textCls = 'text-emerald-700 dark:text-emerald-300';
           } else if (answered && isChosen && !isCorrect) {
-            border = '#F87171';
-            bg = '#FEF2F2';
-            color = '#B91C1C';
+            cls = 'border-red-400 bg-red-50 dark:bg-red-950/40';
+            textCls = 'text-red-700 dark:text-red-300';
           }
           return (
             <Pressable
               key={opt}
               disabled={answered}
               onPress={() => pick(idx)}
-              style={[qcStyles.option, { borderColor: border, backgroundColor: bg }]}
+              className={`flex-row items-center justify-between gap-2.5 rounded-2xl border-2 p-3.5 ${cls}`}
             >
-              <Text style={[qcStyles.optionText, { color }]}>{opt}</Text>
+              <Text className={`flex-1 text-sm font-semibold ${textCls}`}>{opt}</Text>
               {answered && isCorrect && <Check size={16} color="#059669" strokeWidth={3} />}
-              {answered && isChosen && !isCorrect && <X size={16} color="#EF4444" strokeWidth={3} />}
+              {answered && isChosen && !isCorrect && <X size={16} color="#ef4444" strokeWidth={3} />}
             </Pressable>
           );
         })}
       </View>
       {answered && (
-        <View style={[qcStyles.explain, { backgroundColor: tone.bg }]}>
-          <Text style={[qcStyles.explainTitle, { color: tone.text }]}>
+        <View className={`rounded-xl p-3 ${tone.bg}`}>
+          <Text className={`text-sm font-bold ${tone.text}`}>
             {selected === question.correct ? 'Nice, correct!' : 'Good try.'}
           </Text>
-          <Text style={qcStyles.explainBody}>{question.explanation}</Text>
+          <Text className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-slate-300">
+            {question.explanation}
+          </Text>
         </View>
       )}
-      {answered && (
-        <Btn label={isLast ? 'See my results' : 'Next question'} onPress={next} />
-      )}
+      {answered && <Btn label={isLast ? 'See my results' : 'Next question'} onPress={next} className="w-full" />}
     </View>
   );
 }
@@ -154,77 +149,81 @@ function AssessmentScreen({ module }: { module: AcademyModule }) {
   const Icon = module.icon;
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-white dark:bg-slate-950">
       <View style={{ paddingTop: insets.top }}>
         <BackHeader title="Readiness Academy" />
       </View>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.hero, { backgroundColor: t.bg }]}>
-          <Icon size={44} color={t.text} />
+      <ScrollView contentContainerClassName="px-5 pt-5 pb-10">
+        <View className={`mb-4 h-[120px] items-center justify-center rounded-3xl ${t.bg}`}>
+          <Icon size={44} color={TONE_HEX[module.tone]} />
         </View>
-        <Text style={[styles.moduleEyebrow, { color: t.text }]}>CERTIFICATION</Text>
-        <Text style={styles.moduleTitle}>{module.title}</Text>
-        <Text style={styles.moduleObjective}>{module.objective}</Text>
+        <Text className={`text-xs font-extrabold tracking-widest ${t.text}`}>CERTIFICATION</Text>
+        <Text className="mt-1 text-2xl font-extrabold text-gray-900 dark:text-slate-100">{module.title}</Text>
+        <Text className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-slate-400">{module.objective}</Text>
 
-        <Text style={styles.sectionLabel}>BEFORE YOU START</Text>
-        <View style={{ gap: 10 }}>
+        <SectionLabel className="mt-5">Before you start</SectionLabel>
+        <View className="gap-2.5">
           {ASSESSMENT_STEPS.map(({ icon: StepIcon, text }) => (
-            <View key={text} style={styles.stepRow}>
-              <View style={styles.stepIcon}>
+            <View key={text} className="flex-row items-start gap-2.5">
+              <View className="h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-emerald-50 dark:bg-emerald-950/40">
                 <StepIcon size={15} color="#059669" />
               </View>
-              <Text style={[styles.bodyText, { flex: 1 }]}>{text}</Text>
+              <Text className="flex-1 text-sm leading-relaxed text-gray-600 dark:text-slate-400">{text}</Text>
             </View>
           ))}
         </View>
 
-        <Text style={styles.sectionLabel}>WHAT YOU'LL EARN</Text>
-        <View style={{ gap: 10 }}>
+        <SectionLabel className="mt-5">What you'll earn</SectionLabel>
+        <View className="gap-2.5">
           {ASSESSMENT_REWARDS.map(({ icon: RewardIcon, title, desc }) => (
-            <View key={title} style={styles.rewardCard}>
-              <View style={styles.stepIcon}>
+            <View
+              key={title}
+              className="flex-row items-start gap-3 rounded-2xl border border-gray-100 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <View className="h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-emerald-50 dark:bg-emerald-950/40">
                 <RewardIcon size={18} color="#059669" />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.rewardTitle}>{title}</Text>
-                <Text style={styles.bodyText}>{desc}</Text>
+              <View className="flex-1">
+                <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">{title}</Text>
+                <Text className="text-sm leading-relaxed text-gray-600 dark:text-slate-400">{desc}</Text>
               </View>
             </View>
           ))}
         </View>
 
         {result && (
-          <View style={styles.lastAttempt}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.lastAttemptLabel}>LAST ATTEMPT</Text>
-              <Text style={styles.lastAttemptScore}>
+          <View className="mt-5 flex-row items-center gap-2.5 rounded-2xl border border-gray-100 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+            <View className="flex-1">
+              <Text className="text-[10px] font-extrabold tracking-widest text-gray-400 dark:text-slate-500">
+                LAST ATTEMPT
+              </Text>
+              <Text className="mt-0.5 text-sm font-bold text-gray-900 dark:text-slate-100">
                 {result.pct}% · {result.correct}/{result.total} correct
               </Text>
             </View>
             <View
-              style={[
-                styles.passChip,
-                { backgroundColor: result.passed ? '#ECFDF5' : '#FFFBEB' },
-              ]}
+              className={`rounded-full px-3 py-1.5 ${result.passed ? 'bg-emerald-50 dark:bg-emerald-950/40' : 'bg-amber-50 dark:bg-amber-950/40'}`}
             >
-              <Text style={{ fontSize: 11, fontWeight: '700', color: result.passed ? '#059669' : '#D97706' }}>
+              <Text
+                className={`text-[11px] font-bold ${result.passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}
+              >
                 {result.passed ? 'Passed' : 'Not passed yet'}
               </Text>
             </View>
           </View>
         )}
 
-        <View style={styles.launchCard}>
-          <Text style={styles.launchTitle}>Ready to prove it?</Text>
-          <Text style={styles.bodyText}>
-            {EXAM_MINUTES} minutes on the clock. You can retake the assessment if you don't pass the
-            first time.
+        <View className="mt-5 items-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-[18px] dark:border-emerald-900/60 dark:bg-emerald-950/30">
+          <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">Ready to prove it?</Text>
+          <Text className="text-center text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+            {EXAM_MINUTES} minutes on the clock. You can retake the assessment if you don't pass the first time.
           </Text>
-          <Pressable style={styles.launchBtn} onPress={() => router.push('/assessment')}>
-            <Rocket size={16} color={C.white} />
-            <Text style={styles.launchBtnText}>
-              {result ? 'Retake Assessment' : 'Launch Assessment'}
-            </Text>
+          <Pressable
+            className="mt-2.5 w-full flex-row items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3.5 active:opacity-80"
+            onPress={() => router.push('/assessment')}
+          >
+            <Rocket size={16} color="#ffffff" />
+            <Text className="text-sm font-bold text-white">{result ? 'Retake Assessment' : 'Launch Assessment'}</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -251,56 +250,60 @@ export default function ModuleScreen() {
   const Icon = module.icon;
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-white dark:bg-slate-950">
       <View style={{ paddingTop: insets.top }}>
         <BackHeader title="Readiness Academy" />
       </View>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.hero, { backgroundColor: t.bg }]}>
-          <Icon size={44} color={t.text} />
+      <ScrollView contentContainerClassName="px-5 pt-5 pb-10">
+        <View className={`mb-4 h-[120px] items-center justify-center rounded-3xl ${t.bg}`}>
+          <Icon size={44} color={TONE_HEX[module.tone]} />
         </View>
-        <Text style={[styles.moduleEyebrow, { color: t.text }]}>MODULE {module.number}</Text>
-        <Text style={styles.moduleTitle}>{module.title}</Text>
-        <Text style={styles.moduleObjective}>{module.objective}</Text>
+        <Text className={`text-xs font-extrabold tracking-widest ${t.text}`}>MODULE {module.number}</Text>
+        <Text className="mt-1 text-2xl font-extrabold text-gray-900 dark:text-slate-100">{module.title}</Text>
+        <Text className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-slate-400">{module.objective}</Text>
 
         {phase === 'content' && (
           <>
-            <View style={styles.divider} />
+            <View className="my-5 h-px bg-gray-100 dark:bg-slate-800" />
             {module.lesson ? (
               <LessonBlocks blocks={module.lesson} />
             ) : (
-              <View style={{ gap: 18 }}>
+              <View className="gap-[18px]">
                 <View>
-                  <Text style={styles.sectionLabel}>WHAT YOU'LL COVER</Text>
-                  <View style={{ gap: 8 }}>
+                  <SectionLabel>What you'll cover</SectionLabel>
+                  <View className="gap-2">
                     {module.topics.map((topic) => (
-                      <View key={topic} style={styles.topicRow}>
-                        <View style={[styles.topicDot, { backgroundColor: t.solid }]} />
-                        <Text style={[styles.bodyText, { flex: 1 }]}>{topic}</Text>
+                      <View key={topic} className="flex-row items-start gap-2.5">
+                        <View className={`mt-1.5 h-1.5 w-1.5 rounded-full ${t.solid}`} />
+                        <Text className="flex-1 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+                          {topic}
+                        </Text>
                       </View>
                     ))}
                   </View>
                 </View>
                 <View>
-                  <Text style={styles.sectionLabel}>OVERVIEW</Text>
-                  <Text style={styles.bodyText}>{module.summary}</Text>
+                  <SectionLabel>Overview</SectionLabel>
+                  <Text className="text-sm leading-relaxed text-gray-600 dark:text-slate-400">{module.summary}</Text>
                 </View>
               </View>
             )}
-            <View style={styles.quizPrompt}>
-              <Text style={styles.launchTitle}>Done reading? Test yourself.</Text>
-              <Text style={styles.bodyText}>
+            <View className="mt-6 items-center gap-1 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+              <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">
+                Done reading? Test yourself.
+              </Text>
+              <Text className="text-sm leading-relaxed text-gray-600 dark:text-slate-400">
                 5 quick questions with instant feedback. No pass or fail.
               </Text>
-              <Btn label="Start the quick check" onPress={() => setPhase('quiz')} style={{ marginTop: 10 }} />
+              <Btn label="Start the quick check" onPress={() => setPhase('quiz')} className="mt-2.5 w-full" />
             </View>
           </>
         )}
 
         {phase === 'quiz' && (
           <>
-            <View style={styles.divider} />
-            <Text style={styles.sectionLabel}>QUICK CHECK</Text>
+            <View className="my-5 h-px bg-gray-100 dark:bg-slate-800" />
+            <SectionLabel>Quick check</SectionLabel>
             <QuickCheck
               quiz={module.quiz}
               tone={t}
@@ -313,14 +316,14 @@ export default function ModuleScreen() {
         )}
 
         {phase === 'done' && (
-          <View style={styles.doneCard}>
-            <View style={[styles.doneIcon, { backgroundColor: t.bg }]}>
-              <PartyPopper size={28} color={t.text} />
+          <View className="mt-6 items-center gap-2 rounded-[20px] border border-gray-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
+            <View className={`h-16 w-16 items-center justify-center rounded-full ${t.bg}`}>
+              <PartyPopper size={28} color={TONE_HEX[module.tone]} />
             </View>
-            <Text style={styles.doneTitle}>Nice work!</Text>
-            <Text style={[styles.bodyText, { textAlign: 'center' }]}>
-              You got {score} of {module.quiz.length} right on the quick check. That's just for fun,
-              there's no pass or fail here.
+            <Text className="text-xl font-extrabold text-gray-900 dark:text-slate-100">Nice work!</Text>
+            <Text className="text-center text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+              You got {score} of {module.quiz.length} right on the quick check. That's just for fun, there's no pass
+              or fail here.
             </Text>
             <Btn
               label={progress[module.id] ? 'Module complete' : 'Mark module complete'}
@@ -328,243 +331,12 @@ export default function ModuleScreen() {
                 markComplete(module.id);
                 router.back();
               }}
-              style={{ marginTop: 12 }}
+              className="mt-3 w-full"
             />
-            <Btn label="Back to Academy" variant="ghost" onPress={() => router.back()} />
+            <Btn label="Back to Academy" variant="ghost" onPress={() => router.back()} className="w-full" />
           </View>
         )}
       </ScrollView>
     </View>
   );
 }
-
-const qcStyles = StyleSheet.create({
-  dot: {
-    flex: 1,
-    height: 5,
-    borderRadius: 999,
-  },
-  counter: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.gray400,
-  },
-  question: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: C.gray900,
-    lineHeight: 23,
-  },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    borderWidth: 2,
-    borderRadius: 14,
-    padding: 14,
-  },
-  optionText: {
-    fontSize: 13,
-    fontWeight: '600',
-    flex: 1,
-    lineHeight: 18,
-  },
-  explain: {
-    borderRadius: 12,
-    padding: 12,
-    gap: 4,
-  },
-  explainTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  explainBody: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: C.gray600,
-  },
-});
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  hero: {
-    height: 120,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  moduleEyebrow: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 2,
-  },
-  moduleTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: C.gray900,
-    marginTop: 4,
-  },
-  moduleObjective: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: C.gray600,
-    marginTop: 8,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: C.gray100,
-    marginVertical: 20,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    color: C.gray400,
-    marginTop: 20,
-    marginBottom: 10,
-  },
-  bodyText: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: C.gray600,
-  },
-  topicRow: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'flex-start',
-  },
-  topicDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginTop: 7,
-  },
-  quizPrompt: {
-    marginTop: 24,
-    backgroundColor: C.gray50,
-    borderWidth: 1,
-    borderColor: C.gray200,
-    borderRadius: 16,
-    padding: 16,
-    gap: 4,
-    alignItems: 'center',
-  },
-  doneCard: {
-    marginTop: 24,
-    backgroundColor: C.white,
-    borderWidth: 1,
-    borderColor: C.gray200,
-    borderRadius: 20,
-    padding: 24,
-    alignItems: 'center',
-    gap: 8,
-  },
-  doneIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  doneTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  stepRow: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'flex-start',
-  },
-  stepIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    backgroundColor: '#ECFDF5',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rewardCard: {
-    flexDirection: 'row',
-    gap: 12,
-    backgroundColor: C.white,
-    borderWidth: 1,
-    borderColor: C.gray200,
-    borderRadius: 16,
-    padding: 14,
-    alignItems: 'flex-start',
-  },
-  rewardTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  lastAttempt: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: C.white,
-    borderWidth: 1,
-    borderColor: C.gray200,
-    borderRadius: 16,
-    padding: 14,
-    marginTop: 20,
-  },
-  lastAttemptLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    color: C.gray400,
-  },
-  lastAttemptScore: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-    marginTop: 2,
-  },
-  passChip: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
-  launchCard: {
-    marginTop: 20,
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    borderRadius: 16,
-    padding: 18,
-    gap: 6,
-    alignItems: 'center',
-  },
-  launchTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  launchBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#10B981',
-    borderRadius: 16,
-    paddingVertical: 14,
-    width: '100%',
-    marginTop: 10,
-  },
-  launchBtnText: {
-    color: C.white,
-    fontWeight: '700',
-    fontSize: 14,
-  },
-});

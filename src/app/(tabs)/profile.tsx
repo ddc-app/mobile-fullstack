@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { CheckCircle } from 'lucide-react-native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Av, Btn, ProgressBar, Tag } from '@/components/ui-kit';
+import { MenuButton } from '@/components/sidebar';
+import { Av, BackToHomeButton, Btn, Card, PageTitle, ProgressBar, SectionLabel, Tag } from '@/components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '@/constants/academy';
-import { Palette as C } from '@/constants/design';
 import { STUDENT, liveShiftById, useApplications } from '@/constants/program';
 
 export default function ProfileScreen() {
@@ -14,200 +14,101 @@ export default function ProfileScreen() {
   const { progress } = useAcademyProgress();
   const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
   const doneModules = modules.filter((m) => progress[m.id]);
-  const academyPct = Math.round((doneModules.length / modules.length) * 100);
+  const trackPct = Math.round((doneModules.length / modules.length) * 100);
   const completed = useApplications().filter((a) => a.completedAt);
-  const verifiedHours = completed
-    .filter((a) => a.hoursVerified)
-    .reduce((sum, a) => sum + (a.hours ?? 0), 0);
+  const verifiedHours = completed.filter((a) => a.hoursVerified).reduce((s, a) => s + (a.hours ?? 0), 0);
   const stats = [
     { label: 'Hours', v: String(verifiedHours) },
     { label: 'Shifts', v: String(completed.length) },
-    { label: 'Modules', v: `${doneModules.length}/${modules.length}` },
+    { label: 'Modules', v: String(doneModules.length) },
   ];
+
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Av size={76} initials={STUDENT.initials} color={C.primary} />
-        <Text style={styles.name}>{STUDENT.name}</Text>
-        <Text style={styles.school}>
-          {STUDENT.grade} · {STUDENT.school}
-        </Text>
-        <View style={styles.statsRow}>
-          {stats.map((s) => (
-            <View key={s.label} style={styles.stat}>
-              <Text style={styles.statValue}>{s.v}</Text>
-              <Text style={styles.statLabel}>{s.label}</Text>
+    <View className="flex-1 bg-canvas dark:bg-slate-950">
+      <View
+        className="border-b border-gray-100 bg-white px-5 pb-4 dark:border-slate-800 dark:bg-slate-900"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <PageTitle
+          title="Profile"
+          left={<View className="flex-row items-center gap-2"><BackToHomeButton /><MenuButton /></View>}
+          right={
+            <View className="flex-row items-center gap-2">
+              <Btn label="Edit" variant="secondary" onPress={() => router.push('/edit-profile')} />
+              <Btn label="Portfolio" onPress={() => router.push('/portfolio')} />
             </View>
-          ))}
-        </View>
-        <View style={styles.badges}>
-          {['Emergency Med', 'Pediatrics', 'First Aid'].map((b) => (
-            <Tag key={b} label={b} bg={C.primaryLight} color={C.primary} />
-          ))}
-        </View>
+          }
+        />
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View>
-          <Text style={styles.sectionTitle}>Experience</Text>
-          {completed.length === 0 && (
-            <Text style={styles.expSub}>Completed shifts will appear here.</Text>
-          )}
-          {completed.map((a) => {
-            const shift = liveShiftById(a.shiftId);
-            return (
-              <View key={a.id} style={styles.expCard}>
-                <CheckCircle size={16} color={a.hoursVerified ? C.green : C.amber} />
-                <View style={styles.expBody}>
-                  <Text style={styles.expTitle}>{shift.title}</Text>
-                  <Text style={styles.expSub}>
-                    {shift.practice} · {shift.date} · {a.hours}h{' '}
-                    {a.hoursVerified ? 'verified' : 'pending'}
-                  </Text>
-                </View>
+
+      <ScrollView className="flex-1" contentContainerClassName="gap-5 px-5 py-4">
+        <Card className="items-center !p-6">
+          <Av initials={STUDENT.initials} size="xl" />
+          <Text className="mt-3 text-xl font-extrabold text-gray-900 dark:text-slate-100">{STUDENT.name}</Text>
+          <Text className="text-sm font-medium text-gray-500 dark:text-slate-400">
+            {STUDENT.grade} · {STUDENT.school}
+          </Text>
+          <View className="mt-5 flex-row gap-7">
+            {stats.map((s) => (
+              <View key={s.label} className="items-center">
+                <Text className="text-xl font-extrabold text-gray-900 dark:text-slate-100">{s.v}</Text>
+                <Text className="text-xs font-medium text-gray-500 dark:text-slate-400">{s.label}</Text>
               </View>
-            );
-          })}
-        </View>
-        <View>
-          <Text style={styles.sectionTitle}>Completed Modules</Text>
-          <View style={styles.modules}>
-            {doneModules.length === 0 && <Text style={styles.expSub}>None yet.</Text>}
-            {doneModules.map((m) => (
-              <Tag key={m.id} label={m.title} bg={C.greenLight} color={C.green} />
             ))}
           </View>
-        </View>
-        <View>
-          <View style={styles.trackRow}>
-            <Text style={styles.trackTitle}>Academy Progress</Text>
-            <Text style={styles.trackPct}>{academyPct}%</Text>
+        </Card>
+
+        <Card>
+          <SectionLabel>Experience</SectionLabel>
+          <View className="gap-2.5">
+            {completed.length === 0 && (
+              <Text className="text-sm text-gray-500 dark:text-slate-400">Completed shifts will appear here.</Text>
+            )}
+            {completed.map((a) => {
+              const shift = liveShiftById(a.shiftId);
+              return (
+                <View key={a.id} className="flex-row items-center gap-3 rounded-2xl bg-gray-50 p-3 dark:bg-slate-800/50">
+                  <CheckCircle size={16} color={a.hoursVerified ? '#10b981' : '#fbbf24'} />
+                  <View className="flex-1">
+                    <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">{shift.title}</Text>
+                    <Text className="text-xs text-gray-500 dark:text-slate-400">
+                      {shift.practice} · {shift.date} · {a.hours}h {a.hoursVerified ? 'verified' : 'pending'}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
           </View>
-          <ProgressBar pct={academyPct} />
-        </View>
-        <View style={styles.actions}>
-          <Btn label="Download Portfolio" onPress={() => router.push('/portfolio')} />
-          <Btn label="Edit Profile" variant="secondary" onPress={() => router.push('/edit-profile')} />
-          {/* Entry points not present in the prototype (it used a debug drawer) */}
-          <Btn label="My Applications" variant="ghost" onPress={() => router.push('/applications')} />
-          <Btn label="My Schedule" variant="ghost" onPress={() => router.push('/schedule')} />
+        </Card>
+
+        <Card>
+          <SectionLabel>Completed Modules</SectionLabel>
+          <View className="flex-row flex-wrap gap-2">
+            {doneModules.length === 0 && (
+              <Text className="text-sm text-gray-500 dark:text-slate-400">None yet.</Text>
+            )}
+            {doneModules.map((m) => (
+              <Tag key={m.id} label={m.title} tone="green" />
+            ))}
+          </View>
+        </Card>
+
+        <Card>
+          <View className="mb-2 flex-row items-center justify-between">
+            <SectionLabel className="mb-0">Healthcare Track Progress</SectionLabel>
+            <Text className="text-sm font-bold text-blue-600 dark:text-blue-400">{trackPct}%</Text>
+          </View>
+          <ProgressBar pct={trackPct} />
+        </Card>
+
+        {/* Applications/Schedule/Mentors moved to the sidebar. These two aren't
+            nav items on the website either — they're reached contextually
+            (the Schedule health banner, the post-apply confirmation screen). */}
+        <View className="gap-2.5 pb-4">
           <Btn label="Health Requirements" variant="ghost" onPress={() => router.push('/health')} />
           <Btn label="Agreements" variant="ghost" onPress={() => router.push('/consent')} />
-          <Btn label="Mentor Connect" variant="ghost" onPress={() => router.push('/mentor-connect')} />
         </View>
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.screenBg,
-  },
-  header: {
-    backgroundColor: C.white,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    alignItems: 'center',
-  },
-  name: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: C.gray900,
-    marginTop: 12,
-  },
-  school: {
-    fontSize: 14,
-    color: C.gray500,
-    fontWeight: '500',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 40,
-    marginTop: 16,
-  },
-  stat: {
-    alignItems: 'center',
-  },
-  statValue: {
-    fontWeight: '800',
-    fontSize: 24,
-    color: C.gray900,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: C.gray500,
-    fontWeight: '500',
-  },
-  badges: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 12,
-    justifyContent: 'center',
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 16,
-  },
-  sectionTitle: {
-    fontWeight: '700',
-    fontSize: 14,
-    color: C.gray900,
-    marginBottom: 8,
-  },
-  expCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 12,
-    marginBottom: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  },
-  expBody: {
-    flex: 1,
-  },
-  expTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  expSub: {
-    fontSize: 12,
-    color: C.gray500,
-  },
-  modules: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  trackRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  trackTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  trackPct: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.primary,
-  },
-  actions: {
-    gap: 12,
-    paddingBottom: 8,
-  },
-});

@@ -1,10 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CheckCircle, HeartPulse } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { CheckCircle, FileSignature, HeartPulse } from 'lucide-react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Btn } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { Btn } from '@/components/ui';
+import { AGREEMENT_FORMS, useAgreementUploads } from '@/constants/agreements';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '@/constants/health';
 
 export default function ApplicationConfirmationScreen() {
@@ -17,31 +17,39 @@ export default function ApplicationConfirmationScreen() {
     { label: 'Date', value: params.date ?? 'To be confirmed' },
   ];
   return (
-    <View
-      style={[styles.container, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}
+    <ScrollView
+      className="flex-1 bg-white px-5 dark:bg-slate-950"
+      contentContainerStyle={{ paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }}
     >
-      <View style={styles.top}>
-        <View style={styles.badge}>
-          <CheckCircle size={52} color={C.green} />
+      <View className="mb-8 items-center">
+        <View className="mb-5 h-24 w-24 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40">
+          <CheckCircle size={52} color="#10b981" />
         </View>
-        <Text style={styles.title}>Application Sent!</Text>
-        <Text style={styles.sub}>You&apos;ll hear back within 48 hours.</Text>
+        <Text className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Application Sent!</Text>
+        <Text className="mt-2 text-center text-sm text-gray-500 dark:text-slate-400">
+          You&apos;ll hear back within 48 hours.
+        </Text>
       </View>
-      <View style={styles.table}>
+      <View className="mb-5 overflow-hidden rounded-2xl border border-gray-200 dark:border-slate-700">
         {ROWS.map((r, i) => (
-          <View key={r.label} style={[styles.row, i < ROWS.length - 1 && styles.rowBorder]}>
-            <Text style={styles.rowLabel}>{r.label}</Text>
-            <Text style={styles.rowValue}>{r.value}</Text>
+          <View
+            key={r.label}
+            className={`flex-row justify-between px-4 py-3 ${i < ROWS.length - 1 ? 'border-b border-gray-200 dark:border-slate-700' : ''}`}
+          >
+            <Text className="text-sm text-gray-500 dark:text-slate-400">{r.label}</Text>
+            <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">{r.value}</Text>
           </View>
         ))}
       </View>
-      <Text style={styles.note}>
+      <Text className="text-center text-sm leading-relaxed text-gray-500 dark:text-slate-400">
         Confirm attendance once approved. You&apos;ll receive a notification with next steps.
       </Text>
       <HealthNextStep />
-      <View style={styles.spacer} />
-      <Btn label="Back to Explore" onPress={() => router.dismissTo('/(tabs)/explore')} />
-    </View>
+      <AgreementsNextStep />
+      <View className="mt-6">
+        <Btn label="Back to Explore" onPress={() => router.dismissTo('/(tabs)/explore')} />
+      </View>
+    </ScrollView>
   );
 }
 
@@ -54,20 +62,15 @@ function HealthNextStep() {
   return (
     <Pressable
       onPress={() => router.push('/health')}
-      style={[
-        styles.healthCard,
-        complete
-          ? { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' }
-          : { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
-      ]}
+      className={`mt-4 gap-1 rounded-2xl border p-3.5 ${complete ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/20' : 'border-amber-200 bg-amber-50/60 dark:border-amber-900/60 dark:bg-amber-950/20'}`}
     >
-      <View style={styles.healthTitleRow}>
-        <HeartPulse size={15} color={complete ? '#059669' : '#D97706'} />
-        <Text style={styles.healthTitle}>
+      <View className="flex-row items-center gap-1.5">
+        <HeartPulse size={15} color={complete ? '#059669' : '#d97706'} />
+        <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">
           {complete ? 'Health requirements complete' : 'Next step: health requirements'}
         </Text>
       </View>
-      <Text style={styles.healthSub}>
+      <Text className="text-xs leading-relaxed text-gray-600 dark:text-slate-400">
         {complete
           ? `All ${total} documents are in. You're clear for your first shift.`
           : `${done} of ${total} documents uploaded. Your physical, titers, and vaccine records must be in before your first shift, tap to upload them.`}
@@ -76,91 +79,27 @@ function HealthNextStep() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-    paddingHorizontal: 20,
-  },
-  top: {
-    alignItems: 'center',
-    marginBottom: 32,
-  },
-  badge: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.greenLight,
-    marginBottom: 20,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  sub: {
-    fontSize: 14,
-    color: C.gray500,
-    marginTop: 8,
-    textAlign: 'center',
-  },
-  table: {
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: C.gray200,
-    overflow: 'hidden',
-    marginBottom: 20,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: C.gray200,
-  },
-  rowLabel: {
-    fontSize: 14,
-    color: C.gray500,
-  },
-  rowValue: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  note: {
-    fontSize: 14,
-    color: C.gray500,
-    lineHeight: 22,
-    textAlign: 'center',
-  },
-  spacer: {
-    flex: 1,
-  },
-  healthCard: {
-    marginTop: 16,
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 14,
-    gap: 4,
-  },
-  healthTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  healthTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  healthSub: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: C.gray600,
-  },
-});
+function AgreementsNextStep() {
+  const router = useRouter();
+  const uploads = useAgreementUploads();
+  const done = AGREEMENT_FORMS.filter((f) => uploads[f.id]).length;
+  const complete = done === AGREEMENT_FORMS.length;
+  return (
+    <Pressable
+      onPress={() => router.push('/consent')}
+      className={`mt-3 gap-1 rounded-2xl border p-3.5 ${complete ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/20' : 'border-amber-200 bg-amber-50/60 dark:border-amber-900/60 dark:bg-amber-950/20'}`}
+    >
+      <View className="flex-row items-center gap-1.5">
+        <FileSignature size={15} color={complete ? '#059669' : '#d97706'} />
+        <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">
+          {complete ? 'Agreements signed and uploaded' : 'Sign your agreements'}
+        </Text>
+      </View>
+      <Text className="text-xs leading-relaxed text-gray-600 dark:text-slate-400">
+        {complete
+          ? 'Both signed forms are on file.'
+          : `${done} of ${AGREEMENT_FORMS.length} uploaded. Download the consent & liability waiver and the HIPAA agreement, sign them with your parent or guardian, and upload them back.`}
+      </Text>
+    </Pressable>
+  );
+}

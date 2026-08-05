@@ -7,8 +7,6 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 
-import { Palette as C } from '@/constants/design';
-
 export type TrackId = 'doctor' | 'nurse' | 'technician' | 'it' | 'data';
 
 export interface Track {
@@ -16,8 +14,10 @@ export interface Track {
   name: string;
   desc: string;
   icon: LucideIcon;
-  color: string;
+  /** Tailwind classes, matching website/src/lib/data.ts. */
+  text: string;
   bg: string;
+  solid: string;
 }
 
 export const TRACKS: Track[] = [
@@ -26,42 +26,56 @@ export const TRACKS: Track[] = [
     name: 'Doctor',
     desc: 'Physician & pre-med path',
     icon: Stethoscope,
-    color: C.primary,
-    bg: C.primaryLight,
+    text: 'text-blue-600 dark:text-blue-400',
+    bg: 'bg-blue-50 dark:bg-blue-950/40',
+    solid: 'bg-blue-600',
   },
   {
     id: 'nurse',
     name: 'Nurse',
     desc: 'RN, BSN & NP paths',
     icon: HeartPulse,
-    color: C.green,
-    bg: C.greenLight,
+    text: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/40',
+    solid: 'bg-emerald-500',
   },
   {
     id: 'technician',
     name: 'Technician',
     desc: 'Lab, imaging & EMT paths',
     icon: Microscope,
-    color: C.amber,
-    bg: C.amberLight,
+    text: 'text-amber-600 dark:text-amber-400',
+    bg: 'bg-orange-50 dark:bg-orange-950/40',
+    solid: 'bg-amber-500',
   },
   {
     id: 'it',
     name: 'Health IT',
     desc: 'EHR systems, support & security',
     icon: MonitorCog,
-    color: C.purple,
-    bg: '#F5F3FF',
+    text: 'text-violet-600 dark:text-violet-400',
+    bg: 'bg-violet-50 dark:bg-violet-950/40',
+    solid: 'bg-violet-500',
   },
   {
     id: 'data',
     name: 'Health Data',
     desc: 'Analytics, coding & informatics',
     icon: BarChart3,
-    color: C.pink,
-    bg: '#FDF2F8',
+    text: 'text-pink-600 dark:text-pink-400',
+    bg: 'bg-pink-50 dark:bg-pink-950/40',
+    solid: 'bg-pink-500',
   },
 ];
+
+/** lucide-react-native icons take a `color` prop, not a className. */
+export const TRACK_HEX: Record<TrackId, string> = {
+  doctor: '#2563eb',
+  nurse: '#059669',
+  technician: '#d97706',
+  it: '#7c3aed',
+  data: '#db2777',
+};
 
 export type LessonBadge = 'New' | 'In Progress' | 'Locked';
 

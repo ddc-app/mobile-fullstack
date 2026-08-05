@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Palette as C } from '@/constants/design';
+import { Btn } from '@/components/ui';
 
 // One question per track: doctor, nurse, technician, IT, data.
 const QUESTIONS = [
@@ -18,112 +18,33 @@ export default function OnboardingStepThreeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [qi, setQi] = useState(0);
-  const next = () =>
-    qi < QUESTIONS.length - 1 ? setQi((q) => q + 1) : router.replace('/(tabs)/home');
+  const next = () => (qi < QUESTIONS.length - 1 ? setQi((q) => q + 1) : router.replace('/(tabs)/home'));
 
   return (
     <View
-      style={[styles.container, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 32 }]}
+      className="flex-1 bg-white px-5 dark:bg-slate-950"
+      style={{ paddingTop: insets.top + 32, paddingBottom: insets.bottom + 32 }}
     >
-      <View style={[styles.stepBar, { marginBottom: 12 }]}>
+      <View className="mb-3 flex-row gap-1.5">
         {[1, 2, 3].map((i) => (
-          <View key={i} style={[styles.stepSeg, { backgroundColor: C.primary }]} />
+          <View key={i} className="h-1.5 flex-1 rounded-full bg-blue-600" />
         ))}
       </View>
-      <View style={[styles.stepBar, { gap: 4, marginBottom: 24 }]}>
+      <View className="mb-6 flex-row gap-1">
         {QUESTIONS.map((_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.qSeg,
-              { backgroundColor: i <= qi ? C.primary : C.gray200 },
-            ]}
-          />
+          <View key={i} className={`h-1 flex-1 rounded-full ${i <= qi ? 'bg-blue-600' : 'bg-gray-200 dark:bg-slate-700'}`} />
         ))}
       </View>
-      <Text style={styles.stepLabel}>
+      <Text className="mb-1 text-xs font-bold tracking-widest text-gray-400 dark:text-slate-500">
         STEP 3 OF 3 · Q{qi + 1} OF {QUESTIONS.length}
       </Text>
-      <View style={styles.questionWrap}>
-        <Text style={styles.question}>{QUESTIONS[qi]}</Text>
+      <View className="flex-1 justify-center">
+        <Text className="text-xl leading-snug font-extrabold text-gray-900 dark:text-slate-100">{QUESTIONS[qi]}</Text>
       </View>
-      <View style={styles.answers}>
-        <Pressable onPress={next} style={styles.yesBtn}>
-          <Text style={styles.yesText}>Yes</Text>
-        </Pressable>
-        <Pressable onPress={next} style={styles.noBtn}>
-          <Text style={styles.noText}>No</Text>
-        </Pressable>
+      <View className="mt-4 flex-row gap-3">
+        <Btn label="Yes" variant="success" onPress={next} className="flex-1" />
+        <Btn label="No" variant="secondary" onPress={next} className="flex-1" />
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-    paddingHorizontal: 20,
-  },
-  stepBar: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  stepSeg: {
-    height: 6,
-    flex: 1,
-    borderRadius: 999,
-  },
-  qSeg: {
-    height: 4,
-    flex: 1,
-    borderRadius: 999,
-  },
-  stepLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.gray400,
-    marginBottom: 4,
-    letterSpacing: 2,
-  },
-  questionWrap: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  question: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: C.gray900,
-    lineHeight: 28,
-  },
-  answers: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 16,
-  },
-  yesBtn: {
-    flex: 1,
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: 'center',
-    backgroundColor: C.green,
-  },
-  yesText: {
-    fontWeight: '700',
-    color: C.white,
-    fontSize: 18,
-  },
-  noBtn: {
-    flex: 1,
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: C.gray200,
-  },
-  noText: {
-    fontWeight: '700',
-    color: C.gray700,
-    fontSize: 18,
-  },
-});

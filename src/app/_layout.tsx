@@ -1,7 +1,23 @@
-import { Stack } from 'expo-router';
+// Tailwind entry. Must be imported from the app entry point: NativeWind compiles
+// the stylesheet only if it is reachable in the module graph, and the previous
+// importer (constants/theme.ts) is template code no route pulls in.
+import '@/global.css';
+
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { PropsWithChildren } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { Sidebar } from '@/components/sidebar';
+import { useIsDark } from '@/constants/theme-store';
+import { SidebarProvider } from '@/hooks/use-sidebar';
+
+/** Canvas colors. Literals are unavoidable here because Stack.contentStyle takes
+ *  a value, not a className — so they must be kept in step by hand:
+ *    light = --color-canvas (shared/theme.css)
+ *    dark  = Tailwind 4's slate-950, i.e. what `dark:bg-slate-950` resolves to.
+ *  Note Tailwind 4 shifted the palette: slate-950 is #020618, not v3's #020617. */
+const CANVAS = { light: '#eceff5', dark: '#020618' } as const;
 
 /**
  * On web, contain the mobile-first UI in a centered phone-width column over
@@ -15,41 +31,58 @@ function WebFrame({ children }: PropsWithChildren) {
   const wide = width >= 768;
   return (
     <View style={styles.page}>
-      <View style={[styles.frame, wide && styles.frameWide]}>{children}</View>
+      <View
+        className="bg-canvas dark:bg-slate-950"
+        style={[styles.frame, wide && styles.frameWide]}
+      >
+        {children}
+      </View>
     </View>
   );
 }
 
 export default function RootLayout() {
-  // The Figma prototype is a fixed light-mode design with custom in-screen headers.
+  // Dark mode follows the OS unless the sidebar's theme toggle has overridden
+  // it (see constants/theme-store.ts); NativeWind's dark: resolves the same way.
+  const dark = useIsDark();
+  const pathname = usePathname();
   return (
     <WebFrame>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' } }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="module/[id]" />
-        <Stack.Screen name="assessment" />
-        <Stack.Screen name="opportunity/[id]" />
-        <Stack.Screen name="apply/[id]" />
-        <Stack.Screen name="application-confirmation" />
-        <Stack.Screen name="health" />
-        <Stack.Screen name="consent" />
-        <Stack.Screen name="notifications" />
-        <Stack.Screen name="mentor-connect" />
-        <Stack.Screen name="mentor/[id]" />
-        <Stack.Screen name="ask-question" />
-        <Stack.Screen name="edit-profile" />
-        <Stack.Screen name="portfolio" />
-        <Stack.Screen name="applications" />
-        <Stack.Screen name="schedule" />
-        <Stack.Screen name="shift-check-in" />
-        <Stack.Screen name="reflection" />
-        <Stack.Screen name="shift-complete" />
-        <Stack.Screen name="request-letter" />
-        <Stack.Screen name="admin" />
-      </Stack>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <SidebarProvider>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: dark ? CANVAS.dark : CANVAS.light },
+          }}
+        >
+          <Stack.Screen name="index" />
+          <Stack.Screen name="career/[id]" />
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="module/[id]" />
+          <Stack.Screen name="assessment" />
+          <Stack.Screen name="opportunity/[id]" />
+          <Stack.Screen name="apply/[id]" />
+          <Stack.Screen name="application-confirmation" />
+          <Stack.Screen name="health" />
+          <Stack.Screen name="consent" />
+          <Stack.Screen name="notifications" />
+          <Stack.Screen name="mentor-connect" />
+          <Stack.Screen name="mentor/[id]" />
+          <Stack.Screen name="ask-question" />
+          <Stack.Screen name="edit-profile" />
+          <Stack.Screen name="portfolio" />
+          <Stack.Screen name="applications" />
+          <Stack.Screen name="schedule" />
+          <Stack.Screen name="shift-check-in" />
+          <Stack.Screen name="reflection" />
+          <Stack.Screen name="shift-complete" />
+          <Stack.Screen name="request-letter" />
+          <Stack.Screen name="admin" />
+        </Stack>
+        <Sidebar active={pathname} />
+      </SidebarProvider>
     </WebFrame>
   );
 }
@@ -63,8 +96,8 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: 430,
-    backgroundColor: '#FFFFFF',
     overflow: 'hidden',
+    // Background comes from the className above so it can respond to dark mode.
   },
   frameWide: {
     marginVertical: 24,

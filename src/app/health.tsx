@@ -1,10 +1,9 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { CheckCircle2, FileText, Info, Trash2, Upload } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader, ProgressBar, Tag } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { BackHeader, Card, PageTitle, ProgressBar, SectionLabel, Tag } from '@/components/ui';
 import {
   ALL_HEALTH_REQUIREMENTS,
   HEALTH_GROUPS,
@@ -30,36 +29,37 @@ function RequirementRow({ req }: { req: HealthRequirement }) {
   };
 
   return (
-    <View style={styles.reqRow}>
-      <View style={[styles.reqIcon, upload && { backgroundColor: C.greenLight }]}>
-        {upload ? (
-          <CheckCircle2 size={17} color={C.green} />
-        ) : (
-          <FileText size={16} color={C.gray400} />
-        )}
+    <View className="flex-row items-start gap-3 py-4">
+      <View
+        className={`mt-0.5 h-8 w-8 items-center justify-center rounded-xl ${upload ? 'bg-emerald-50 dark:bg-emerald-950/40' : 'bg-gray-100 dark:bg-slate-800'}`}
+      >
+        {upload ? <CheckCircle2 size={17} color="#10b981" /> : <FileText size={16} color="#9ca3af" />}
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.reqName}>{req.name}</Text>
-        <Text style={styles.reqDesc}>{req.desc}</Text>
+      <View className="flex-1">
+        <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">{req.name}</Text>
+        <Text className="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-slate-400">{req.desc}</Text>
         {upload && (
-          <Text style={styles.uploadInfo}>
-            {upload.fileName} · {upload.sizeKb} KB · uploaded {upload.uploadedAt}
+          <Text className="mt-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            {upload.fileName}{' '}
+            <Text className="font-normal text-gray-400 dark:text-slate-500">
+              · {upload.sizeKb} KB · uploaded {upload.uploadedAt}
+            </Text>
           </Text>
         )}
       </View>
-      <View style={styles.reqActions}>
+      <View className="items-end gap-1.5">
         <Pressable
           onPress={pick}
-          style={[styles.uploadBtn, upload && { backgroundColor: C.gray100 }]}
+          className={`flex-row items-center gap-1.5 rounded-xl px-2.5 py-2 ${upload ? 'bg-gray-100 dark:bg-slate-800' : 'bg-blue-600'}`}
         >
-          <Upload size={12} color={upload ? C.gray600 : C.white} />
-          <Text style={[styles.uploadBtnText, upload && { color: C.gray600 }]}>
+          <Upload size={12} color={upload ? '#4b5563' : '#ffffff'} />
+          <Text className={`text-xs font-bold ${upload ? 'text-gray-600 dark:text-slate-300' : 'text-white'}`}>
             {upload ? 'Replace' : 'Upload'}
           </Text>
         </Pressable>
         {upload && (
-          <Pressable onPress={() => removeHealthUpload(req.id)} style={styles.trashBtn}>
-            <Trash2 size={14} color={C.gray400} />
+          <Pressable onPress={() => removeHealthUpload(req.id)} className="p-1.5">
+            <Trash2 size={14} color="#9ca3af" />
           </Pressable>
         )}
       </View>
@@ -75,176 +75,48 @@ export default function HealthScreen() {
   const complete = done === total;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
       <BackHeader title="Health Requirements" />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.sub}>
-          Before your first shift, upload proof of each item below as a PDF. Your care team can't
-          host you until these are in.
-        </Text>
+      <ScrollView contentContainerClassName="gap-6 px-5 py-5">
+        <PageTitle
+          title="Health Requirements"
+          sub="Before your first shift, upload proof of each item below as a PDF. Your care team can't host you until these are in."
+        />
 
-        {/* Progress */}
-        <View style={styles.progressCard}>
-          <View style={styles.progressRow}>
-            <Text style={styles.progressLabel}>
+        <Card className="gap-1.5">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">
               {done} of {total} uploaded
             </Text>
-            <Tag
-              label={complete ? 'Complete' : `${total - done} remaining`}
-              bg={complete ? C.greenLight : C.amberLight}
-              color={complete ? C.green : C.amber}
-            />
+            <Tag label={complete ? 'Complete' : `${total - done} remaining`} tone={complete ? 'green' : 'amber'} />
           </View>
           <ProgressBar pct={(done / total) * 100} />
-        </View>
+        </Card>
 
         {HEALTH_GROUPS.map((group) => (
-          <View key={group.id} style={{ gap: 8 }}>
-            <Text style={styles.groupTitle}>{group.title.toUpperCase()}</Text>
+          <View key={group.id}>
+            <SectionLabel>{group.title}</SectionLabel>
             {group.note && (
-              <View style={styles.noteCard}>
-                <Info size={14} color="#D97706" />
-                <Text style={styles.noteText}>{group.note}</Text>
+              <View className="mb-3 flex-row items-start gap-2.5 rounded-xl bg-amber-50 p-3 dark:bg-amber-950/30">
+                <Info size={15} color="#d97706" style={{ marginTop: 2 }} />
+                <Text className="flex-1 text-xs leading-relaxed text-amber-900 dark:text-amber-200">{group.note}</Text>
               </View>
             )}
-            <View style={styles.groupCard}>
+            <Card className="!p-0 px-5">
               {group.items.map((req, i) => (
-                <View
-                  key={req.id}
-                  style={i < group.items.length - 1 && styles.reqDivider}
-                >
+                <View key={req.id} className={i < group.items.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''}>
                   <RequirementRow req={req} />
                 </View>
               ))}
-            </View>
+            </Card>
           </View>
         ))}
 
-        <Text style={styles.footNote}>
-          Demo note: file contents aren't stored yet, only your checklist progress. Secure document
-          storage arrives with student accounts.
+        <Text className="text-center text-xs text-gray-400 dark:text-slate-500">
+          Demo note: file contents aren't stored yet, only your checklist progress. Secure document storage arrives
+          with student accounts.
         </Text>
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.screenBg,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 40,
-    gap: 16,
-  },
-  sub: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: C.gray500,
-  },
-  progressCard: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 16,
-    gap: 8,
-  },
-  progressRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  progressLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  groupTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    color: C.gray400,
-  },
-  noteCard: {
-    flexDirection: 'row',
-    gap: 8,
-    backgroundColor: '#FFFBEB',
-    borderRadius: 12,
-    padding: 10,
-    alignItems: 'flex-start',
-  },
-  noteText: {
-    flex: 1,
-    fontSize: 11,
-    lineHeight: 16,
-    color: '#92400E',
-  },
-  groupCard: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-  },
-  reqDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: C.gray100,
-  },
-  reqRow: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingVertical: 14,
-    alignItems: 'flex-start',
-  },
-  reqIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: C.gray100,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  reqName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  reqDesc: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: C.gray500,
-    marginTop: 1,
-  },
-  uploadInfo: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: C.green,
-    marginTop: 4,
-  },
-  reqActions: {
-    alignItems: 'flex-end',
-    gap: 6,
-  },
-  uploadBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: C.primary,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  uploadBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: C.white,
-  },
-  trashBtn: {
-    padding: 6,
-  },
-  footNote: {
-    fontSize: 11,
-    color: C.gray400,
-    textAlign: 'center',
-  },
-});

@@ -1,0 +1,264 @@
+/**
+ * Native mirror of website/src/components/ui.tsx.
+ *
+ * Same names, same props, same Tailwind class strings — so a screen ported from
+ * the web app reads almost identically and the two apps stay visually in step.
+ * Both apps are on Tailwind 4 with shared tokens (shared/theme.css), so a class
+ * like `bg-canvas` or `dark:bg-slate-900` means the same thing in both.
+ *
+ * Two things differ from the web original, because React Native differs:
+ *  - Text does not inherit color from a parent View, so every Text carries its
+ *    own colour class rather than relying on cascade.
+ *  - `font-display` (Sora) falls back to the system face until the font files
+ *    are bundled; see the note in SETUP.md.
+ *
+ * This lives beside the older components/ui-kit.tsx (StyleSheet + fixed light
+ * mode). Screens are being moved across one at a time; ui-kit goes away once the
+ * last one is converted.
+ */
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
+import { ArrowLeft } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
+
+import { useIsDark } from '@/constants/theme-store';
+
+export function Logo({ dark }: { dark?: boolean }) {
+  return (
+    <View className="flex-row items-center gap-2">
+      <View className="h-9 w-9 items-center justify-center rounded-xl bg-white p-1">
+        <Image
+          source={require('@/assets/images/logo-mark.png')}
+          style={{ width: '100%', height: '100%' }}
+          contentFit="contain"
+        />
+      </View>
+      <Text
+        className={`font-display text-lg font-extrabold tracking-tight ${dark ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}
+      >
+        shadow360
+      </Text>
+    </View>
+  );
+}
+
+/** Mobile-only chrome: web pages don't need a back button (the SPA nav
+ *  handles that), but every pushed native screen does. `light` is for
+ *  screens with a colored/gradient hero behind the header.
+ *
+ *  Defaults to returning to Home rather than a true back() — every screen in
+ *  the authenticated app is "one away from Home" by design (see the sidebar's
+ *  dismissAll+replace nav). The three pre-login auth screens are the
+ *  exception: pass `onBack` there to get real back-in-the-flow navigation. */
+export function BackHeader({
+  title,
+  light,
+  onBack,
+}: {
+  title?: string;
+  light?: boolean;
+  onBack?: () => void;
+}) {
+  const router = useRouter();
+  const dark = useIsDark();
+  const iconColor = light ? '#ffffff' : dark ? '#cbd5e1' : '#111827';
+  return (
+    <View
+      className={`flex-row items-center gap-3 px-4 py-4 ${light ? '' : 'border-b border-gray-100 bg-white dark:border-slate-800 dark:bg-slate-900'}`}
+    >
+      <Pressable
+        onPress={onBack ?? (() => router.replace('/(tabs)/home'))}
+        className={`rounded-xl p-2 active:opacity-70 ${light ? 'bg-white/20' : 'bg-gray-100 dark:bg-slate-800'}`}
+      >
+        <ArrowLeft size={18} color={iconColor} />
+      </Pressable>
+      {title ? (
+        <Text className={`text-base font-bold ${light ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}>
+          {title}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** For the primary sidebar screens (Overview, Learn, Explore, ...), which
+ *  otherwise only offer the hamburger — a direct one-tap way back to Home,
+ *  no drawer required. Sized to match MenuButton so the two sit evenly. */
+export function BackToHomeButton({ className = '' }: { className?: string }) {
+  const router = useRouter();
+  const dark = useIsDark();
+  return (
+    <Pressable
+      onPress={() => router.replace('/(tabs)/home')}
+      className={`h-10 w-10 items-center justify-center rounded-xl bg-gray-100 active:opacity-70 dark:bg-slate-800 ${className}`}
+    >
+      <ArrowLeft size={19} color={dark ? '#cbd5e1' : '#374151'} />
+    </Pressable>
+  );
+}
+
+export function Card({ className = '', children }: { className?: string; children: ReactNode }) {
+  return (
+    <View
+      className={`rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${className}`}
+    >
+      {children}
+    </View>
+  );
+}
+
+export function SectionLabel({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <Text className={`mb-2 text-xs font-extrabold tracking-widest text-gray-400 uppercase dark:text-slate-500 ${className}`}>
+      {children}
+    </Text>
+  );
+}
+
+/** `left` is a mobile-only addition (the website has no equivalent slot) —
+ *  it's where the sidebar hamburger goes, kept on the left on every screen. */
+export function PageTitle({
+  title,
+  sub,
+  left,
+  right,
+}: {
+  title: string;
+  sub?: string;
+  left?: ReactNode;
+  right?: ReactNode;
+}) {
+  return (
+    <View className="mb-6 flex-row items-end justify-between gap-4">
+      {left}
+      <View className="flex-1">
+        <Text className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-slate-100">
+          {title}
+        </Text>
+        {sub ? <Text className="mt-1 text-sm text-gray-500 dark:text-slate-400">{sub}</Text> : null}
+      </View>
+      {right}
+    </View>
+  );
+}
+
+const tagTones = {
+  gray: { box: 'bg-gray-100 dark:bg-slate-800', text: 'text-gray-500 dark:text-slate-400' },
+  blue: { box: 'bg-blue-50 dark:bg-blue-950/40', text: 'text-blue-600 dark:text-blue-400' },
+  green: { box: 'bg-emerald-50 dark:bg-emerald-950/40', text: 'text-emerald-600 dark:text-emerald-400' },
+  amber: { box: 'bg-orange-50 dark:bg-orange-950/40', text: 'text-amber-600 dark:text-amber-400' },
+  red: { box: 'bg-red-50 dark:bg-red-950/40', text: 'text-red-600 dark:text-red-400' },
+} as const;
+
+export type TagTone = keyof typeof tagTones;
+
+export function Tag({ label, tone = 'gray' }: { label: string; tone?: TagTone }) {
+  const t = tagTones[tone];
+  return (
+    <View className={`self-start rounded-full px-2.5 py-1 ${t.box}`}>
+      <Text className={`text-xs font-semibold ${t.text}`}>{label}</Text>
+    </View>
+  );
+}
+
+/** Same mapping as the web app, including the parked-minor consent state. */
+export function statusTone(status: string): TagTone {
+  switch (status) {
+    case 'Approved':
+    case 'Confirmed':
+      return 'green';
+    case 'Pending':
+    case 'In Progress':
+    case 'Approved — waiting on parent consent':
+      return 'amber';
+    case 'Declined':
+      return 'red';
+    case 'New':
+      return 'blue';
+    default:
+      return 'gray';
+  }
+}
+
+export function Av({
+  initials,
+  color = 'bg-blue-600',
+  size = 'md',
+}: {
+  initials: string;
+  color?: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+}) {
+  const box = { sm: 'h-9 w-9', md: 'h-11 w-11', lg: 'h-14 w-14', xl: 'h-20 w-20' }[size];
+  const type = { sm: 'text-xs', md: 'text-sm', lg: 'text-base', xl: 'text-xl' }[size];
+  return (
+    <View className={`items-center justify-center rounded-full ${color} ${box}`}>
+      <Text className={`font-bold text-white ${type}`}>{initials}</Text>
+    </View>
+  );
+}
+
+export function ProgressBar({ pct, color = 'bg-blue-600' }: { pct: number; color?: string }) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  return (
+    <View className="h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-slate-700">
+      <View className={`h-2 rounded-full ${color}`} style={{ width: `${clamped}%` }} />
+    </View>
+  );
+}
+
+const btnVariants = {
+  primary: { box: 'bg-blue-600', text: 'text-white' },
+  secondary: {
+    box: 'border-2 border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900',
+    text: 'text-gray-700 dark:text-slate-300',
+  },
+  ghost: { box: '', text: 'text-blue-600 dark:text-blue-400' },
+  danger: { box: 'bg-red-50 dark:bg-red-950/40', text: 'text-red-600 dark:text-red-400' },
+  success: { box: 'bg-emerald-500', text: 'text-white' },
+} as const;
+
+export function Btn({
+  label,
+  onPress,
+  variant = 'primary',
+  className = '',
+}: {
+  label: string;
+  onPress?: () => void;
+  variant?: keyof typeof btnVariants;
+  className?: string;
+}) {
+  const v = btnVariants[variant];
+  return (
+    <Pressable
+      onPress={onPress}
+      className={`items-center justify-center rounded-2xl px-5 py-3 active:opacity-80 ${v.box} ${className}`}
+    >
+      <Text className={`text-sm font-bold ${v.text}`}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Native mirror of the web Field, extended with TextInputProps (multiline,
+ *  keyboardType, secureTextEntry, ...) since RN forms need those. */
+export function Field({
+  label,
+  placeholder,
+  className = '',
+  ...inputProps
+}: { label: string; placeholder?: string; className?: string } & TextInputProps) {
+  const dark = useIsDark();
+  return (
+    <View className="gap-1.5">
+      <Text className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">{label}</Text>
+      <TextInput
+        placeholder={placeholder ?? label}
+        placeholderTextColor={dark ? '#64748b' : '#9ca3af'}
+        className={`rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-900 dark:bg-slate-800 dark:text-slate-100 ${className}`}
+        {...inputProps}
+      />
+    </View>
+  );
+}
