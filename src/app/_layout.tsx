@@ -72,6 +72,7 @@ export default function RootLayout() {
           <Stack.Screen name="mentor/[id]" />
           <Stack.Screen name="ask-question" />
           <Stack.Screen name="edit-profile" />
+          <Stack.Screen name="account" />
           <Stack.Screen name="portfolio" />
           <Stack.Screen name="applications" />
           <Stack.Screen name="schedule" />

@@ -1,10 +1,12 @@
 import { useRouter } from 'expo-router';
 import { BadgeCheck, Bell, Calendar, ChevronRight, Clock, Users } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MenuButton } from '@/components/sidebar';
 import { Card, ProgressBar, SectionLabel, Tag } from '@/components/ui';
+import { useAccount } from '@/constants/account-store';
 import { ACADEMY_MODULES, useAcademyProgress } from '@/constants/academy';
 import { useAssessmentResult } from '@/constants/assessment';
 import { STUDENT, liveShiftById, useApplications, useNotifications } from '@/constants/program';
@@ -31,6 +33,24 @@ export default function HomeScreen() {
   const upcoming = upcomingApp ? liveShiftById(upcomingApp.shiftId) : null;
 
   const unread = useNotifications().filter((n) => !n.read).length;
+
+  // Verification banner. No backend to resend against yet, so the button walks
+  // its own states; swap the timeout for the API call when one exists.
+  const account = useAccount();
+  const [resent, setResent] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const resendLabel =
+    resent === 'sent'
+      ? 'Sent — check your inbox ✓'
+      : resent === 'sending'
+        ? 'Sending…'
+        : resent === 'failed'
+          ? "Couldn't send — tap to retry"
+          : 'Resend the email';
+  const resend = () => {
+    if (resent === 'sending' || resent === 'sent') return;
+    setResent('sending');
+    setTimeout(() => setResent('sent'), 600);
+  };
 
   const academyCta = certified
     ? { label: 'Explore shadowing shifts', to: '/(tabs)/explore' as const }
@@ -68,6 +88,29 @@ export default function HomeScreen() {
       </View>
 
       <ScrollView className="flex-1" contentContainerClassName="gap-5 px-5 py-4">
+        {!account.emailVerified && (
+          <View className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
+            <Text className="text-sm text-gray-700 dark:text-slate-300">
+              <Text className="font-bold text-gray-700 dark:text-slate-300">
+                Verify your email to unlock applying.
+              </Text>{' '}
+              We sent a link to {account.email} — learning and the assessment work without it, but
+              shift applications need a verified address.
+            </Text>
+            <Pressable
+              className="mt-2 self-start"
+              disabled={resent === 'sending' || resent === 'sent'}
+              onPress={resend}
+            >
+              <Text
+                className={`text-sm font-bold text-blue-600 dark:text-blue-400 ${resent === 'sending' || resent === 'sent' ? 'opacity-60' : ''}`}
+              >
+                {resendLabel}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
         {/* Stats — same three the web app shows */}
         <View className="flex-row gap-3">
           {[

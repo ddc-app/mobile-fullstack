@@ -1,9 +1,12 @@
 /**
- * Program agreements: official documents students download (from the website),
- * sign with a parent/guardian when under 18, and upload back as signed PDFs.
- * Native mirror of website/src/lib/agreements.ts.
+ * Program agreements: the documents inside the e-signature packet.
+ *
+ * There is nothing to download, print, or upload. When a shadowing request is
+ * approved, the packet is emailed for electronic signature — parent or
+ * guardian first when the student is under 18, then the student, then the
+ * practice. This file is now just the names and descriptions used to explain
+ * what's in that packet.
  */
-import { createStore } from '@/constants/store';
 
 export interface AgreementForm {
   id: string;
@@ -24,34 +27,13 @@ export const AGREEMENT_FORMS: AgreementForm[] = [
   },
 ];
 
-export interface AgreementUpload {
-  fileName: string;
-  sizeKb: number;
-  uploadedAt: string;
-}
-
-const agreementsStore = createStore<Record<string, AgreementUpload>>(
-  'shadow360-agreement-uploads',
-  () => ({}),
-);
-
-export const useAgreementUploads = agreementsStore.use;
-
-export function recordAgreementUpload(id: string, file: { name: string; size?: number }) {
-  agreementsStore.set((docs) => ({
-    ...docs,
-    [id]: {
-      fileName: file.name,
-      sizeKb: Math.max(1, Math.round((file.size ?? 1024) / 1024)),
-      uploadedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-    },
-  }));
-}
-
-export function removeAgreementUpload(id: string) {
-  agreementsStore.set((docs) => {
-    const next = { ...docs };
-    delete next[id];
-    return next;
-  });
-}
+/** The order signatures are collected in — shown on the Agreements screen. */
+export const SIGNING_ORDER = [
+  {
+    who: 'Your parent or guardian',
+    when: 'if you are under 18',
+    what: 'signs first, from their own inbox. One signature covers all your shifts for the year.',
+  },
+  { who: 'You', when: '', what: 'sign next, by email.' },
+  { who: 'The practice', when: '', what: 'countersigns, and your spot is confirmed.' },
+];

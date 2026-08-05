@@ -7,6 +7,7 @@ export default function AuthLayout() {
       <Stack.Screen name="sign-up" />
       <Stack.Screen name="forgot-password" />
       <Stack.Screen name="onboarding/step-1" />
+      <Stack.Screen name="onboarding/step-parent" />
       <Stack.Screen name="onboarding/step-2" />
       <Stack.Screen name="onboarding/step-3" />
     </Stack>

@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader, Btn, Field } from '@/components/ui';
+import { ageFrom, isRealDate, toISODate, updateAccount } from '@/constants/account-store';
 
 const GRADES = ['9th Grade', '10th Grade', '11th Grade', '12th Grade'];
 
@@ -14,15 +15,105 @@ export default function SignUpScreen() {
   const [agreed, setAgreed] = useState(false);
   const [grade, setGrade] = useState<string | null>(null);
   const [gradeOpen, setGradeOpen] = useState(false);
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [school, setSchool] = useState('');
+  // No date picker without a new dependency — three short numeric fields, which
+  // are also the friendlier phone input for a birth year far in the past.
+  const [dobY, setDobY] = useState('');
+  const [dobM, setDobM] = useState('');
+  const [dobD, setDobD] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = () => {
+    setError(null);
+    if (password !== confirm) return setError('Passwords do not match.');
+    if (password.length < 8) return setError('Password must be at least 8 characters.');
+    if (!grade) return setError('Please select your grade.');
+    if (!isRealDate(dobY, dobM, dobD)) return setError('Please enter your date of birth.');
+    const dob = toISODate(dobY, dobM, dobD);
+    if (ageFrom(dob) < 13)
+      return setError('You must be at least 13 years old to create a shadow360 account.');
+    if (!agreed) return setError('Please agree to the Terms to continue.');
+
+    // No backend yet: onboarding reads the DOB back out to decide whether the
+    // parent/guardian step applies.
+    updateAccount({ dob, email: email.trim(), emailVerified: false });
+    router.push('/onboarding/step-1');
+  };
 
   return (
-    <ScrollView className="flex-1 bg-white dark:bg-slate-950" contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 32 }}>
+    <ScrollView
+      className="flex-1 bg-white dark:bg-slate-950"
+      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 32 }}
+    >
       <BackHeader onBack={() => router.back()} />
       <View className="gap-4 px-5">
         <Text className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Sign Up</Text>
-        {['First Name', 'Last Name', 'Email', 'Password', 'Confirm Password', 'School Name'].map((l) => (
-          <Field key={l} label={l} secureTextEntry={l.includes('Password')} />
-        ))}
+        <Field label="First Name" value={first} onChangeText={setFirst} />
+        <Field label="Last Name" value={last} onChangeText={setLast} />
+        <Field
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
+        <Field
+          label="Confirm Password"
+          value={confirm}
+          onChangeText={setConfirm}
+          secureTextEntry
+          autoCapitalize="none"
+        />
+        <Field label="School Name" value={school} onChangeText={setSchool} />
+
+        <View className="gap-1.5">
+          <Text className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">
+            Date of Birth
+          </Text>
+          <View className="flex-row gap-3">
+            <View className="flex-[1.3]">
+              <Field
+                label="Year"
+                placeholder="YYYY"
+                value={dobY}
+                onChangeText={(t) => setDobY(t.replace(/\D/g, '').slice(0, 4))}
+                keyboardType="number-pad"
+                maxLength={4}
+              />
+            </View>
+            <View className="flex-1">
+              <Field
+                label="Month"
+                placeholder="MM"
+                value={dobM}
+                onChangeText={(t) => setDobM(t.replace(/\D/g, '').slice(0, 2))}
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+            </View>
+            <View className="flex-1">
+              <Field
+                label="Day"
+                placeholder="DD"
+                value={dobD}
+                onChangeText={(t) => setDobD(t.replace(/\D/g, '').slice(0, 2))}
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+            </View>
+          </View>
+          <Text className="text-xs text-gray-400 dark:text-slate-500">
+            Used to check whether a parent or guardian consent form is needed.
+          </Text>
+        </View>
+
         <View className="gap-1.5">
           <Text className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">Grade</Text>
           <Pressable
@@ -61,7 +152,8 @@ export default function SignUpScreen() {
             <Text className="font-semibold text-blue-600 dark:text-blue-400">Privacy Policy</Text>
           </Text>
         </Pressable>
-        <Btn label="Create Account" onPress={() => router.push('/onboarding/step-1')} />
+        {error && <Text className="text-sm font-semibold text-red-600 dark:text-red-400">{error}</Text>}
+        <Btn label="Create Account" onPress={submit} />
         <Text className="text-center text-sm text-gray-500 dark:text-slate-400">
           Already have an account?{' '}
           <Text className="font-semibold text-blue-600 dark:text-blue-400" onPress={() => router.push('/log-in')}>

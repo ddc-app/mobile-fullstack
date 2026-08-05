@@ -132,11 +132,47 @@ export interface ApplicationAnswer {
   a: string;
 }
 
+/** Server-side booking states, mirrored from the website's api.ts. */
+export type ApplicationStatus =
+  | 'pending'
+  | 'approved'
+  | 'awaiting_consent'
+  | 'declined'
+  | 'canceled'
+  | 'missed';
+
+/** Student-facing wording for application states. `awaiting_consent` is a
+ *  state, not a task — the parent signs from their own inbox, so the wording
+ *  must not imply there's something here to click. */
+export const APPLICATION_STATUS_LABEL: Record<string, string> = {
+  pending: 'Pending',
+  approved: 'Approved',
+  awaiting_consent: 'Approved — waiting on parent consent',
+  declined: 'Declined',
+  canceled: 'Canceled',
+  missed: 'Missed',
+};
+
+/** Student-facing wording for consent-packet states. */
+export const PACKET_STATUS_LABEL: Record<string, string> = {
+  sent: 'Consent packet emailed to your parent',
+  viewed: 'Your parent has opened the packet',
+  partially_signed: 'Signatures in progress',
+  completed: 'All signatures in',
+  declined: 'Your parent declined — the program will follow up',
+  voided: 'Packet withdrawn',
+  expired: 'Packet expired — ask the program to resend',
+};
+
 export interface ShiftApplication {
   id: string;
   shiftId: string;
-  status: 'pending' | 'approved' | 'declined';
+  status: ApplicationStatus;
   appliedAt: string;
+  /** The specific days the student picked (ISO), sorted. Empty on one-offs. */
+  requestedDates?: string[];
+  /** Latest consent-packet state, or undefined when no packet was sent. */
+  consentPacket?: string;
   answers?: ApplicationAnswer[];
   /** Shift-day lifecycle: check in, reflect, complete; mentor verifies later. */
   checkedInAt?: string;

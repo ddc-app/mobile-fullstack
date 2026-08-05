@@ -5,13 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MenuButton } from '@/components/sidebar';
 import { BackToHomeButton, Card, PageTitle, Tag, statusTone } from '@/components/ui';
-import { liveShiftById, useApplications } from '@/constants/program';
-
-const STATUS_LABEL: Record<string, string> = {
-  approved: 'Confirmed',
-  pending: 'Pending',
-  declined: 'Declined',
-};
+import { formatPickedDates } from '@/constants/dates';
+import {
+  APPLICATION_STATUS_LABEL,
+  PACKET_STATUS_LABEL,
+  liveShiftById,
+  useApplications,
+} from '@/constants/program';
 
 export default function ApplicationsScreen() {
   const router = useRouter();
@@ -20,7 +20,7 @@ export default function ApplicationsScreen() {
   return (
     <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
       <ScrollView className="flex-1" contentContainerClassName="gap-3 px-5 py-4">
-        <PageTitle title="My Applications" sub="Track everything you've applied to." left={<View className="flex-row items-center gap-2"><BackToHomeButton /><MenuButton /></View>} />
+        <PageTitle title="My Requests" sub="Track everything you've applied to." left={<View className="flex-row items-center gap-2"><BackToHomeButton /><MenuButton /></View>} />
         {apps.length === 0 && (
           <Card>
             <Text className="text-sm text-gray-500 dark:text-slate-400">
@@ -33,7 +33,24 @@ export default function ApplicationsScreen() {
         )}
         {apps.map((a) => {
           const shift = liveShiftById(a.shiftId);
-          const label = a.completedAt ? 'Completed' : STATUS_LABEL[a.status];
+          // Completed = the mentor verified the hours (or the local shift-day
+          // flow finished); it outranks the raw approved status. Missed comes
+          // from the server and stays missed.
+          const label =
+            a.status === 'missed'
+              ? 'Missed'
+              : a.hoursVerified || a.completedAt
+                ? 'Completed'
+                : (APPLICATION_STATUS_LABEL[a.status] ?? a.status);
+          // The parent signs from their own inbox; this line says where that
+          // stands so the wait doesn't read as silence.
+          const packetNote =
+            a.status === 'awaiting_consent' ? (PACKET_STATUS_LABEL[a.consentPacket ?? ''] ?? null) : null;
+          // The days the student picked, when there are any — a site offering's
+          // `date` label is the whole booking window, not their shadowing days.
+          const dateLine = a.requestedDates?.length
+            ? formatPickedDates(a.requestedDates)
+            : [shift.day, shift.date].filter(Boolean).join(' · ');
           return (
             <Pressable key={a.id} onPress={() => router.push(`/opportunity/${shift.id}`)}>
               <Card className="gap-2.5">
@@ -44,17 +61,21 @@ export default function ApplicationsScreen() {
                       {shift.practice} · {shift.location}
                     </Text>
                   </View>
-                  <Tag label={label} tone={a.completedAt ? 'gray' : statusTone(label)} />
+                  <View className="items-end">
+                    <Tag label={label} tone={statusTone(label)} />
+                    {packetNote && (
+                      <Text className="mt-1 max-w-40 text-right text-xs text-gray-400 dark:text-slate-500">
+                        {packetNote}
+                      </Text>
+                    )}
+                  </View>
                 </View>
                 <View className="flex-row items-center gap-3">
-                  <View className="flex-row items-center gap-1">
+                  <View className="flex-1 flex-row items-center gap-1">
                     <Calendar size={11} color="#9ca3af" />
-                    <Text className="text-xs text-gray-400 dark:text-slate-500">
-                      {shift.day} · {shift.date}
-                    </Text>
+                    <Text className="flex-1 text-xs text-gray-400 dark:text-slate-500">{dateLine}</Text>
                   </View>
                   <Text className="text-xs text-gray-400 dark:text-slate-500">Applied {a.appliedAt}</Text>
-                  <View className="flex-1" />
                   <ChevronRight size={14} color="#d1d5db" />
                 </View>
               </Card>

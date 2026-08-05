@@ -54,7 +54,7 @@ const NAV: { to: Href; icon: LucideIcon; label: string }[] = [
   { to: '/(tabs)/advisor', icon: MessageCircle, label: 'AI Advisor' },
   { to: '/mentor-connect', icon: Users, label: 'Mentors' },
   { to: '/schedule', icon: Calendar, label: 'Schedule' },
-  { to: '/applications', icon: ClipboardList, label: 'Applications' },
+  { to: '/applications', icon: ClipboardList, label: 'My Requests' },
   { to: '/notifications', icon: Bell, label: 'Notifications' },
   { to: '/(tabs)/profile', icon: User, label: 'Profile' },
 ];

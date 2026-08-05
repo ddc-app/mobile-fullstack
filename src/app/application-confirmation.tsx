@@ -4,7 +4,6 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Btn } from '@/components/ui';
-import { AGREEMENT_FORMS, useAgreementUploads } from '@/constants/agreements';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '@/constants/health';
 
 export default function ApplicationConfirmationScreen() {
@@ -42,12 +41,14 @@ export default function ApplicationConfirmationScreen() {
         ))}
       </View>
       <Text className="text-center text-sm leading-relaxed text-gray-500 dark:text-slate-400">
-        Confirm attendance once approved. You&apos;ll receive a notification with next steps.
+        The practice will review your application and confirm your spot. You&apos;ll get next steps
+        with your confirmation.
       </Text>
       <HealthNextStep />
       <AgreementsNextStep />
-      <View className="mt-6">
+      <View className="mt-6 gap-3">
         <Btn label="Back to Explore" onPress={() => router.dismissTo('/(tabs)/explore')} />
+        <Btn label="Track in My Requests" variant="secondary" onPress={() => router.push('/applications')} />
       </View>
     </ScrollView>
   );
@@ -79,27 +80,22 @@ function HealthNextStep() {
   );
 }
 
+/** Informational, not actionable: there is nothing for the student to do with
+ *  the agreements until the program approves the request. */
 function AgreementsNextStep() {
-  const router = useRouter();
-  const uploads = useAgreementUploads();
-  const done = AGREEMENT_FORMS.filter((f) => uploads[f.id]).length;
-  const complete = done === AGREEMENT_FORMS.length;
   return (
-    <Pressable
-      onPress={() => router.push('/consent')}
-      className={`mt-3 gap-1 rounded-2xl border p-3.5 ${complete ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/20' : 'border-amber-200 bg-amber-50/60 dark:border-amber-900/60 dark:bg-amber-950/20'}`}
-    >
+    <View className="mt-3 gap-1 rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/20">
       <View className="flex-row items-center gap-1.5">
-        <FileSignature size={15} color={complete ? '#059669' : '#d97706'} />
+        <FileSignature size={15} color="#2563eb" />
         <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">
-          {complete ? 'Agreements signed and uploaded' : 'Sign your agreements'}
+          Agreements are e-signed — nothing to print
         </Text>
       </View>
       <Text className="text-xs leading-relaxed text-gray-600 dark:text-slate-400">
-        {complete
-          ? 'Both signed forms are on file.'
-          : `${done} of ${AGREEMENT_FORMS.length} uploaded. Download the consent & liability waiver and the HIPAA agreement, sign them with your parent or guardian, and upload them back.`}
+        Once the program approves this application, the consent &amp; HIPAA packet goes out by email
+        for electronic signature — to your parent or guardian first if you&apos;re under 18, then
+        you, then the practice. Track it in My Requests.
       </Text>
-    </Pressable>
+    </View>
   );
 }

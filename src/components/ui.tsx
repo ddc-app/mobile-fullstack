@@ -148,6 +148,7 @@ const tagTones = {
   blue: { box: 'bg-blue-50 dark:bg-blue-950/40', text: 'text-blue-600 dark:text-blue-400' },
   green: { box: 'bg-emerald-50 dark:bg-emerald-950/40', text: 'text-emerald-600 dark:text-emerald-400' },
   amber: { box: 'bg-orange-50 dark:bg-orange-950/40', text: 'text-amber-600 dark:text-amber-400' },
+  orange: { box: 'bg-orange-100 dark:bg-orange-950/50', text: 'text-orange-600 dark:text-orange-400' },
   red: { box: 'bg-red-50 dark:bg-red-950/40', text: 'text-red-600 dark:text-red-400' },
 } as const;
 
@@ -173,7 +174,12 @@ export function statusTone(status: string): TagTone {
     case 'Approved — waiting on parent consent':
       return 'amber';
     case 'Declined':
+    case 'Missed':
       return 'red';
+    case 'Completed':
+      return 'orange';
+    case 'Canceled':
+      return 'gray';
     case 'New':
       return 'blue';
     default:

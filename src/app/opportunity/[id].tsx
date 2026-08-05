@@ -1,14 +1,20 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Calendar, CheckCircle, Circle, Clock, MapPin, Users } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DatePicker, UPCOMING_CAP, shiftAvailability } from '@/components/date-picker';
 import { BackHeader, Btn, Card, SectionLabel } from '@/components/ui';
 import { markModulesComplete } from '@/constants/academy';
 import { setDemoResult } from '@/constants/assessment';
-import { demoCertify, liveShiftById, useLiveShifts } from '@/constants/program';
+import { formatPickedDate, formatPickedDates } from '@/constants/dates';
+import { demoCertify, liveShiftById, useApplications, useLiveShifts } from '@/constants/program';
 import { STATIC_REQUIREMENTS, experienceById, timeBlockById } from '@/constants/shifts';
 import { useEligibility } from '@/hooks/use-eligibility';
+
+/** Applications that still occupy one of the 10 rolling slots. */
+const HOLDS_A_SLOT = ['pending', 'approved', 'awaiting_consent'];
 
 export default function OpportunityDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -19,11 +25,43 @@ export default function OpportunityDetailScreen() {
   const exp = experienceById(shift.experience);
   const block = timeBlockById(shift.block);
   const { modulesDone, assessmentPassed, eligible } = useEligibility();
+  const applications = useApplications();
+
+  // The days the student tapped (multi-select). Carried to the apply form as a
+  // `dates` param rather than component state, so the two screens agree even
+  // after a deep link.
+  const [pickedDates, setPickedDates] = useState<string[]>([]);
+
+  const availability = useMemo(
+    () => shiftAvailability(shift.id, shift.spots),
+    [shift.id, shift.spots],
+  );
+  const openDays = Object.values(availability.days).filter((d) => d.available);
+
+  const alreadyApplied = applications.some((a) => a.shiftId === shift.id);
+  const heldShifts = applications.filter((a) => HOLDS_A_SLOT.includes(a.status)).length;
+  const atShiftLimit = heldShifts >= UPCOMING_CAP;
+  const hasPassed = shift.status === 'closed';
+  const isFull = openDays.length === 0;
+  const canApply = eligible && !isFull;
 
   const autoRequirements = [
     { label: 'Completed Shadow360 modules', done: modulesDone },
     { label: 'Passed readiness assessment', done: assessmentPassed },
   ];
+
+  const applyLabel =
+    pickedDates.length === 0
+      ? 'Apply Now'
+      : pickedDates.length === 1
+        ? `Apply for ${formatPickedDate(pickedDates[0])}`
+        : `Apply for ${pickedDates.length} days`;
+
+  const goApply = () =>
+    router.push({
+      pathname: '/apply/[id]',
+      params: { id: shift.id, ...(pickedDates.length ? { dates: pickedDates.join(',') } : {}) },
+    });
 
   return (
     <View className="flex-1 bg-white dark:bg-slate-950">
@@ -80,6 +118,39 @@ export default function OpportunityDetailScreen() {
             </Text>
           </View>
 
+          {!alreadyApplied && !atShiftLimit && !hasPassed && (
+            <View>
+              <SectionLabel>Pick your dates</SectionLabel>
+              <Text className="mb-3 text-sm text-gray-600 dark:text-slate-400">
+                Choose one or more days you'd like to shadow. {shift.practice} takes {shift.spots}{' '}
+                student{shift.spots > 1 ? 's' : ''} per day — greyed-out days are weekends,
+                holidays, or already taken.
+              </Text>
+              <Text className="mb-3 text-sm text-gray-500 dark:text-slate-400">
+                Dates open about three months ahead — right now you can book through{' '}
+                <Text className="font-semibold text-gray-700 dark:text-slate-300">
+                  {formatPickedDate(availability.windowEnd)}
+                </Text>
+                , and a new day opens every day after that.
+              </Text>
+              <DatePicker
+                slug={shift.id}
+                spotsTotal={shift.spots}
+                value={pickedDates}
+                onChange={setPickedDates}
+                heldShifts={heldShifts}
+              />
+              {pickedDates.length > 0 && (
+                <View className="mt-3 flex-row items-center gap-2">
+                  <Calendar size={15} color="#1d4ed8" />
+                  <Text className="flex-1 text-sm font-semibold text-blue-700 dark:text-blue-300">
+                    {formatPickedDates(pickedDates)} · {block.hours}
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+
           <View>
             <SectionLabel>Requirements</SectionLabel>
             <View className="gap-2.5">
@@ -104,12 +175,105 @@ export default function OpportunityDetailScreen() {
               ))}
             </View>
             <Text className="mt-2.5 text-xs text-gray-400 dark:text-slate-500">
-              You'll confirm the remaining items during your application.
+              Nothing to print or upload before applying — the agreements are e-signed by email
+              after your application is approved, and health records are uploaded before your first
+              shift.
             </Text>
           </View>
 
-          {eligible ? (
-            <Btn label="Apply Now" onPress={() => router.push(`/apply/${shift.id}`)} />
+          {/* The apply states are mutually exclusive and strictly ordered —
+              `canApply` is false at the shift limit, so the limit must be
+              checked FIRST or the student lands on a misleading "get
+              certified" message. */}
+          {hasPassed ? (
+            <View className="items-center gap-1.5 rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
+              <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
+                This shift has already taken place
+              </Text>
+              {alreadyApplied ? (
+                <>
+                  <Text className="text-center text-xs text-gray-500 dark:text-slate-400">
+                    You applied to this one — see where it ended up in My Requests.
+                  </Text>
+                  <Btn
+                    label="My Requests"
+                    variant="secondary"
+                    onPress={() => router.push('/applications')}
+                    className="mt-1 w-full"
+                  />
+                </>
+              ) : (
+                <>
+                  <Text className="text-center text-xs text-gray-500 dark:text-slate-400">
+                    New shifts open all the time — keep an eye on Explore.
+                  </Text>
+                  <Btn
+                    label="Back to Explore"
+                    variant="secondary"
+                    onPress={() => router.push('/(tabs)/explore')}
+                    className="mt-1 w-full"
+                  />
+                </>
+              )}
+            </View>
+          ) : alreadyApplied ? (
+            <View className="items-center gap-1.5 rounded-2xl bg-emerald-50 p-4 dark:bg-emerald-950/30">
+              <Text className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                You've applied to this shift
+              </Text>
+              <Btn
+                label="Track in My Requests"
+                variant="secondary"
+                onPress={() => router.push('/applications')}
+                className="mt-1 w-full"
+              />
+            </View>
+          ) : atShiftLimit ? (
+            <View className="items-center gap-1.5 rounded-2xl bg-amber-50 p-4 dark:bg-amber-950/30">
+              <Text className="text-sm font-bold text-amber-800 dark:text-amber-200">
+                You're holding the maximum of 10 upcoming shifts
+              </Text>
+              <Text className="text-center text-xs text-amber-700 dark:text-amber-300">
+                A slot frees up whenever one of your shifts finishes (or is declined) — check My
+                Applications to see where things stand.
+              </Text>
+              <Btn
+                label="Go to My Requests"
+                variant="secondary"
+                onPress={() => router.push('/applications')}
+                className="mt-1 w-full"
+              />
+            </View>
+          ) : canApply ? (
+            /* A shift can't be applied to without dates — don't offer a button
+               that the gate would only reject. */
+            pickedDates.length === 0 ? (
+              <View className="items-center gap-1.5 rounded-2xl bg-blue-50 p-4 dark:bg-blue-950/30">
+                <Text className="text-sm font-bold text-blue-800 dark:text-blue-200">
+                  Pick at least one date above to continue
+                </Text>
+                <Text className="text-center text-xs text-blue-700 dark:text-blue-300">
+                  You'll confirm them on the next screen — nothing is booked yet.
+                </Text>
+              </View>
+            ) : (
+              <Btn label={applyLabel} onPress={goApply} />
+            )
+          ) : isFull ? (
+            <View className="items-center gap-1.5 rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
+              <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
+                Every date on this shift is taken
+              </Text>
+              <Text className="text-center text-xs text-gray-500 dark:text-slate-400">
+                New shifts open all the time — keep an eye on Explore.
+              </Text>
+              <Btn
+                label="Back to Explore"
+                variant="secondary"
+                onPress={() => router.push('/(tabs)/explore')}
+                className="mt-1 w-full"
+              />
+            </View>
           ) : (
             <View className="items-center gap-1.5 rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
               <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">

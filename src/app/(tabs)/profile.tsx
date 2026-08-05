@@ -33,9 +33,12 @@ export default function ProfileScreen() {
           title="Profile"
           left={<View className="flex-row items-center gap-2"><BackToHomeButton /><MenuButton /></View>}
           right={
-            <View className="flex-row items-center gap-2">
-              <Btn label="Edit" variant="secondary" onPress={() => router.push('/edit-profile')} />
-              <Btn label="Portfolio" onPress={() => router.push('/portfolio')} />
+            // Three buttons on a phone-width header: trim the horizontal padding
+            // so "Account" fits beside Edit and Portfolio.
+            <View className="flex-row items-center gap-1.5">
+              <Btn label="Account" variant="secondary" className="px-2.5!" onPress={() => router.push('/account')} />
+              <Btn label="Edit" variant="secondary" className="px-2.5!" onPress={() => router.push('/edit-profile')} />
+              <Btn label="Portfolio" className="px-2.5!" onPress={() => router.push('/portfolio')} />
             </View>
           }
         />

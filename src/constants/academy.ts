@@ -189,9 +189,15 @@ const MODULE_1_LESSON: LessonBlock[] = [
             duties: 'Take histories, examine patients, diagnose, prescribe, and assist in procedures alongside physicians.',
           },
           {
-            name: 'Nurse (RN / NP)',
-            education: '2–4 yr nursing degree + licensing exam; NPs add a master’s or doctorate',
-            overview: 'Nurses are the constant presence at the bedside. Nurse Practitioners can also diagnose and manage care.',
+            name: 'Nurse Practitioner (NP)',
+            education: 'Nursing degree + RN license + a master’s or doctorate',
+            overview: 'Advanced practice nurses who can diagnose conditions and manage treatment.',
+            duties: 'Examine and diagnose patients, order and interpret tests, prescribe medications, and manage care plans.',
+          },
+          {
+            name: 'Registered Nurse (RN)',
+            education: '2–4 yr nursing degree + licensing exam',
+            overview: 'Nurses are the constant presence at the bedside.',
             duties: 'Monitor patients, give medications and treatments, educate families, and coordinate care.',
           },
           {
@@ -203,8 +209,9 @@ const MODULE_1_LESSON: LessonBlock[] = [
           {
             name: 'Certified Nursing Assistant (CNA)',
             education: 'State-approved program, a few weeks to a few months',
-            overview: 'CNAs provide hands-on daily care, especially in hospitals and long-term care.',
-            duties: 'Help patients with daily activities, take vitals, and report changes to the nursing team.',
+            overview:
+              'CNAs provide hands-on daily care, helping patients with bathing, dressing, eating, mobility, and other essential activities.',
+            duties: 'Monitor vital signs, report changes to nurses, and support patients’ safety, comfort, and dignity.',
           },
         ],
       },
@@ -254,15 +261,16 @@ const MODULE_1_LESSON: LessonBlock[] = [
           },
           {
             name: 'Pathologist',
-            education: 'Medical school + residency in pathology',
+            education: 'Medical school + 3–4 yr residency in pathology',
             overview: 'A physician who diagnoses disease from tissue and lab results.',
             duties: 'Examine biopsies, interpret lab data, and confirm diagnoses like cancer.',
           },
           {
             name: 'Cytotechnologist',
             education: "Bachelor's degree + specialized training",
-            overview: 'Specialists who spot abnormal cells early.',
-            duties: 'Examine cell samples (like Pap smears) for the earliest signs of disease.',
+            overview:
+              'Cytotechnologists examine cells under a microscope to identify abnormalities such as cancer.',
+            duties: 'Screen cell samples for abnormal cells — work that helps physicians detect diseases and make accurate diagnoses.',
           },
           {
             name: 'Histotechnologist',
@@ -321,12 +329,6 @@ const MODULE_1_LESSON: LessonBlock[] = [
             education: 'Certificate program, often a few months',
             overview: 'The specialists who draw blood for testing.',
             duties: 'Collect blood samples safely, label them, and keep patients at ease.',
-          },
-          {
-            name: 'EKG Technician',
-            education: 'Certificate program',
-            overview: "Records the heart's electrical activity.",
-            duties: 'Attach EKG leads, run the test, and prepare the results for the physician.',
           },
         ],
       },
@@ -535,12 +537,14 @@ const MODULE_3_LESSON: LessonBlock[] = [
       "Neat, modest clothing that follows the practice's dress code",
       'Closed-toe shoes you can stand and walk in all day',
       'Your ID or badge, kept visible',
-      'Hair tidy and out of your face',
+      'Hair clean, neat, and professional — long hair tied back while in the medical office',
+      'Nails clean and short',
     ],
     donts: [
       "Jeans, shorts, or graphic tees, unless you're told they're fine",
       'Strong perfume or cologne, some patients are sensitive',
-      'Flashy jewelry, long nails, or anything distracting',
+      'Artificial nails, long extensions, or heavy nail decorations',
+      'Flashy jewelry or anything distracting',
       "Anything you'd wear to hang out with friends",
     ],
   },
@@ -700,18 +704,6 @@ const MODULE_4_LESSON: LessonBlock[] = [
   },
   {
     kind: 'text',
-    heading: 'Standard vs. isolation precautions',
-    body: "Two phrases you'll hear a lot. Standard precautions are the baseline used with every single patient, everyone treats all blood and body fluids as if they could be infectious, no exceptions. Isolation precautions add extra steps for patients with certain contagious conditions, like special masks, gowns, or a private room.",
-  },
-  {
-    kind: 'callout',
-    tone: 'amber',
-    title: 'A sign on the door means stop',
-    art: 'isolation',
-    body: "If a patient's room has an isolation sign, don't walk in on your own. The sign lists the extra precautions required. Always check with staff about what you need to do first, or whether you should observe from outside.",
-  },
-  {
-    kind: 'text',
     heading: 'Handling the serious stuff',
     body: 'Two situations call for extra care every time: sharp objects and anything involving blood or an emergency.',
   },
@@ -751,15 +743,15 @@ const MODULE_4_LESSON: LessonBlock[] = [
         explanation: 'Gloves pick up germs fast. Touching your face with them defeats the purpose, deal with the itch after removing them and washing.',
       },
       {
-        situation: "A patient's door has an isolation sign you don't recognize.",
-        question: 'What now?',
+        situation: 'While shadowing, you notice a used needle on a tray after a procedure.',
+        question: 'What should you do?',
         options: [
-          "Don't go in, check with staff what's needed first",
-          "Walk in quietly since you're only observing",
-          'Put on gloves and head in',
+          'Leave it alone and immediately notify the medical staff',
+          'Pick it up carefully and place it in the sharps container',
+          "Cover it with a tissue so no one sees it",
         ],
         correct: 0,
-        explanation: 'Isolation signs mean extra precautions for a reason. Always confirm with staff before entering.',
+        explanation: 'Never touch or attempt to dispose of a used needle. Immediately alert a staff member so it can be handled safely and placed in an approved sharps container.',
       },
       {
         situation: 'During a blood draw, a drop of blood lands on the outside of your glove.',
@@ -1565,7 +1557,6 @@ export const ACADEMY_MODULES: AcademyModule[] = [
       'Hand hygiene',
       'Personal Protective Equipment (PPE)',
       'Gloves and masks',
-      'Standard and isolation precautions',
       'Sharps awareness',
       'Bloodborne pathogen safety',
       'Emergency procedures',
@@ -1595,10 +1586,10 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         explanation: 'Sharps should only be handled by trained staff to avoid injury.',
       },
       {
-        question: 'What is a "standard precaution"?',
-        options: ['A basic infection-control practice used with every patient', 'A rule only for contagious patients', 'An optional guideline', 'A rule only for surgeons'],
+        question: 'How should you treat blood and body fluids in a clinical setting?',
+        options: ['As potentially infectious, every time, no exceptions', 'As safe unless the patient looks sick', 'As a concern only during surgery', 'As something only nurses need to think about'],
         correct: 0,
-        explanation: 'Standard precautions apply to all patient interactions, regardless of diagnosis.',
+        explanation: "Treating all blood and body fluids as potentially infectious is what bloodborne pathogen safety means — it's a habit, not a judgment call.",
       },
       {
         question: 'During an emergency procedure, what should a shadowing student do?',

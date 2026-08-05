@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Btn } from '@/components/ui';
+import { isMinor, useAccount } from '@/constants/account-store';
 
 // One question per track: doctor, nurse, technician, IT, data.
 const QUESTIONS = [
@@ -18,6 +19,8 @@ export default function OnboardingStepThreeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [qi, setQi] = useState(0);
+  // The quiz is always last; minors passed through an extra parent step.
+  const totalSteps = isMinor(useAccount().dob) ? 4 : 3;
   const next = () => (qi < QUESTIONS.length - 1 ? setQi((q) => q + 1) : router.replace('/(tabs)/home'));
 
   return (
@@ -26,7 +29,7 @@ export default function OnboardingStepThreeScreen() {
       style={{ paddingTop: insets.top + 32, paddingBottom: insets.bottom + 32 }}
     >
       <View className="mb-3 flex-row gap-1.5">
-        {[1, 2, 3].map((i) => (
+        {Array.from({ length: totalSteps }, (_, i) => i + 1).map((i) => (
           <View key={i} className="h-1.5 flex-1 rounded-full bg-blue-600" />
         ))}
       </View>
@@ -36,7 +39,7 @@ export default function OnboardingStepThreeScreen() {
         ))}
       </View>
       <Text className="mb-1 text-xs font-bold tracking-widest text-gray-400 dark:text-slate-500">
-        STEP 3 OF 3 · Q{qi + 1} OF {QUESTIONS.length}
+        STEP {totalSteps} OF {totalSteps} · Q{qi + 1} OF {QUESTIONS.length}
       </Text>
       <View className="flex-1 justify-center">
         <Text className="text-xl leading-snug font-extrabold text-gray-900 dark:text-slate-100">{QUESTIONS[qi]}</Text>

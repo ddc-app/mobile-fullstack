@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Av, BackHeader, Btn, Field } from '@/components/ui';
+import { Av, BackHeader, Btn, Field, SectionLabel } from '@/components/ui';
+import { isMinor, updateAccount, useAccount } from '@/constants/account-store';
 import { STUDENT } from '@/constants/program';
 
 const GRADES = ['9th Grade', '10th Grade', '11th Grade', '12th Grade'];
@@ -14,6 +15,17 @@ export default function EditProfileScreen() {
   const [grade, setGrade] = useState(STUDENT.grade);
   const [gradeOpen, setGradeOpen] = useState(false);
   const [first, ...rest] = STUDENT.name.split(' ');
+  // Parent contact only exists for minors — same gate the website's EditProfile
+  // applies from `profile.is_minor`.
+  const account = useAccount();
+  const minor = isMinor(account.dob);
+  const [parentName, setParentName] = useState(account.parentName);
+  const [parentEmail, setParentEmail] = useState(account.parentEmail);
+
+  const save = () => {
+    if (minor) updateAccount({ parentName: parentName.trim(), parentEmail: parentEmail.trim() });
+    router.back();
+  };
 
   return (
     <View className="flex-1 bg-white dark:bg-slate-950" style={{ paddingTop: insets.top }}>
@@ -50,8 +62,27 @@ export default function EditProfileScreen() {
             </View>
           )}
         </View>
+        {minor && (
+          <View className="mt-2 gap-4 border-t border-gray-100 pt-4 dark:border-slate-800">
+            <View>
+              <SectionLabel className="mb-1">Parent / Guardian</SectionLabel>
+              <Text className="text-xs text-gray-500 dark:text-slate-400">
+                Where the consent packet is sent when a shift is approved.
+              </Text>
+            </View>
+            <Field label="Name" value={parentName} onChangeText={setParentName} />
+            <Field
+              label="Email"
+              value={parentEmail}
+              onChangeText={setParentEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+        )}
         <View className="mt-2 gap-3">
-          <Btn label="Save Changes" onPress={() => router.back()} />
+          <Btn label="Save Changes" onPress={save} />
           <Btn label="Cancel" variant="secondary" onPress={() => router.back()} />
         </View>
       </ScrollView>

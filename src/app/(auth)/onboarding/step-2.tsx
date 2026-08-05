@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Btn } from '@/components/ui';
+import { isMinor, useAccount } from '@/constants/account-store';
 
 const OPTIONS = [
   { label: 'I know exactly what I want', sub: 'Specific role in mind' },
@@ -16,6 +17,9 @@ export default function OnboardingStepTwoScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [sel, setSel] = useState<number | null>(null);
+  // Minors get the parent/guardian step next; everyone else goes to the quiz.
+  const minor = isMinor(useAccount().dob);
+  const totalSteps = minor ? 4 : 3;
 
   return (
     <View
@@ -23,11 +27,13 @@ export default function OnboardingStepTwoScreen() {
       style={{ paddingTop: insets.top + 32, paddingBottom: insets.bottom + 32 }}
     >
       <View className="mb-6 flex-row gap-1.5">
-        {[1, 2, 3].map((i) => (
+        {Array.from({ length: totalSteps }, (_, i) => i + 1).map((i) => (
           <View key={i} className={`h-1.5 flex-1 rounded-full ${i <= 2 ? 'bg-blue-600' : 'bg-gray-200 dark:bg-slate-700'}`} />
         ))}
       </View>
-      <Text className="mb-1 text-xs font-bold tracking-widest text-gray-400 dark:text-slate-500">STEP 2 OF 3</Text>
+      <Text className="mb-1 text-xs font-bold tracking-widest text-gray-400 dark:text-slate-500">
+        STEP 2 OF {totalSteps}
+      </Text>
       <Text className="mb-1 text-xl font-extrabold text-gray-900 dark:text-slate-100">How focused is your path?</Text>
       <Text className="mb-6 text-sm text-gray-500 dark:text-slate-400">Helps us personalize your experience.</Text>
       <View className="mb-6 flex-1 gap-3">
@@ -47,7 +53,7 @@ export default function OnboardingStepTwoScreen() {
           );
         })}
       </View>
-      <Btn label="Next →" onPress={() => router.push('/onboarding/step-3')} />
+      <Btn label="Next →" onPress={() => router.push(minor ? '/onboarding/step-parent' : '/onboarding/step-3')} />
     </View>
   );
 }
