@@ -221,6 +221,9 @@ export interface Me {
     school: string | null;
     grade_or_year: number | null;
     education_level: string | null;
+    /** Where consent packets are addressed (minors). */
+    parent_name?: string | null;
+    parent_email?: string | null;
   } | null;
 }
 
@@ -233,6 +236,8 @@ export function updateProfile(fields: {
   full_name?: string;
   school_name?: string;
   grade_or_year?: number;
+  parent_name?: string;
+  parent_email?: string;
 }): Promise<Me> {
   return request<Me>('PUT', '/me/profile', fields);
 }
@@ -518,7 +523,21 @@ export interface MyApplication {
   };
   reflection: string | null;
   hours_verified: number | null;
+  /** Latest consent-packet status (sent/viewed/partially_signed/completed/
+   *  declined/voided/expired), or null when no packet was ever sent. */
+  consent_packet: string | null;
 }
+
+/** Student-facing wording for consent-packet states. */
+export const PACKET_STATUS_LABEL: Record<string, string> = {
+  sent: 'Consent packet emailed to your parent',
+  viewed: 'Your parent has opened the packet',
+  partially_signed: 'Signatures in progress',
+  completed: 'All signatures in',
+  declined: 'Your parent declined — the program will follow up',
+  voided: 'Packet withdrawn',
+  expired: 'Packet expired — ask the program to resend',
+};
 
 export function getMyApplications(): Promise<MyApplication[]> {
   return request<MyApplication[]>('GET', '/me/applications');
@@ -581,6 +600,7 @@ export interface AdminApplication {
     requested_dates: string[];
   };
   answers: { q: string; a: string }[];
+  consent_packet: string | null;
 }
 
 export function getAdminApplications(): Promise<AdminApplication[]> {
@@ -681,6 +701,11 @@ export function reviewApplication(
   action: 'approve' | 'decline' | 'confirm' | 'missed',
 ): Promise<AdminApplication> {
   return request<AdminApplication>('PATCH', `/applications/${id}`, { action });
+}
+
+/** Send (or resend) the parent consent packet for a parked placement. */
+export function adminSendPacket(id: number): Promise<AdminApplication> {
+  return request<AdminApplication>('POST', `/applications/${id}/send-packet`);
 }
 
 export interface PipelineStudent {

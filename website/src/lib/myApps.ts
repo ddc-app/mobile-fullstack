@@ -34,6 +34,8 @@ export interface RowShift {
 export interface MyAppRow extends ShiftApplication {
   /** Numeric backend id when the row exists server-side (reflections need it). */
   serverAppId: number | null;
+  /** Latest consent-packet status, when one was sent. */
+  consentPacket: string | null;
   shift: RowShift;
 }
 
@@ -76,7 +78,12 @@ export function useMyApps(): MyAppRow[] {
 
   if (server === null) {
     // Server list still loading (or unreachable): legacy behavior.
-    return mine.map((a) => ({ ...a, serverAppId: null, shift: rowShift(a.shiftId, undefined, undefined) }));
+    return mine.map((a) => ({
+      ...a,
+      serverAppId: null,
+      consentPacket: null,
+      shift: rowShift(a.shiftId, undefined, undefined),
+    }));
   }
 
   const bySlug = new Map(listed.map((s) => [s.id, s]));
@@ -92,6 +99,7 @@ export function useMyApps(): MyAppRow[] {
       return {
         id: local?.id ?? `srv-${a.id}`,
         serverAppId: a.id,
+        consentPacket: a.consent_packet ?? null,
         shiftId: a.shift.id,
         studentName: user?.name ?? '',
         initials: user?.initials ?? '?',
@@ -116,7 +124,12 @@ export function useMyApps(): MyAppRow[] {
   // Legacy local-only rows (pre-integration applies with no server booking).
   for (const a of mine) {
     if (!matchedLocalIds.has(a.id)) {
-      rows.push({ ...a, serverAppId: null, shift: rowShift(a.shiftId, undefined, bySlug.get(a.shiftId)) });
+      rows.push({
+        ...a,
+        serverAppId: null,
+        consentPacket: null,
+        shift: rowShift(a.shiftId, undefined, bySlug.get(a.shiftId)),
+      });
     }
   }
   return rows;

@@ -12,6 +12,7 @@ import { bucketOf } from '../components/MyCalendar';
 import { FilterDropdown } from './Explore';
 import {
   ApiError,
+  adminSendPacket,
   formatPickedDates,
   getAdminApplications,
   getConsentGaps,
@@ -109,6 +110,19 @@ export function AdminApplications() {
     }
   };
 
+  const sendPacket = async (app: AdminApplication) => {
+    setBusyId(app.id);
+    setError(null);
+    try {
+      await adminSendPacket(app.id);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not send the packet.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const fmtDate = (iso: string) =>
     new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
@@ -164,6 +178,37 @@ export function AdminApplications() {
           </div>
         ) : (
           <div className="flex items-center gap-2">
+            {a.status === 'awaiting_consent' && (
+              <>
+                <Tag
+                  label={
+                    a.consent_packet
+                      ? `Packet: ${a.consent_packet.replace('_', ' ')}`
+                      : 'Packet not sent'
+                  }
+                  tone={
+                    a.consent_packet === 'completed'
+                      ? 'green'
+                      : a.consent_packet === 'declined' || a.consent_packet === 'expired'
+                        ? 'red'
+                        : a.consent_packet
+                          ? 'blue'
+                          : 'amber'
+                  }
+                />
+                {(!a.consent_packet ||
+                  ['declined', 'voided', 'expired'].includes(a.consent_packet)) && (
+                  <button
+                    type="button"
+                    disabled={busyId === a.id}
+                    onClick={() => sendPacket(a)}
+                    className="cursor-pointer rounded-xl bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-600 hover:bg-blue-100 disabled:opacity-50 dark:bg-blue-950/40 dark:text-blue-400 dark:hover:bg-blue-950/60"
+                  >
+                    {busyId === a.id ? 'Sending…' : 'Send packet'}
+                  </button>
+                )}
+              </>
+            )}
             {/* No-show, recordable only once the day has passed. */}
             {(a.status === 'approved' || a.status === 'awaiting_consent') &&
               shiftDayPassed(a) && (

@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Av, Btn, Card, PageTitle, SectionLabel, Tag, statusTone } from '../components/ui';
 import {
   APPLICATION_STATUS_LABEL,
+  PACKET_STATUS_LABEL,
   formatPickedDates,
   getMyApplications,
   getShifts,
@@ -498,6 +499,7 @@ interface ApplicationRow {
   date: string;
   appliedAt: string;
   label: string;
+  packetNote: string | null;
 }
 
 export function Applications() {
@@ -512,6 +514,10 @@ export function Applications() {
     // `date` label is the whole 17-month window, not their shadowing days.
     date: a.shift.requestedDates.length ? formatPickedDates(a.shift.requestedDates) : a.shift.date,
     appliedAt: a.appliedAt,
+    packetNote:
+      a.status === 'awaiting_consent'
+        ? (PACKET_STATUS_LABEL[a.consentPacket ?? ''] ?? null)
+        : null,
     // Completed = the mentor verified their hours (or the local shift-day flow
     // finished); it outranks the raw approved status. Missed comes from the
     // server and stays missed.
@@ -570,6 +576,9 @@ export function Applications() {
                   </td>
                   <td className="px-5 py-4">
                     <Tag label={r.label} tone={statusTone(r.label)} />
+                    {r.packetNote && (
+                      <p className="mt-1 text-xs text-gray-400 dark:text-slate-500">{r.packetNote}</p>
+                    )}
                   </td>
                   <td className="px-2 py-4">
                     <ChevronRight size={14} className="text-gray-300 dark:text-slate-600" />

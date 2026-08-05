@@ -8,8 +8,10 @@ import {
   ApiError,
   applyToShift,
   formatPickedDates,
+  getMe,
   getShiftDetail,
   shiftHasPassed,
+  updateProfile,
   type ApiShiftDetail,
 } from '../lib/api';
 import { APPLICATION_QUESTIONS } from '../lib/program';
@@ -20,7 +22,7 @@ const ANSWER_MAX = 280;
 const CONFIRMATIONS = [
   "I'll follow the dress code and wear closed-toe shoes",
   "I'll bring photo ID on the day",
-  'A parent or guardian consents to my participation (if under 18)',
+  "The parent/guardian contact I provide is real and reachable (if I'm under 18)",
 ];
 
 export function ApplyForm() {
@@ -36,6 +38,11 @@ export function ApplyForm() {
   );
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  // Parent/guardian contact — required for minors; the packet is emailed here
+  // after approval. Prefilled from the profile when already on file.
+  const [parentName, setParentName] = useState('');
+  const [parentEmail, setParentEmail] = useState('');
+  const [parentPrefilled, setParentPrefilled] = useState(false);
   const [confirmed, setConfirmed] = useState<boolean[]>(CONFIRMATIONS.map(() => false));
   const [showErrors, setShowErrors] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -45,6 +52,13 @@ export function ApplyForm() {
     getShiftDetail(id ?? '')
       .then(setDetail)
       .catch(() => setLoadError(true));
+    getMe()
+      .then((me) => {
+        if (me.profile?.parent_name) setParentName(me.profile.parent_name);
+        if (me.profile?.parent_email) setParentEmail(me.profile.parent_email);
+        if (me.profile?.parent_name && me.profile?.parent_email) setParentPrefilled(true);
+      })
+      .catch(() => {});
   }, [id]);
 
   const missingAnswers = APPLICATION_QUESTIONS.filter(
@@ -53,7 +67,10 @@ export function ApplyForm() {
   const allConfirmed = confirmed.every(Boolean);
   // A site shift can't be submitted without dates — the server would 422.
   const needsDate = detail?.site != null && pickedDates.length === 0;
-  const ready = missingAnswers.length === 0 && allConfirmed && !needsDate;
+  const needsParent =
+    (detail?.requirements.parent_consent_required ?? false) &&
+    (!parentName.trim() || !parentEmail.trim());
+  const ready = missingAnswers.length === 0 && allConfirmed && !needsDate && !needsParent;
 
   const submit = async () => {
     if (!detail) return;
@@ -64,6 +81,14 @@ export function ApplyForm() {
     setServerError(null);
     setBusy(true);
     try {
+      // Save the parent contact first — the consent packet is emailed there
+      // once the program approves this application.
+      if (detail.requirements.parent_consent_required && !parentPrefilled) {
+        await updateProfile({
+          parent_name: parentName.trim(),
+          parent_email: parentEmail.trim(),
+        });
+      }
       // The server-gated application (re-checks eligibility + documents) is
       // the only record; the short answers ride along for the admin's review.
       await applyToShift(
@@ -237,6 +262,56 @@ export function ApplyForm() {
         </Card>
       ) : (
         <>
+          {/* Parent/guardian contact (minors) — the packet goes here */}
+          {detail.requirements.parent_consent_required && (
+            <Card className="mb-6 flex flex-col gap-4">
+              <SectionLabel>Parent or guardian</SectionLabel>
+              <p className="-mt-2 text-sm text-gray-600 dark:text-slate-400">
+                If your application is approved, your parent or guardian will
+                receive the consent packet to e-sign at this email. No forms to
+                print — they sign from their inbox.
+              </p>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-bold text-gray-900 dark:text-slate-100">
+                  Parent/guardian full name
+                </span>
+                <input
+                  value={parentName}
+                  onChange={(e) => {
+                    setParentName(e.target.value);
+                    setParentPrefilled(false);
+                  }}
+                  className={`rounded-2xl border-2 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:bg-slate-800/50 ${
+                    showErrors && !parentName.trim()
+                      ? 'border-red-300 dark:border-red-900'
+                      : 'border-gray-200 dark:border-slate-700'
+                  }`}
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-bold text-gray-900 dark:text-slate-100">
+                  Parent/guardian email
+                </span>
+                <input
+                  type="email"
+                  value={parentEmail}
+                  onChange={(e) => {
+                    setParentEmail(e.target.value);
+                    setParentPrefilled(false);
+                  }}
+                  className={`rounded-2xl border-2 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:bg-slate-800/50 ${
+                    showErrors && !parentEmail.trim()
+                      ? 'border-red-300 dark:border-red-900'
+                      : 'border-gray-200 dark:border-slate-700'
+                  }`}
+                />
+                <span className="text-xs text-gray-400 dark:text-slate-500">
+                  Must be different from your own email.
+                </span>
+              </label>
+            </Card>
+          )}
+
           {/* Questions */}
           <Card className="flex flex-col gap-5">
             <SectionLabel>Your answers</SectionLabel>
