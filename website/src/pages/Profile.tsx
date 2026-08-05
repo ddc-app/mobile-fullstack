@@ -6,7 +6,14 @@ import { Av, Btn, Card, PageTitle, ProgressBar, SectionLabel, Tag } from '../com
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { TRACKS } from '../lib/data';
 import { loadResult } from '../lib/assessment';
-import { formatPickedDates, updateProfile } from '../lib/api';
+import {
+  ApiError,
+  changeEmail,
+  changePassword,
+  formatPickedDates,
+  getMe,
+  updateProfile,
+} from '../lib/api';
 import { useMyApps } from '../lib/myApps';
 import { clearUser, useUser } from '../lib/user';
 
@@ -26,6 +33,7 @@ export function Profile() {
         title="Profile"
         right={
           <div className="flex gap-3">
+            <Btn label="Account" variant="secondary" to="/app/profile/account" />
             <Btn label="Edit Profile" variant="secondary" to="/app/profile/edit" />
             <Btn label="View Portfolio" to="/app/portfolio" />
           </div>
@@ -122,6 +130,9 @@ export function EditProfile() {
   const [last, setLast] = useState('');
   const [school, setSchool] = useState('');
   const [grade, setGrade] = useState('');
+  const [minor, setMinor] = useState(false);
+  const [parentName, setParentName] = useState('');
+  const [parentEmail, setParentEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -135,6 +146,17 @@ export function EditProfile() {
     setGrade(user.grade);
   }, [user]);
 
+  // Parent contact lives on the full profile, not the cached identity.
+  useEffect(() => {
+    getMe()
+      .then((me) => {
+        setMinor(me.profile?.is_minor ?? false);
+        setParentName(me.profile?.parent_name ?? '');
+        setParentEmail(me.profile?.parent_email ?? '');
+      })
+      .catch(() => undefined);
+  }, []);
+
   const save = async () => {
     setError(null);
     setBusy(true);
@@ -144,11 +166,15 @@ export function EditProfile() {
         full_name: `${first} ${last}`.trim(),
         school_name: school.trim() || undefined,
         grade_or_year: Number.isNaN(gradeNum) ? undefined : gradeNum,
+        parent_name: minor && parentName.trim() ? parentName.trim() : undefined,
+        parent_email: minor && parentEmail.trim() ? parentEmail.trim() : undefined,
       });
       clearUser(); // refetch the fresh identity everywhere
       navigate('/app/profile');
-    } catch {
-      setError('Could not save. Check your connection and try again.');
+    } catch (e) {
+      setError(
+        e instanceof ApiError ? e.message : 'Could not save. Check your connection and try again.',
+      );
     } finally {
       setBusy(false);
     }
@@ -190,12 +216,166 @@ export function EditProfile() {
             ))}
           </select>
         </label>
+        {minor && (
+          <>
+            <div className="mt-2 border-t border-gray-100 pt-4 dark:border-slate-800">
+              <SectionLabel>Parent / Guardian</SectionLabel>
+              <p className="-mt-1 mb-3 text-xs text-gray-500 dark:text-slate-400">
+                Where the consent packet is sent when a shift is approved.
+              </p>
+              <div className="grid grid-cols-2 gap-4">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Name</span>
+                  <input value={parentName} onChange={(e) => setParentName(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Email</span>
+                  <input type="email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                </label>
+              </div>
+            </div>
+          </>
+        )}
         {error && <p className="text-center text-sm font-semibold text-red-500">{error}</p>}
         <div className="mt-2 flex gap-3">
           <Btn label="Cancel" variant="secondary" onClick={() => navigate('/app/profile')} className="flex-1" />
           <Btn label={busy ? 'Saving…' : 'Save Changes'} onClick={busy ? undefined : save} className="flex-1" />
         </div>
       </Card>
+    </div>
+  );
+}
+
+const inputCls =
+  'rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500';
+
+export function AccountSettings() {
+  const user = useUser();
+
+  // --- email ---
+  const [newEmail, setNewEmail] = useState('');
+  const [emailPw, setEmailPw] = useState('');
+  const [emailMsg, setEmailMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [emailBusy, setEmailBusy] = useState(false);
+
+  // --- password ---
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pwBusy, setPwBusy] = useState(false);
+
+  const submitEmail = async () => {
+    setEmailMsg(null);
+    setEmailBusy(true);
+    try {
+      const { detail } = await changeEmail(emailPw, newEmail.trim());
+      setEmailMsg({ ok: true, text: detail });
+      setNewEmail('');
+      setEmailPw('');
+      clearUser(); // identity header shows the new address everywhere
+    } catch (e) {
+      setEmailMsg({
+        ok: false,
+        text: e instanceof ApiError ? e.message : 'Could not update your email. Try again.',
+      });
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  const submitPassword = async () => {
+    setPwMsg(null);
+    if (newPw.length < 8) {
+      setPwMsg({ ok: false, text: 'New password must be at least 8 characters.' });
+      return;
+    }
+    if (newPw !== confirmPw) {
+      setPwMsg({ ok: false, text: 'New passwords do not match.' });
+      return;
+    }
+    setPwBusy(true);
+    try {
+      await changePassword(curPw, newPw);
+      setPwMsg({
+        ok: true,
+        text: 'Password updated. Other devices were signed out; this one stays signed in.',
+      });
+      setCurPw('');
+      setNewPw('');
+      setConfirmPw('');
+    } catch (e) {
+      setPwMsg({
+        ok: false,
+        text: e instanceof ApiError ? e.message : 'Could not update your password. Try again.',
+      });
+    } finally {
+      setPwBusy(false);
+    }
+  };
+
+  const msg = (m: { ok: boolean; text: string } | null) =>
+    m && (
+      <p
+        className={`text-center text-sm font-semibold ${m.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}
+      >
+        {m.text}
+      </p>
+    );
+
+  return (
+    <div className="mx-auto max-w-xl">
+      <PageTitle title="Account" sub="Your sign-in details. Changes here need your password." />
+      <div className="flex flex-col gap-6">
+        <Card className="flex flex-col gap-4 !p-8">
+          <SectionLabel>Email address</SectionLabel>
+          <p className="-mt-2 text-sm text-gray-500 dark:text-slate-400">
+            Signed in as <span className="font-semibold text-gray-900 dark:text-slate-100">{user?.email ?? '…'}</span>.
+            A new address gets a verification link — applying to shifts stays locked until you open it.
+          </p>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">New Email</span>
+            <input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={inputCls} />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Current Password</span>
+            <input type="password" value={emailPw} onChange={(e) => setEmailPw(e.target.value)} className={inputCls} autoComplete="current-password" />
+          </label>
+          {msg(emailMsg)}
+          <Btn
+            label={emailBusy ? 'Updating…' : 'Update Email'}
+            onClick={emailBusy || !newEmail.trim() || !emailPw ? undefined : submitEmail}
+          />
+        </Card>
+        <Card className="flex flex-col gap-4 !p-8">
+          <SectionLabel>Password</SectionLabel>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Current Password</span>
+            <input type="password" value={curPw} onChange={(e) => setCurPw(e.target.value)} className={inputCls} autoComplete="current-password" />
+          </label>
+          <div className="grid grid-cols-2 gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">New Password</span>
+              <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} className={inputCls} autoComplete="new-password" />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Confirm New</span>
+              <input type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} className={inputCls} autoComplete="new-password" />
+            </label>
+          </div>
+          <p className="text-xs text-gray-500 dark:text-slate-400">
+            At least 8 characters. Changing it signs you out everywhere else.
+          </p>
+          {msg(pwMsg)}
+          <Btn
+            label={pwBusy ? 'Updating…' : 'Update Password'}
+            onClick={pwBusy || !curPw || !newPw || !confirmPw ? undefined : submitPassword}
+          />
+        </Card>
+        <p className="text-center text-xs text-gray-400 dark:text-slate-500">
+          Forgot your current password? Log out and use “Forgot password” on the login screen.
+        </p>
+      </div>
     </div>
   );
 }

@@ -33,7 +33,7 @@ import { AskQuestion, MentorProfile, Mentors } from './pages/Mentors';
 import { MentorNotifications, StudentNotifications } from './pages/Notifications';
 import { ForgotPassword, ResetPassword, VerifyEmail } from './pages/EmailFlows';
 import { PublicNotFound, ShellNotFound } from './pages/NotFound';
-import { EditProfile, Portfolio, Profile } from './pages/Profile';
+import { AccountSettings, EditProfile, Portfolio, Profile } from './pages/Profile';
 import {
   Applications,
   Reflection,
@@ -88,6 +88,7 @@ export default function App() {
           <Route path="notifications" element={<StudentNotifications />} />
           <Route path="profile" element={<Profile />} />
           <Route path="profile/edit" element={<EditProfile />} />
+          <Route path="profile/account" element={<AccountSettings />} />
           <Route path="portfolio" element={<Portfolio />} />
           <Route path="*" element={<ShellNotFound to="/app" label="Back to Home" />} />
         </Route>

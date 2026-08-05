@@ -180,6 +180,27 @@ export function resetPassword(token: string, newPassword: string): Promise<{ det
   return request('POST', '/auth/reset', { token, new_password: newPassword });
 }
 
+/**
+ * In-session password change. The server revokes every other session; the
+ * response carries fresh tokens for THIS device, which we store immediately —
+ * without that, the very next request would 401 into a forced logout.
+ */
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const data = await request<TokenResponse>('POST', '/auth/change-password', {
+    current_password: currentPassword,
+    new_password: newPassword,
+  });
+  setToken(data.access_token, data.refresh_token ?? null);
+}
+
+/** Password-confirmed email change; the new address must re-verify. */
+export function changeEmail(password: string, newEmail: string): Promise<{ detail: string }> {
+  return request('POST', '/auth/change-email', { password, new_email: newEmail });
+}
+
 // --- Me ---
 
 export interface Eligibility {
