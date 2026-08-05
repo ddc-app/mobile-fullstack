@@ -27,8 +27,8 @@ import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Av, Logo } from '@/components/ui';
-import { setLoggedIn } from '@/constants/auth-store';
-import { STUDENT, useNotifications } from '@/constants/program';
+import { logout, useAccount } from '@/constants/account-store';
+import { useNotifications } from '@/constants/program';
 import { useIsDark, useToggleTheme } from '@/constants/theme-store';
 import { useSidebar } from '@/hooks/use-sidebar';
 
@@ -68,6 +68,7 @@ export function Sidebar({ active }: { active: string }) {
   const dark = useIsDark();
   const toggleTheme = useToggleTheme();
   const unread = useNotifications().filter((n) => !n.read).length;
+  const account = useAccount();
 
   const x = useRef(new Animated.Value(-WIDTH)).current;
   useEffect(() => {
@@ -130,7 +131,7 @@ export function Sidebar({ active }: { active: string }) {
           <Pressable
             onPress={() => {
               hide();
-              setLoggedIn(false);
+              void logout(); // revokes server-side, clears identity + the flag
               router.replace('/');
             }}
             className="flex-row items-center gap-2 rounded-xl px-3 py-2 active:bg-gray-50 dark:active:bg-slate-800"
@@ -150,12 +151,14 @@ export function Sidebar({ active }: { active: string }) {
           onPress={() => go('/(tabs)/profile')}
           className="flex-row items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 p-3 active:bg-gray-100 dark:border-slate-800 dark:bg-slate-800/50 dark:active:bg-slate-700"
         >
-          <Av initials={STUDENT.initials} size="sm" />
+          <Av initials={account?.initials ?? '…'} size="sm" />
           <View className="flex-1">
             <Text className="text-sm font-bold text-gray-900 dark:text-slate-100" numberOfLines={1}>
-              {STUDENT.name}
+              {account?.name ?? 'Loading…'}
             </Text>
-            <Text className="text-xs text-gray-500 dark:text-slate-400">{STUDENT.grade}</Text>
+            <Text className="text-xs text-gray-500 dark:text-slate-400">
+              {account?.grade || account?.email || ''}
+            </Text>
           </View>
         </Pressable>
       </Animated.View>

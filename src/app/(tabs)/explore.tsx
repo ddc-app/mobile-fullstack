@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Calendar, ChevronDown, Clock, Sparkles, Users } from 'lucide-react-native';
+import { Calendar, ChevronDown, Clock, MapPin, Sparkles, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,14 +8,41 @@ import { MenuButton } from '@/components/sidebar';
 import { ScheduleFab } from '@/components/schedule-fab';
 import { useScheduleEntries } from '@/app/schedule';
 import { BackToHomeButton, Card, PageTitle, SectionLabel } from '@/components/ui';
+import { formatPickedDate } from '@/constants/dates';
 import { useEligibility } from '@/hooks/use-eligibility';
-import { useLiveShifts, type LiveShift } from '@/constants/program';
+import { refreshShifts, useLiveShifts, useShiftsLoad, type LiveShift } from '@/constants/program';
 import { EXPERIENCES, experienceById, timeBlockById, type ExperienceId } from '@/constants/shifts';
 
-function ShiftCard({ shift, recommended }: { shift: LiveShift; recommended?: boolean }) {
+/** "Aug 4, 2026 – Dec 31, 2027" — same as the website's Explore helper. */
+export function formatWindow(from: string | null, until: string | null): string | null {
+  const fmt = (iso: string) => formatPickedDate(iso, { noWeekday: true });
+  if (from && until) return `${fmt(from)} – ${fmt(until)}`;
+  if (from) return `From ${fmt(from)}`;
+  if (until) return `Through ${fmt(until)}`;
+  return null;
+}
+
+/** "Mon–Fri" when the days are a contiguous weekday run, else "Mon, Wed, Fri". */
+export function formatDays(days: string[]): string {
+  const order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const sorted = [...days].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  if (sorted.length < 3) return sorted.join(', ');
+  const idx = sorted.map((d) => order.indexOf(d));
+  const contiguous = idx.every((n, i) => i === 0 || n === idx[i - 1] + 1);
+  return contiguous ? `${sorted[0]}–${sorted[sorted.length - 1]}` : sorted.join(', ');
+}
+
+function ShiftCard({ shift }: { shift: LiveShift }) {
   const router = useRouter();
   const exp = experienceById(shift.experience);
   const block = timeBlockById(shift.block);
+  const site = shift.site;
+  // Booking releases on a rolling basis, so show the date a student can
+  // actually book through — the offering's own end is months further out and
+  // would promise dates the calendar won't offer.
+  const window = shift.bookingOpenThrough
+    ? `Booking open through ${formatPickedDate(shift.bookingOpenThrough, { noWeekday: true })}`
+    : formatWindow(shift.availableFrom, shift.availableUntil);
   return (
     <Pressable onPress={() => router.push(`/opportunity/${shift.id}`)}>
       <Card>
@@ -23,7 +50,7 @@ function ShiftCard({ shift, recommended }: { shift: LiveShift; recommended?: boo
           <Text className={`rounded-full px-2.5 py-1 text-xs font-bold ${exp.bg} ${exp.text}`}>
             {exp.name}
           </Text>
-          {recommended && (
+          {shift.recommended && (
             <View className="flex-row items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 dark:bg-blue-950/40">
               <Sparkles size={11} color="#2563eb" />
               <Text className="text-xs font-bold text-blue-600 dark:text-blue-400">Fits your hours</Text>
@@ -31,30 +58,67 @@ function ShiftCard({ shift, recommended }: { shift: LiveShift; recommended?: boo
           )}
         </View>
         <Text className="mt-3 font-bold text-gray-900 dark:text-slate-100">{shift.title}</Text>
-        <Text className="text-xs text-gray-500 dark:text-slate-400">
-          {shift.practice} · {shift.location}
-        </Text>
-        <Text className="mt-1.5 text-xs text-gray-500 dark:text-slate-400">
-          with <Text className="font-semibold text-gray-700 dark:text-slate-300">{shift.mentor}</Text>, {shift.mentorRole}
-        </Text>
-        <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-1">
-          <View className="flex-row items-center gap-1">
-            <Calendar size={11} color="#9ca3af" />
-            <Text className="text-xs text-gray-400 dark:text-slate-500">
-              {shift.day} · {shift.date}
+        {site ? (
+          <View className="mt-0.5 flex-row items-start gap-1.5">
+            <View className="mt-0.5">
+              <MapPin size={12} color="#6b7280" />
+            </View>
+            <Text className="flex-1 text-xs text-gray-500 dark:text-slate-400">
+              {site.address}, {site.city}
             </Text>
           </View>
-          <View className="flex-row items-center gap-1">
-            <Clock size={11} color="#9ca3af" />
-            <Text className="text-xs text-gray-400 dark:text-slate-500">{block.hours}</Text>
-          </View>
+        ) : (
+          <Text className="text-xs text-gray-500 dark:text-slate-400">
+            {[shift.practice, shift.location].filter(Boolean).join(' · ')}
+          </Text>
+        )}
+        {shift.mentor ? (
+          <Text className="mt-1.5 text-xs text-gray-500 dark:text-slate-400">
+            with <Text className="font-semibold text-gray-700 dark:text-slate-300">{shift.mentor}</Text>
+            {shift.mentorRole ? `, ${shift.mentorRole}` : ''}
+          </Text>
+        ) : null}
+        <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-1">
+          {site ? (
+            <View className="flex-row items-center gap-1">
+              <Clock size={11} color="#9ca3af" />
+              <Text className="text-xs text-gray-400 dark:text-slate-500">
+                {formatDays(site.days)} · {site.opens_at}–{site.closes_at}
+              </Text>
+            </View>
+          ) : (
+            <>
+              <View className="flex-row items-center gap-1">
+                <Calendar size={11} color="#9ca3af" />
+                <Text className="text-xs text-gray-400 dark:text-slate-500">
+                  {shift.day} · {shift.date}
+                </Text>
+              </View>
+              <View className="flex-row items-center gap-1">
+                <Clock size={11} color="#9ca3af" />
+                <Text className="text-xs text-gray-400 dark:text-slate-500">{block.hours}</Text>
+              </View>
+            </>
+          )}
+          {window && (
+            <View className="flex-row items-center gap-1">
+              <Calendar size={11} color="#9ca3af" />
+              <Text className="text-xs text-gray-400 dark:text-slate-500">{window}</Text>
+            </View>
+          )}
           <View className="flex-row items-center gap-1">
             <Users size={11} color="#9ca3af" />
             <Text className="text-xs text-gray-400 dark:text-slate-500">
               {shift.spots} spot{shift.spots > 1 ? 's' : ''}
+              {shift.spotsPerDay ? ' per day' : ''}
             </Text>
           </View>
         </View>
+        {shift.spotsPerDay && (
+          <Text className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">
+            {shift.nextDate ? `Next open: ${formatPickedDate(shift.nextDate)}` : 'Fully booked'}
+          </Text>
+        )}
       </Card>
     </Pressable>
   );
@@ -68,6 +132,8 @@ export default function ExploreScreen() {
   // One tier open at a time; null = just the three boxes, nothing below.
   const [tier, setTier] = useState<ExperienceId | null>(null);
 
+  // Published shifts come from the backend (with live spots-remaining).
+  const load = useShiftsLoad();
   const openShifts = useLiveShifts().filter((s) => s.status === 'open');
   const shown = tier === null ? [] : openShifts.filter((s) => s.experience === tier);
   const tierName = tier ? (EXPERIENCES.find((e) => e.id === tier)?.name ?? tier) : '';
@@ -138,7 +204,24 @@ export default function ExploreScreen() {
         {tier !== null && (
           <View>
             <SectionLabel>{tierName} shifts</SectionLabel>
-            {shown.length === 0 ? (
+            {load === 'loading' ? (
+              <Card>
+                <Text className="text-sm text-gray-500 dark:text-slate-400">Loading…</Text>
+              </Card>
+            ) : load === 'error' ? (
+              <Card>
+                <Text className="text-sm text-gray-500 dark:text-slate-400">
+                  Could not load shifts. Check your connection and{' '}
+                  <Text
+                    className="font-bold text-blue-600 underline dark:text-blue-400"
+                    onPress={() => void refreshShifts()}
+                  >
+                    try again
+                  </Text>
+                  .
+                </Text>
+              </Card>
+            ) : shown.length === 0 ? (
               <Card>
                 <Text className="text-sm text-gray-500 dark:text-slate-400">
                   No {tierName.toLowerCase()} shifts are open right now — check back soon, new ones

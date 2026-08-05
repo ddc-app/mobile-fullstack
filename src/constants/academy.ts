@@ -23,10 +23,12 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import type { SpotArtName, StepArtName } from '@/components/academy-art';
 import { createStore } from '@/constants/store';
+import { refreshEligibility } from '@/hooks/use-eligibility';
+import { completeModule, getAcademyProgress } from '@/lib/api';
 
 
 export interface QuizQuestion {
@@ -1900,19 +1902,65 @@ export function academyModuleById(id: string | undefined): AcademyModule {
   return ACADEMY_MODULES.find((m) => m.id === id) ?? ACADEMY_MODULES[0];
 }
 
+// ── Progress (server-synced) ────────────────────────────────────────────────
+// Module completion lives on the server (it feeds shadowing eligibility and
+// can't be edited from the device). The AsyncStorage-backed store keeps the
+// UI instant across launches; the server's map replaces it on first use each
+// session, and every completion is written back optimistically.
+
 const progressStore = createStore<Record<string, boolean>>('shadow360-academy-progress', () => ({}));
 
-export function markModulesComplete(ids: string[]) {
+let progressSynced = false;
+
+function syncProgressFromServer(): void {
+  getAcademyProgress()
+    .then((map) => progressStore.set(() => map))
+    .catch(() => {
+      // Signed out or offline — keep the local cache, retry on a later mount.
+      progressSynced = false;
+    });
+}
+
+/** Optimistic completion: local first, server write, resync on failure. */
+export function markModuleComplete(id: string): void {
+  progressStore.set((p) => ({ ...p, [id]: true }));
+  completeModule(id)
+    .then(() => refreshEligibility()) // modules_complete may have flipped
+    .catch(() => {
+      // Failed — resync from the server so we don't show a false "complete".
+      getAcademyProgress()
+        .then((map) => progressStore.set(() => map))
+        .catch(() => {});
+    });
+}
+
+/** Demo-certify helper: optimistic local set, fire-and-forget server writes. */
+export function markModulesComplete(ids: string[]): void {
   progressStore.set((p) => {
     const next = { ...p };
     ids.forEach((id) => (next[id] = true));
     return next;
   });
+  void (async () => {
+    for (const id of ids) {
+      try {
+        await completeModule(id); // idempotent server-side
+      } catch {
+        // fire-and-forget; the next hydrate reconciles
+      }
+    }
+    refreshEligibility();
+  })();
 }
 
 export function useAcademyProgress() {
   const progress = progressStore.use();
-  const markComplete = useCallback((id: string) => markModulesComplete([id]), []);
+  useEffect(() => {
+    if (progressSynced) return;
+    progressSynced = true;
+    syncProgressFromServer();
+  }, []);
+  const markComplete = useCallback((id: string) => markModuleComplete(id), []);
   return { progress, markComplete };
 }
 

@@ -3,14 +3,15 @@
 // importer (constants/theme.ts) is template code no route pulls in.
 import '@/global.css';
 
-import { Stack, usePathname } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import type { PropsWithChildren } from 'react';
+import { useEffect, type PropsWithChildren } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Sidebar } from '@/components/sidebar';
 import { useIsDark } from '@/constants/theme-store';
 import { SidebarProvider } from '@/hooks/use-sidebar';
+import { onSessionDead } from '@/lib/api';
 
 /** Canvas colors. Literals are unavoidable here because Stack.contentStyle takes
  *  a value, not a className — so they must be kept in step by hand:
@@ -46,6 +47,15 @@ export default function RootLayout() {
   // it (see constants/theme-store.ts); NativeWind's dark: resolves the same way.
   const dark = useIsDark();
   const pathname = usePathname();
+  const router = useRouter();
+
+  // When the session is unrecoverable (refresh token spent or revoked), land
+  // on the login screen — the API layer has already cleared the tokens.
+  useEffect(
+    () => onSessionDead(() => router.replace('/(auth)/log-in')),
+    [router],
+  );
+
   return (
     <WebFrame>
       <StatusBar style={dark ? 'light' : 'dark'} />

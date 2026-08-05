@@ -4,17 +4,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Av, BackHeader, Card, ProgressBar, SectionLabel, Tag } from '@/components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '@/constants/academy';
+import { useAccount } from '@/constants/account-store';
 import { useAssessmentResult } from '@/constants/assessment';
-import { STUDENT, liveShiftById, useApplications } from '@/constants/program';
+import { formatPickedDates } from '@/constants/dates';
+import { liveShiftById, useApplications, useApplicationsLoad } from '@/constants/program';
 
 export default function PortfolioScreen() {
   const insets = useSafeAreaInsets();
+  const account = useAccount();
   const { progress } = useAcademyProgress();
   const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
   const doneModules = modules.filter((m) => progress[m.id]);
   const academyPct = Math.round((doneModules.length / modules.length) * 100);
-  const certified = useAssessmentResult().result?.passed ?? false;
+  // Server verdict first; the local result covers the moment before /me loads.
+  const { result } = useAssessmentResult();
+  const certified = account?.certified || (result?.passed ?? false);
 
+  const appsLoad = useApplicationsLoad();
   const completed = useApplications().filter((a) => a.completedAt);
   const verifiedHours = completed.filter((a) => a.hoursVerified).reduce((sum, a) => sum + (a.hours ?? 0), 0);
   const latestReflection = [...completed].reverse().find((a) => a.reflection);
@@ -28,13 +34,19 @@ export default function PortfolioScreen() {
     <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
       <BackHeader title="Portfolio" />
       <ScrollView className="flex-1" contentContainerClassName="px-5 py-4">
+        <Text className="mb-4 text-sm text-gray-500 dark:text-slate-400">
+          A shareable record of everything you&apos;ve done.
+        </Text>
         <Card className="gap-5">
           <View className="flex-row items-center gap-4">
-            <Av size="lg" initials={STUDENT.initials} />
+            <Av size="lg" initials={account?.initials ?? '…'} />
             <View className="flex-1">
-              <Text className="text-lg font-extrabold text-gray-900 dark:text-slate-100">{STUDENT.name}</Text>
+              <Text className="text-lg font-extrabold text-gray-900 dark:text-slate-100">
+                {account?.name ?? 'Loading…'}
+              </Text>
               <Text className="mt-0.5 text-xs font-medium text-gray-500 dark:text-slate-400">
-                {STUDENT.grade} · {STUDENT.school}
+                {[account?.grade, account?.school].filter(Boolean).join(' · ') ||
+                  (account?.email ?? '')}
               </Text>
               <View className="mt-1 flex-row items-center gap-1">
                 <Star size={12} color="#fbbf24" fill="#fbbf24" />
@@ -57,22 +69,40 @@ export default function PortfolioScreen() {
           <View>
             <SectionLabel>Clinical Experience</SectionLabel>
             {completed.length === 0 && (
-              <Text className="text-sm text-gray-500 dark:text-slate-400">Your completed shifts will appear here.</Text>
+              <Text className="text-sm text-gray-500 dark:text-slate-400">
+                {appsLoad === 'loading'
+                  ? 'Loading your shifts…'
+                  : appsLoad === 'error'
+                    ? 'Couldn’t load your shifts — check your connection.'
+                    : 'Your completed shifts will appear here.'}
+              </Text>
             )}
             <View className="gap-2">
               {completed.map((a) => {
                 const shift = liveShiftById(a.shiftId);
+                const when = a.requestedDates?.length
+                  ? formatPickedDates(a.requestedDates)
+                  : shift.date;
                 return (
                   <View key={a.id} className="flex-row items-start gap-2">
                     <CheckCircle size={14} color={a.hoursVerified ? '#10b981' : '#fbbf24'} style={{ marginTop: 2 }} />
                     <View className="flex-1">
-                      <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">{shift.title}</Text>
+                      <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">
+                        {shift.title}{' '}
+                        <Text
+                          className={`text-xs font-semibold ${a.hoursVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}
+                        >
+                          · {a.hours ?? 0}h {a.hoursVerified ? 'verified' : 'pending'}
+                        </Text>
+                      </Text>
                       <Text className="text-xs text-gray-500 dark:text-slate-400">
-                        {shift.practice} · {shift.date} · {a.hours}h {a.hoursVerified ? 'verified' : 'pending'}
+                        {[shift.practice, shift.location, when, shift.mentor && `with ${shift.mentor}`]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </Text>
                       {a.mentorFeedback ? (
                         <Text className="mt-0.5 text-xs text-gray-600 italic dark:text-slate-300">
-                          "{a.mentorFeedback}" · {shift.mentor}
+                          &quot;{a.mentorFeedback}&quot;{shift.mentor ? ` — ${shift.mentor}` : ''}
                         </Text>
                       ) : null}
                     </View>
@@ -118,6 +148,15 @@ export default function PortfolioScreen() {
             <ProgressBar pct={academyPct} />
           </View>
         </Card>
+
+        <View className="mt-4 flex-row items-center justify-center gap-1.5">
+          <Download size={12} color="#9ca3af" />
+          <Text className="text-xs text-gray-400 dark:text-slate-500">
+            Downloads as a single-page PDF ·
+          </Text>
+          <Share2 size={12} color="#9ca3af" />
+          <Text className="text-xs text-gray-400 dark:text-slate-500">Share link coming soon</Text>
+        </View>
       </ScrollView>
       <View
         className="flex-row gap-3 border-t border-gray-200 px-5 pt-3 dark:border-slate-700"

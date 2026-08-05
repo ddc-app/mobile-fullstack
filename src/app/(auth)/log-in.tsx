@@ -4,15 +4,38 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { BackHeader, Btn, Field } from '@/components/ui';
+import { clearAccount } from '@/constants/account-store';
 import { setLoggedIn } from '@/constants/auth-store';
+import { ApiError, getMe, login, setPersistSession } from '@/lib/api';
 
 export default function LogInScreen() {
   const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [stayLoggedIn, setStayLoggedIn] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const submit = () => {
-    setLoggedIn(stayLoggedIn);
-    router.replace('/(tabs)/home');
+  const submit = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      // Before login, so an unchecked box keeps this session's tokens off disk.
+      setPersistSession(stayLoggedIn);
+      await login(email.trim(), password);
+      clearAccount(); // drop any previous account's cached identity
+      // Route by the server's onboarding state: a student who bailed out of
+      // the questionnaire resumes it instead of landing on a half-set-up Home.
+      const me = await getMe();
+      setLoggedIn(stayLoggedIn);
+      router.replace(me.onboarding.completed ? '/(tabs)/home' : '/onboarding/step-1');
+    } catch (e) {
+      setError(
+        e instanceof ApiError ? e.message : 'Something went wrong. Check your connection and try again.',
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -24,8 +47,21 @@ export default function LogInScreen() {
           <Text className="mt-1 text-sm text-gray-500 dark:text-slate-400">Welcome back!</Text>
         </View>
         <View className="gap-4">
-          <Field label="Email" keyboardType="email-address" autoCapitalize="none" />
-          <Field label="Password" secureTextEntry />
+          <Field
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <Field
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+          />
           <Text
             className="-mt-1 text-right text-sm font-semibold text-blue-600 dark:text-blue-400"
             onPress={() => router.push('/forgot-password')}
@@ -41,7 +77,12 @@ export default function LogInScreen() {
           </View>
           <Text className="text-sm text-gray-600 dark:text-slate-400">Stay logged in</Text>
         </Pressable>
-        <Btn label="Log In" onPress={submit} />
+        {error && <Text className="text-sm font-semibold text-red-600 dark:text-red-400">{error}</Text>}
+        <Btn
+          label={busy ? 'Logging in…' : 'Log In'}
+          onPress={busy ? undefined : submit}
+          className={busy ? 'opacity-40' : ''}
+        />
         <Text className="text-center text-sm text-gray-500 dark:text-slate-400">
           No account?{' '}
           <Text className="font-semibold text-blue-600 dark:text-blue-400" onPress={() => router.push('/sign-up')}>

@@ -1,56 +1,113 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Calendar, CheckCircle, Circle, Clock, MapPin, Users } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DatePicker, UPCOMING_CAP, shiftAvailability } from '@/components/date-picker';
-import { ScheduleFab } from '@/components/schedule-fab';
+import { formatDays, formatWindow } from '@/app/(tabs)/explore';
 import { useScheduleEntries } from '@/app/schedule';
+import { DatePicker } from '@/components/date-picker';
+import { ScheduleFab } from '@/components/schedule-fab';
 import { BackHeader, Btn, Card, SectionLabel } from '@/components/ui';
 import { markModulesComplete } from '@/constants/academy';
 import { setDemoResult } from '@/constants/assessment';
 import { formatPickedDate, formatPickedDates } from '@/constants/dates';
-import { demoCertify, liveShiftById, useApplications, useLiveShifts } from '@/constants/program';
-import { STATIC_REQUIREMENTS, experienceById, timeBlockById } from '@/constants/shifts';
-import { useEligibility } from '@/hooks/use-eligibility';
-
-/** Applications that still occupy one of the 10 rolling slots. */
-const HOLDS_A_SLOT = ['pending', 'approved', 'awaiting_consent'];
+import { APPLICATION_STATUS_LABEL, demoCertify } from '@/constants/program';
+import {
+  STATIC_REQUIREMENTS,
+  experienceById,
+  timeBlockById,
+  type ExperienceId,
+  type TimeBlockId,
+} from '@/constants/shifts';
+import { getShiftDetail, shiftHasPassed, type ApiShiftDetail } from '@/lib/api';
 
 export default function OpportunityDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  useLiveShifts(); // re-render when live shift data changes
-  const shift = liveShiftById(id);
-  const exp = experienceById(shift.experience);
-  const block = timeBlockById(shift.block);
-  const { modulesDone, assessmentPassed, eligible } = useEligibility();
-  const applications = useApplications();
   const booked = useScheduleEntries();
 
+  // The server's verdict on this shift for THIS student: requirements,
+  // already-applied, load caps, fullness. No local re-derivation.
+  const [detail, setDetail] = useState<ApiShiftDetail | null>(null);
+  const [loadError, setLoadError] = useState(false);
   // The days the student tapped (multi-select). Carried to the apply form as a
   // `dates` param rather than component state, so the two screens agree even
   // after a deep link.
   const [pickedDates, setPickedDates] = useState<string[]>([]);
 
-  const availability = useMemo(
-    () => shiftAvailability(shift.id, shift.spots),
-    [shift.id, shift.spots],
-  );
-  const openDays = Object.values(availability.days).filter((d) => d.available);
+  useEffect(() => {
+    let live = true;
+    setDetail(null);
+    setLoadError(false);
+    setPickedDates([]); // navigating to another shift must not carry dates over
+    getShiftDetail(id ?? '')
+      .then((d) => {
+        if (live) setDetail(d);
+      })
+      .catch(() => {
+        if (live) setLoadError(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [id]);
 
-  const alreadyApplied = applications.some((a) => a.shiftId === shift.id);
-  const heldShifts = applications.filter((a) => HOLDS_A_SLOT.includes(a.status)).length;
-  const atShiftLimit = heldShifts >= UPCOMING_CAP;
-  const hasPassed = shift.status === 'closed';
-  const isFull = openDays.length === 0;
-  const canApply = eligible && !isFull;
+  // A bad or retired slug is a fact to render, never a reason to show some
+  // other shift.
+  if (loadError) {
+    return (
+      <View className="flex-1 bg-white dark:bg-slate-950">
+        <View style={{ paddingTop: insets.top }}>
+          <BackHeader />
+        </View>
+        <View className="px-5 pt-6">
+          <Card className="items-center gap-1.5 p-8">
+            <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
+              This shift isn't available anymore.
+            </Text>
+            <Btn
+              label="Back to Explore"
+              variant="secondary"
+              onPress={() => router.push('/(tabs)/explore')}
+              className="mt-2 w-full"
+            />
+          </Card>
+        </View>
+      </View>
+    );
+  }
+  if (!detail) {
+    return (
+      <View className="flex-1 bg-white dark:bg-slate-950">
+        <View style={{ paddingTop: insets.top }}>
+          <BackHeader />
+        </View>
+        <View className="px-5 pt-6">
+          <Card className="items-center p-8">
+            <Text className="text-sm font-semibold text-gray-500 dark:text-slate-400">Loading…</Text>
+          </Card>
+        </View>
+      </View>
+    );
+  }
+
+  const exp = experienceById((detail.experience ?? 'intro') as ExperienceId);
+  const block = timeBlockById((detail.block ?? 'morning') as TimeBlockId);
+  const site = detail.site;
+  const reqs = detail.requirements;
+  const hasPassed = shiftHasPassed(detail);
+  // Booking releases on a rolling basis, so show the date a student can
+  // actually book through rather than the offering's far-off end.
+  const window = detail.booking_open_through
+    ? `Booking open through ${formatPickedDate(detail.booking_open_through, { noWeekday: true })}`
+    : formatWindow(detail.available_from, detail.available_until);
+  const spots = detail.spots_remaining;
 
   const autoRequirements = [
-    { label: 'Completed Shadow360 modules', done: modulesDone },
-    { label: 'Passed readiness assessment', done: assessmentPassed },
+    { label: 'Completed Shadow360 modules', done: reqs.modules_complete },
+    { label: 'Passed readiness assessment', done: reqs.certified },
   ];
 
   const applyLabel =
@@ -63,7 +120,7 @@ export default function OpportunityDetailScreen() {
   const goApply = () =>
     router.push({
       pathname: '/apply/[id]',
-      params: { id: shift.id, ...(pickedDates.length ? { dates: pickedDates.join(',') } : {}) },
+      params: { id: detail.id, ...(pickedDates.length ? { dates: pickedDates.join(',') } : {}) },
     });
 
   return (
@@ -77,30 +134,59 @@ export default function OpportunityDetailScreen() {
           <Text className="self-start rounded-full bg-white/25 px-2.5 py-1 text-xs font-bold text-white">
             {exp.name} Experience
           </Text>
-          <Text className="mt-1.5 text-2xl font-extrabold text-white">{shift.title}</Text>
+          <Text className="mt-1.5 text-2xl font-extrabold text-white">{detail.title}</Text>
           <Text className="text-sm text-blue-100">
-            {shift.practice} · {shift.location}
+            {site ? site.name : [detail.practice, detail.location].filter(Boolean).join(' · ')}
           </Text>
           <View className="mt-2.5 flex-row flex-wrap gap-x-3 gap-y-2">
-            <View className="flex-row items-center gap-1.5">
-              <Calendar size={14} color="#dbeafe" />
-              <Text className="text-xs text-blue-50">
-                {shift.day} · {shift.date}
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-1.5">
-              <Clock size={14} color="#dbeafe" />
-              <Text className="text-xs text-blue-50">{block.hours}</Text>
-            </View>
+            {site ? (
+              <>
+                <View className="flex-row items-center gap-1.5">
+                  <MapPin size={14} color="#dbeafe" />
+                  <Text className="text-xs text-blue-50">
+                    {site.address}, {site.city}, {site.state}
+                    {site.postal_code ? ` ${site.postal_code}` : ''}
+                  </Text>
+                </View>
+                <View className="flex-row items-center gap-1.5">
+                  <Clock size={14} color="#dbeafe" />
+                  <Text className="text-xs text-blue-50">
+                    {formatDays(site.days)} · {site.opens_at}–{site.closes_at}
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <>
+                <View className="flex-row items-center gap-1.5">
+                  <Calendar size={14} color="#dbeafe" />
+                  <Text className="text-xs text-blue-50">
+                    {detail.day ?? 'TBD'} · {detail.date ?? 'TBD'}
+                  </Text>
+                </View>
+                <View className="flex-row items-center gap-1.5">
+                  <Clock size={14} color="#dbeafe" />
+                  <Text className="text-xs text-blue-50">{block.hours}</Text>
+                </View>
+                {detail.location ? (
+                  <View className="flex-row items-center gap-1.5">
+                    <MapPin size={14} color="#dbeafe" />
+                    <Text className="text-xs text-blue-50">{detail.location}</Text>
+                  </View>
+                ) : null}
+              </>
+            )}
+            {window && (
+              <View className="flex-row items-center gap-1.5">
+                <Calendar size={14} color="#dbeafe" />
+                <Text className="text-xs text-blue-50">{window}</Text>
+              </View>
+            )}
             <View className="flex-row items-center gap-1.5">
               <Users size={14} color="#dbeafe" />
               <Text className="text-xs text-blue-50">
-                {shift.spots} spot{shift.spots > 1 ? 's' : ''}
+                {spots} spot{spots > 1 ? 's' : ''}
+                {detail.spots_are_per_day ? ' per day' : ''}
               </Text>
-            </View>
-            <View className="flex-row items-center gap-1.5">
-              <MapPin size={14} color="#dbeafe" />
-              <Text className="text-xs text-blue-50">{shift.location}</Text>
             </View>
           </View>
         </View>
@@ -108,46 +194,87 @@ export default function OpportunityDetailScreen() {
         <Card className="mt-6 gap-5">
           <View>
             <SectionLabel>About this experience</SectionLabel>
-            <Text className="text-sm leading-relaxed text-gray-700 dark:text-slate-300">{shift.about}</Text>
+            <Text className="text-sm leading-relaxed text-gray-700 dark:text-slate-300">{detail.about}</Text>
             <Text className="mt-1.5 text-sm text-gray-500 dark:text-slate-400">
               {exp.duration}. {exp.desc}
             </Text>
           </View>
 
-          <View>
-            <SectionLabel>Your mentor</SectionLabel>
-            <Text className="text-sm text-gray-700 dark:text-slate-300">
-              <Text className="font-bold text-gray-900 dark:text-slate-100">{shift.mentor}</Text> · {shift.mentorRole}
-            </Text>
-          </View>
+          {site && (
+            <View>
+              <SectionLabel>Where you'll be</SectionLabel>
+              <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">{site.name}</Text>
+              <Text className="text-sm text-gray-700 dark:text-slate-300">
+                {site.address}
+                {'\n'}
+                {site.city}, {site.state}
+                {site.postal_code ? ` ${site.postal_code}` : ''}
+              </Text>
+              <View className="mt-3 gap-2">
+                <View>
+                  <Text className="text-sm text-gray-500 dark:text-slate-400">Open</Text>
+                  <Text className="text-sm font-semibold text-gray-900 dark:text-slate-100">
+                    {formatDays(site.days)} · {site.opens_at} – {site.closes_at}
+                  </Text>
+                </View>
+                <View>
+                  <Text className="text-sm text-gray-500 dark:text-slate-400">Booking open</Text>
+                  <Text className="text-sm font-semibold text-gray-900 dark:text-slate-100">
+                    {detail.booking_open_through
+                      ? `Through ${formatPickedDate(detail.booking_open_through)}`
+                      : (formatWindow(detail.available_from, detail.available_until) ??
+                        'Dates to be confirmed')}
+                  </Text>
+                  {detail.available_until && (
+                    <Text className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
+                      This shift runs through{' '}
+                      {formatPickedDate(detail.available_until, { noWeekday: true })}
+                    </Text>
+                  )}
+                </View>
+                <View>
+                  <Text className="text-sm text-gray-500 dark:text-slate-400">You may shadow</Text>
+                  <Text className="text-sm font-semibold text-gray-900 dark:text-slate-100">
+                    {site.roles.join(' · ')}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          )}
 
-          {!alreadyApplied && !atShiftLimit && !hasPassed && (
+          {detail.mentor ? (
+            <View>
+              <SectionLabel>Your mentor</SectionLabel>
+              <Text className="text-sm text-gray-700 dark:text-slate-300">
+                <Text className="font-bold text-gray-900 dark:text-slate-100">{detail.mentor}</Text>
+                {detail.mentor_role ? ` · ${detail.mentor_role}` : ''}
+              </Text>
+            </View>
+          ) : null}
+
+          {site && !detail.already_applied && !detail.at_shift_limit && !hasPassed && (
             <View>
               <SectionLabel>Pick your dates</SectionLabel>
               <Text className="mb-3 text-sm text-gray-600 dark:text-slate-400">
-                Choose one or more days you'd like to shadow. {shift.practice} takes {shift.spots}{' '}
-                student{shift.spots > 1 ? 's' : ''} per day — greyed-out days are weekends,
-                holidays, or already taken.
+                Choose one or more days you'd like to shadow. {site.short_name} takes{' '}
+                {detail.spots_total} student{detail.spots_total > 1 ? 's' : ''} per day — greyed-out
+                days are weekends, holidays, or already taken.
               </Text>
-              <Text className="mb-3 text-sm text-gray-500 dark:text-slate-400">
-                Dates open about three months ahead — right now you can book through{' '}
-                <Text className="font-semibold text-gray-700 dark:text-slate-300">
-                  {formatPickedDate(availability.windowEnd)}
+              {detail.booking_open_through && (
+                <Text className="mb-3 text-sm text-gray-500 dark:text-slate-400">
+                  Dates open about three months ahead — right now you can book through{' '}
+                  <Text className="font-semibold text-gray-700 dark:text-slate-300">
+                    {formatPickedDate(detail.booking_open_through)}
+                  </Text>
+                  , and a new day opens every day after that.
                 </Text>
-                , and a new day opens every day after that.
-              </Text>
-              <DatePicker
-                slug={shift.id}
-                spotsTotal={shift.spots}
-                value={pickedDates}
-                onChange={setPickedDates}
-                heldShifts={heldShifts}
-              />
+              )}
+              <DatePicker slug={detail.id} value={pickedDates} onChange={setPickedDates} />
               {pickedDates.length > 0 && (
                 <View className="mt-3 flex-row items-center gap-2">
                   <Calendar size={15} color="#1d4ed8" />
                   <Text className="flex-1 text-sm font-semibold text-blue-700 dark:text-blue-300">
-                    {formatPickedDates(pickedDates)} · {block.hours}
+                    {formatPickedDates(pickedDates)} · {site.opens_at}–{site.closes_at}
                   </Text>
                 </View>
               )}
@@ -185,15 +312,17 @@ export default function OpportunityDetailScreen() {
           </View>
 
           {/* The apply states are mutually exclusive and strictly ordered —
-              `canApply` is false at the shift limit, so the limit must be
+              `can_apply` is false at the shift limit, so the limit must be
               checked FIRST or the student lands on a misleading "get
               certified" message. */}
           {hasPassed ? (
+            /* Direct links and bookmarks still resolve past shifts — render
+               the fact rather than an apply button that would 409. */
             <View className="items-center gap-1.5 rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
               <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
                 This shift has already taken place
               </Text>
-              {alreadyApplied ? (
+              {detail.already_applied ? (
                 <>
                   <Text className="text-center text-xs text-gray-500 dark:text-slate-400">
                     You applied to this one — see where it ended up in My Requests.
@@ -219,10 +348,13 @@ export default function OpportunityDetailScreen() {
                 </>
               )}
             </View>
-          ) : alreadyApplied ? (
+          ) : detail.already_applied ? (
             <View className="items-center gap-1.5 rounded-2xl bg-emerald-50 p-4 dark:bg-emerald-950/30">
-              <Text className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
+              <Text className="text-center text-sm font-bold text-emerald-700 dark:text-emerald-300">
                 You've applied to this shift
+                {detail.application_status
+                  ? ` — ${APPLICATION_STATUS_LABEL[detail.application_status] ?? detail.application_status}`
+                  : ''}
               </Text>
               <Btn
                 label="Track in My Requests"
@@ -231,14 +363,14 @@ export default function OpportunityDetailScreen() {
                 className="mt-1 w-full"
               />
             </View>
-          ) : atShiftLimit ? (
+          ) : detail.at_shift_limit ? (
             <View className="items-center gap-1.5 rounded-2xl bg-amber-50 p-4 dark:bg-amber-950/30">
               <Text className="text-sm font-bold text-amber-800 dark:text-amber-200">
                 You're holding the maximum of 10 upcoming shifts
               </Text>
               <Text className="text-center text-xs text-amber-700 dark:text-amber-300">
                 A slot frees up whenever one of your shifts finishes (or is declined) — check My
-                Applications to see where things stand.
+                Requests to see where things stand.
               </Text>
               <Btn
                 label="Go to My Requests"
@@ -247,10 +379,10 @@ export default function OpportunityDetailScreen() {
                 className="mt-1 w-full"
               />
             </View>
-          ) : canApply ? (
-            /* A shift can't be applied to without dates — don't offer a button
-               that the gate would only reject. */
-            pickedDates.length === 0 ? (
+          ) : detail.can_apply ? (
+            /* A site shift can't be applied to without dates — don't offer a
+               button that would 422 at the gate. */
+            site && pickedDates.length === 0 ? (
               <View className="items-center gap-1.5 rounded-2xl bg-blue-50 p-4 dark:bg-blue-950/30">
                 <Text className="text-sm font-bold text-blue-800 dark:text-blue-200">
                   Pick at least one date above to continue
@@ -262,10 +394,10 @@ export default function OpportunityDetailScreen() {
             ) : (
               <Btn label={applyLabel} onPress={goApply} />
             )
-          ) : isFull ? (
+          ) : detail.is_full ? (
             <View className="items-center gap-1.5 rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
               <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
-                Every date on this shift is taken
+                {site ? 'Every date on this shift is taken' : 'This shift is full'}
               </Text>
               <Text className="text-center text-xs text-gray-500 dark:text-slate-400">
                 New shifts open all the time — keep an eye on Explore.

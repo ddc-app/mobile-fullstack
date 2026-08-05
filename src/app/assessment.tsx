@@ -1,21 +1,22 @@
 import { useRouter } from 'expo-router';
-import { Award, Check, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react-native';
+import { Award, ChevronLeft, ChevronRight, Clock } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Circle, Svg, Text as SvgText } from 'react-native-svg';
 
-import { Btn, Card, ProgressBar, SectionLabel } from '@/components/ui';
-import { ACADEMY_MODULES, TONES } from '@/constants/academy';
+import { Btn, Card, ProgressBar } from '@/components/ui';
+import { PASS_PCT, saveResult } from '@/constants/assessment';
 import { useIsDark } from '@/constants/theme-store';
+import { refreshEligibility } from '@/hooks/use-eligibility';
 import {
-  EXAM_MINUTES,
-  PASS_PCT,
-  buildExam,
-  saveResult,
-  type AssessmentResult,
-  type ExamQuestion,
-} from '@/constants/assessment';
+  ApiError,
+  saveAttemptAnswers,
+  startAttempt,
+  submitAttempt,
+  type Attempt,
+  type SubmitResult,
+} from '@/lib/api';
 
 function formatTime(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -53,54 +54,121 @@ function ScoreDonut({ pct }: { pct: number }) {
   );
 }
 
-function computeResult(exam: ExamQuestion[], answers: (number | null)[]): AssessmentResult {
-  const perModule: Record<string, { correct: number; total: number }> = {};
-  let correct = 0;
-  exam.forEach((q, i) => {
-    const pm = (perModule[q.module] ??= { correct: 0, total: 0 });
-    pm.total += 1;
-    if (answers[i] === q.correct) {
-      correct += 1;
-      pm.correct += 1;
-    }
-  });
-  const pct = Math.round((correct / exam.length) * 100);
-  return {
-    pct,
-    correct,
-    total: exam.length,
-    passed: pct >= PASS_PCT,
-    date: new Date().toISOString(),
-    perModule,
-  };
-}
-
+/**
+ * The exam is server-driven: the backend draws the questions (without the
+ * answer key), stamps the deadline, stores autosaved answers so the attempt
+ * survives leaving the screen, and scores on submit. This screen is the UI
+ * shell around that attempt.
+ */
 export default function AssessmentScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [exam] = useState<ExamQuestion[]>(() => buildExam());
-  const [answers, setAnswers] = useState<(number | null)[]>(() => exam.map(() => null));
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [qi, setQi] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(EXAM_MINUTES * 60);
+  const [secondsLeft, setSecondsLeft] = useState(0);
   const [confirming, setConfirming] = useState(false);
-  const [result, setResult] = useState<AssessmentResult | null>(null);
-  const [showAllReview, setShowAllReview] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<SubmitResult | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const submittedRef = useRef(false);
+
+  // Start (or resume) the server attempt — it returns any saved answers and
+  // the authoritative seconds_remaining, which we tick down locally.
+  useEffect(() => {
+    let active = true;
+    startAttempt()
+      .then((a) => {
+        if (!active) return;
+        setAttempt(a);
+        setAnswers(a.questions.map((q) => q.selected_index));
+        setSecondsLeft(a.seconds_remaining);
+      })
+      .catch((e) => {
+        if (!active) return;
+        // Show the server's reason (e.g. modules not finished) instead of
+        // blaming the connection.
+        setLoadError(
+          e instanceof ApiError
+            ? e.status === 401
+              ? 'Please log in to take the assessment.'
+              : e.message
+            : 'Could not reach the backend. Check your connection and try again.',
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  /** Native stand-in for the website's page reload: back to a fresh attempt
+   *  load. The attempt is resumable, so saved answers come back with it. */
+  const reload = () => {
+    submittedRef.current = false;
+    setAttempt(null);
+    setLoadError(null);
+    setAnswers([]);
+    setQi(0);
+    setSecondsLeft(0);
+    setConfirming(false);
+    setSubmitting(false);
+    setResult(null);
+    setReloadKey((k) => k + 1);
+  };
 
   const answeredCount = answers.filter((a) => a !== null).length;
 
-  const submit = () => {
-    if (submittedRef.current) return;
+  const submit = async () => {
+    if (submittedRef.current || !attempt) return;
     submittedRef.current = true;
-    setConfirming(false);
-    const r = computeResult(exam, answers);
-    setResult(saveResult(r));
+    setSubmitting(true);
+    try {
+      // Flush every answer first — the server scores what IT has saved.
+      await saveAttemptAnswers(
+        attempt.id,
+        attempt.questions.map((q, i) => ({ question_id: q.question_id, selected_index: answers[i] })),
+      ).catch(() => {}); // past-deadline autosave is rejected; submit still scores saved answers
+      const r = await submitAttempt(attempt.id);
+      // Cache for the display screens (Home/Portfolio read this). The server's
+      // certificate row is the source of truth; `passed` stays sticky locally.
+      saveResult({
+        pct: r.percent,
+        correct: r.score,
+        total: r.total,
+        passed: r.passed || r.certificate !== null,
+        date: new Date().toISOString(),
+        perModule: {},
+      });
+      refreshEligibility(); // gates across the app re-read the server verdict
+      setConfirming(false);
+      setResult(r);
+    } catch {
+      submittedRef.current = false;
+      setConfirming(false);
+      setLoadError('Submitting failed. Check your connection and try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
   const submitRef = useRef(submit);
   submitRef.current = submit;
 
+  /** "Try again" from the error card. When the failure was the SUBMIT (the
+   *  attempt is still in hand), retry the submit with the in-memory answers —
+   *  nothing is lost. Only a failed load goes back through startAttempt. The
+   *  error card stays up while the retry runs; success swaps in the results. */
+  const retry = () => {
+    if (attempt && !result) {
+      void submit();
+    } else {
+      reload();
+    }
+  };
+
+  // Countdown from the server-stamped deadline; auto-submit at zero.
   useEffect(() => {
-    if (result) return;
+    if (result || !attempt) return;
     const id = setInterval(() => {
       setSecondsLeft((s) => {
         if (s <= 1) {
@@ -112,12 +180,50 @@ export default function AssessmentScreen() {
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [result]);
+  }, [result, attempt]);
+
+  const pick = (idx: number) => {
+    if (!attempt) return;
+    setAnswers((a) => {
+      const next = [...a];
+      next[qi] = idx;
+      return next;
+    });
+    // Autosave in the background so the attempt survives leaving the screen.
+    // A lost autosave self-heals: submit re-flushes every answer.
+    saveAttemptAnswers(attempt.id, [
+      { question_id: attempt.questions[qi].question_id, selected_index: idx },
+    ]).catch(() => {});
+  };
+
+  // ── Loading / error ───────────────────────────────────────────────────────
+  if (loadError && !result) {
+    return (
+      <View className="flex-1 justify-center bg-canvas px-5 dark:bg-slate-950" style={{ paddingTop: insets.top }}>
+        <Card className="items-center gap-2 !p-8">
+          <Text className="text-center text-sm font-semibold text-red-600 dark:text-red-400">{loadError}</Text>
+          <Btn
+            label={submitting ? 'Retrying…' : 'Try again'}
+            onPress={submitting ? undefined : retry}
+            className="mt-3 w-full"
+          />
+          <Btn label="Back to Academy" variant="ghost" onPress={() => router.back()} className="w-full" />
+        </Card>
+      </View>
+    );
+  }
+  if (!attempt) {
+    return (
+      <View className="flex-1 justify-center bg-canvas px-5 dark:bg-slate-950" style={{ paddingTop: insets.top }}>
+        <Card className="items-center !p-8">
+          <Text className="text-sm font-semibold text-gray-500 dark:text-slate-400">Preparing your exam…</Text>
+        </Card>
+      </View>
+    );
+  }
 
   // ── Results ───────────────────────────────────────────────────────────────
   if (result) {
-    const missed = exam.map((q, i) => ({ q, i })).filter(({ q, i }) => answers[i] !== q.correct);
-    const review = showAllReview ? exam.map((q, i) => ({ q, i })) : missed;
     return (
       <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
         <ScrollView contentContainerClassName="gap-3.5 px-5 py-5">
@@ -133,16 +239,21 @@ export default function AssessmentScreen() {
             <Text className="text-center text-sm text-gray-500 dark:text-slate-400">
               {result.passed
                 ? 'You met the Shadow360 readiness standard. Your certificate and badge are on the way.'
-                : `You need ${PASS_PCT}% to pass. Review the modules below and try again, you can retake it anytime.`}
+                : `You need ${PASS_PCT}% to pass. Review the modules and try again, you can retake it anytime.`}
             </Text>
-            <ScoreDonut pct={result.pct} />
+            {result.certificate && (
+              <Text className="text-xs font-bold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
+                Certificate {result.certificate.serial}
+              </Text>
+            )}
+            <ScoreDonut pct={result.percent} />
             <View className="flex-row gap-7">
               <View className="items-center">
-                <Text className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">{result.correct}</Text>
+                <Text className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">{result.score}</Text>
                 <Text className="text-[11px] font-semibold text-gray-500 dark:text-slate-400">Correct</Text>
               </View>
               <View className="items-center">
-                <Text className="text-xl font-extrabold text-red-500">{result.total - result.correct}</Text>
+                <Text className="text-xl font-extrabold text-red-500">{result.total - result.score}</Text>
                 <Text className="text-[11px] font-semibold text-gray-500 dark:text-slate-400">Missed</Text>
               </View>
               <View className="items-center">
@@ -152,97 +263,11 @@ export default function AssessmentScreen() {
             </View>
           </Card>
 
-          {/* Per-module breakdown */}
-          <Card>
-            <SectionLabel>Performance by module</SectionLabel>
-            <View className="gap-3">
-              {ACADEMY_MODULES.filter((m) => result.perModule[m.id]).map((m) => {
-                const pm = result.perModule[m.id];
-                const pct = Math.round((pm.correct / pm.total) * 100);
-                const t = TONES[m.tone];
-                return (
-                  <View key={m.id} className="gap-1.5">
-                    <View className="flex-row items-center justify-between gap-2.5">
-                      <Text className="flex-1 text-sm font-semibold text-gray-700 dark:text-slate-300" numberOfLines={1}>
-                        {m.title}
-                      </Text>
-                      <Text className={`text-sm font-bold ${t.text}`}>
-                        {pm.correct}/{pm.total}
-                      </Text>
-                    </View>
-                    <ProgressBar pct={pct} color={t.solid} />
-                  </View>
-                );
-              })}
-            </View>
-          </Card>
-
-          {/* Review */}
-          <View className="mt-1 flex-row items-center justify-between">
-            <SectionLabel className="mb-0">
-              {showAllReview ? 'All questions' : `Missed questions (${missed.length})`}
-            </SectionLabel>
-            <Pressable onPress={() => setShowAllReview((v) => !v)}>
-              <Text className="text-sm font-semibold text-blue-600 dark:text-blue-400">
-                {showAllReview ? 'Show missed only' : 'Show all'}
-              </Text>
-            </Pressable>
-          </View>
-          {review.length === 0 ? (
-            <Card>
-              <Text className="text-center text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                Perfect score, nothing to review! 🎉
-              </Text>
-            </Card>
-          ) : (
-            <View className="gap-2.5">
-              {review.map(({ q, i }) => {
-                const chosen = answers[i];
-                const isCorrect = chosen === q.correct;
-                return (
-                  <Card key={q.id} className="flex-row gap-2.5">
-                    <View
-                      className={`mt-0.5 h-6 w-6 items-center justify-center rounded-full ${isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/40' : 'bg-red-50 dark:bg-red-950/40'}`}
-                    >
-                      {isCorrect ? (
-                        <Check size={14} color="#10b981" strokeWidth={3} />
-                      ) : (
-                        <X size={14} color="#ef4444" strokeWidth={3} />
-                      )}
-                    </View>
-                    <View className="flex-1 gap-1">
-                      <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">
-                        Q{i + 1}. {q.question}
-                      </Text>
-                      <Text className="text-sm">
-                        <Text className="font-semibold text-gray-400 dark:text-slate-500">Your answer: </Text>
-                        <Text
-                          className={`font-semibold ${isCorrect ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
-                        >
-                          {chosen === null ? 'Not answered' : q.options[chosen]}
-                        </Text>
-                      </Text>
-                      {!isCorrect && (
-                        <Text className="text-sm">
-                          <Text className="font-semibold text-gray-400 dark:text-slate-500">Correct: </Text>
-                          <Text className="font-semibold text-emerald-600 dark:text-emerald-400">
-                            {q.options[q.correct]}
-                          </Text>
-                        </Text>
-                      )}
-                      <Text className="text-xs leading-relaxed text-gray-500 dark:text-slate-400">{q.explanation}</Text>
-                    </View>
-                  </Card>
-                );
-              })}
-            </View>
-          )}
-
           <View className="mt-3 gap-2.5">
             <Btn
               label="Retake the assessment"
               variant={result.passed ? 'secondary' : 'primary'}
-              onPress={() => router.replace('/assessment')}
+              onPress={reload}
             />
             <Btn label="Back to Academy" variant="ghost" onPress={() => router.back()} />
           </View>
@@ -252,9 +277,10 @@ export default function AssessmentScreen() {
   }
 
   // ── Exam ──────────────────────────────────────────────────────────────────
-  const q = exam[qi];
+  const q = attempt.questions[qi];
+  const total = attempt.questions.length;
   const lowTime = secondsLeft < 5 * 60;
-  const isLast = qi === exam.length - 1;
+  const isLast = qi === total - 1;
 
   return (
     <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
@@ -264,7 +290,7 @@ export default function AssessmentScreen() {
             Readiness Assessment
           </Text>
           <Text className="mt-0.5 text-xs font-semibold text-gray-500 dark:text-slate-400">
-            Question {qi + 1} of {exam.length} · {answeredCount} answered
+            Question {qi + 1} of {total} · {answeredCount} answered
           </Text>
         </View>
         <View
@@ -277,33 +303,19 @@ export default function AssessmentScreen() {
         </View>
       </View>
       <View className="bg-white px-5 pb-3 dark:bg-slate-900">
-        <ProgressBar pct={((qi + 1) / exam.length) * 100} color="bg-emerald-500" />
+        <ProgressBar pct={((qi + 1) / total) * 100} color="bg-emerald-500" />
       </View>
 
       <ScrollView contentContainerClassName="gap-3.5 px-5 py-5">
         <Card className="!p-4">
-          {q.situation ? (
-            <View className="mb-3 gap-1 rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/40">
-              <Text className="text-[10px] font-extrabold tracking-widest text-emerald-600 uppercase dark:text-emerald-400">
-                Scenario
-              </Text>
-              <Text className="text-sm leading-relaxed text-gray-700 dark:text-slate-300">{q.situation}</Text>
-            </View>
-          ) : null}
-          <Text className="text-base leading-snug font-extrabold text-gray-900 dark:text-slate-100">{q.question}</Text>
+          <Text className="text-base leading-snug font-extrabold text-gray-900 dark:text-slate-100">{q.prompt}</Text>
           <View className="mt-3 gap-2">
             {q.options.map((opt, idx) => {
               const selected = answers[qi] === idx;
               return (
                 <Pressable
                   key={opt}
-                  onPress={() =>
-                    setAnswers((a) => {
-                      const next = [...a];
-                      next[qi] = idx;
-                      return next;
-                    })
-                  }
+                  onPress={() => pick(idx)}
                   className={`rounded-2xl border-2 p-3.5 ${selected ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40' : 'border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-800/50'}`}
                 >
                   <Text className={`text-sm font-semibold ${selected ? 'text-emerald-700 dark:text-emerald-300' : 'text-gray-700 dark:text-slate-300'}`}>
@@ -335,7 +347,7 @@ export default function AssessmentScreen() {
           ) : (
             <Pressable
               className="flex-row items-center gap-1 rounded-xl bg-blue-600 px-[18px] py-2.5 active:opacity-80"
-              onPress={() => setQi((i) => Math.min(exam.length - 1, i + 1))}
+              onPress={() => setQi((i) => Math.min(total - 1, i + 1))}
             >
               <Text className="text-sm font-bold text-white">Next</Text>
               <ChevronRight size={16} color="#ffffff" />
@@ -345,7 +357,7 @@ export default function AssessmentScreen() {
 
         {/* question navigator */}
         <View className="flex-row flex-wrap gap-1.5">
-          {exam.map((_, i) => {
+          {attempt.questions.map((_, i) => {
             const current = i === qi;
             const done = answers[i] !== null;
             return (
@@ -364,8 +376,11 @@ export default function AssessmentScreen() {
           })}
         </View>
 
+        <Text className="mt-1 text-center text-xs text-gray-400 dark:text-slate-500">
+          Answers save automatically — you can leave and pick up where you left off.
+        </Text>
         <Pressable onPress={() => router.back()}>
-          <Text className="mt-1 text-center text-xs text-gray-400 underline dark:text-slate-500">
+          <Text className="text-center text-xs text-gray-400 underline dark:text-slate-500">
             Exit without submitting
           </Text>
         </Pressable>
@@ -377,11 +392,15 @@ export default function AssessmentScreen() {
           <View className="w-full max-w-sm items-center gap-2 rounded-3xl bg-white p-6 dark:bg-slate-900">
             <Text className="text-lg font-extrabold text-gray-900 dark:text-slate-100">Submit your exam?</Text>
             <Text className="text-center text-sm text-gray-500 dark:text-slate-400">
-              {answeredCount === exam.length
-                ? `All ${exam.length} questions answered. Ready to see your score?`
-                : `You've answered ${answeredCount} of ${exam.length}. Unanswered questions count as incorrect.`}
+              {answeredCount === total
+                ? `All ${total} questions answered. Ready to see your score?`
+                : `You've answered ${answeredCount} of ${total}. Unanswered questions count as incorrect.`}
             </Text>
-            <Btn label="Submit and see results" onPress={submit} className="mt-3.5 w-full" />
+            <Btn
+              label={submitting ? 'Scoring…' : 'Submit and see results'}
+              onPress={submitting ? undefined : submit}
+              className="mt-3.5 w-full"
+            />
             <Btn label="Keep working" variant="secondary" onPress={() => setConfirming(false)} className="w-full" />
           </View>
         </View>

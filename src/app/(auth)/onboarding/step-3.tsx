@@ -4,7 +4,13 @@ import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Btn } from '@/components/ui';
-import { isMinor, useAccount } from '@/constants/account-store';
+import {
+  onboardingDraft,
+  primeAccount,
+  resetOnboardingDraft,
+  useAccount,
+} from '@/constants/account-store';
+import { ApiError, submitOnboarding } from '@/lib/api';
 
 // One question per track: doctor, nurse, technician, IT, data.
 const QUESTIONS = [
@@ -19,9 +25,41 @@ export default function OnboardingStepThreeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [qi, setQi] = useState(0);
+  const [answers, setAnswers] = useState<boolean[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   // The quiz is always last; minors passed through an extra parent step.
-  const totalSteps = isMinor(useAccount().dob) ? 4 : 3;
-  const next = () => (qi < QUESTIONS.length - 1 ? setQi((q) => q + 1) : router.replace('/(tabs)/home'));
+  // Server-computed is_minor via the account store — never a local DOB check.
+  const totalSteps = useAccount()?.minor ? 4 : 3;
+
+  // The last answer submits the whole questionnaire collected across the steps.
+  const finish = async (allAnswers: boolean[]) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const me = await submitOnboarding({
+        tracks: onboardingDraft.tracks,
+        focus: onboardingDraft.focus ?? undefined,
+        answers: QUESTIONS.map((q, i) => ({ q, a: allAnswers[i] ?? false })),
+      });
+      primeAccount(me); // onboarding.completed flips — cache the fresh /me
+      resetOnboardingDraft();
+      router.replace('/(tabs)/home');
+    } catch (e) {
+      setError(
+        e instanceof ApiError ? e.message : 'Could not save your answers. Check your connection.',
+      );
+      setSaving(false);
+    }
+  };
+
+  const answer = (value: boolean) => {
+    const next = [...answers];
+    next[qi] = value;
+    setAnswers(next);
+    if (qi < QUESTIONS.length - 1) setQi((q) => q + 1);
+    else void finish(next);
+  };
 
   return (
     <View
@@ -44,9 +82,24 @@ export default function OnboardingStepThreeScreen() {
       <View className="flex-1 justify-center">
         <Text className="text-xl leading-snug font-extrabold text-gray-900 dark:text-slate-100">{QUESTIONS[qi]}</Text>
       </View>
+      {error && (
+        <Text className="mt-4 text-center text-sm font-semibold text-red-600 dark:text-red-400">
+          {error}
+        </Text>
+      )}
       <View className="mt-4 flex-row gap-3">
-        <Btn label="Yes" variant="success" onPress={next} className="flex-1" />
-        <Btn label="No" variant="secondary" onPress={next} className="flex-1" />
+        <Btn
+          label={saving ? 'Saving…' : 'Yes'}
+          variant="success"
+          onPress={saving ? undefined : () => answer(true)}
+          className="flex-1"
+        />
+        <Btn
+          label={saving ? '…' : 'No'}
+          variant="secondary"
+          onPress={saving ? undefined : () => answer(false)}
+          className="flex-1"
+        />
       </View>
     </View>
   );

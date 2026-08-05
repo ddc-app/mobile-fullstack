@@ -6,17 +6,19 @@
  * emailed to this address after a first approval; one signature then covers
  * every shift for the year.
  *
- * Reached from step-1 (which is the only other screen in this flow that knows
- * the student's DOB); non-minors skip straight to step-2. Saves to the local
- * account store — there is no backend wired into the app yet.
+ * Reached from step-2 for accounts the SERVER says are minors (is_minor on
+ * /me); non-minors skip straight to step-3. Saves via PUT /me/profile — the
+ * backend rejects a parent email that matches the student's own (422), which
+ * is surfaced verbatim.
  */
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Btn, Field } from '@/components/ui';
-import { updateAccount, useAccount } from '@/constants/account-store';
+import { primeAccount, useAccount } from '@/constants/account-store';
+import { ApiError, updateProfile } from '@/lib/api';
 
 /** Minors are the only ones who see this screen, so the flow is always 4 long. */
 const TOTAL_STEPS = 4;
@@ -26,18 +28,38 @@ export default function OnboardingParentScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const account = useAccount();
-  const [parentName, setParentName] = useState(account.parentName);
-  const [parentEmail, setParentEmail] = useState(account.parentEmail);
+  const [parentName, setParentName] = useState('');
+  const [parentEmail, setParentEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const save = () => {
+  // Pre-fill once the profile loads — a student re-running onboarding after a
+  // half-finished signup may already have these on file.
+  useEffect(() => {
+    if (!account) return;
+    setParentName((v) => v || account.parentName);
+    setParentEmail((v) => v || account.parentEmail);
+  }, [account]);
+
+  const save = async () => {
     if (!parentName.trim() || !parentEmail.trim()) {
       setError("Add your parent or guardian's name and email to continue.");
       return;
     }
+    setSaving(true);
     setError(null);
-    updateAccount({ parentName: parentName.trim(), parentEmail: parentEmail.trim() });
-    router.push('/onboarding/step-3');
+    try {
+      const me = await updateProfile({
+        parent_name: parentName.trim(),
+        parent_email: parentEmail.trim(),
+      });
+      primeAccount(me); // the endpoint returns the fresh /me — no refetch
+      router.push('/onboarding/step-3');
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not save. Check your connection.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -80,7 +102,11 @@ export default function OnboardingParentScreen() {
         {error && <Text className="text-sm font-semibold text-red-600 dark:text-red-400">{error}</Text>}
       </ScrollView>
       <View className="mt-4">
-        <Btn label="Continue →" onPress={save} />
+        <Btn
+          label={saving ? 'Saving…' : 'Continue →'}
+          onPress={saving ? undefined : save}
+          className={saving ? 'opacity-40' : ''}
+        />
       </View>
     </View>
   );

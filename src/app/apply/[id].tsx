@@ -1,14 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Calendar, Check, Clock, Users } from 'lucide-react-native';
-import { useState } from 'react';
+import { Calendar, Check, Clock, MapPin, Users } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DatePicker } from '@/components/date-picker';
-import { BackHeader, Card, PageTitle, SectionLabel } from '@/components/ui';
+import { BackHeader, Btn, Card, PageTitle, SectionLabel } from '@/components/ui';
 import { formatPickedDates } from '@/constants/dates';
-import { APPLICATION_QUESTIONS, liveShiftById, submitApplication, useApplications } from '@/constants/program';
-import { experienceById, timeBlockById } from '@/constants/shifts';
+import { APPLICATION_QUESTIONS, submitApplication } from '@/constants/program';
+import { experienceById, timeBlockById, type ExperienceId, type TimeBlockId } from '@/constants/shifts';
+import { ApiError, getShiftDetail, shiftHasPassed, type ApiShiftDetail } from '@/lib/api';
 
 const ANSWER_MAX = 280;
 
@@ -22,11 +23,9 @@ export default function ApplyScreen() {
   const { id, dates } = useLocalSearchParams<{ id: string; dates?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const shift = liveShiftById(id);
-  const exp = experienceById(shift.experience);
-  const block = timeBlockById(shift.block);
-  const alreadyApplied = useApplications().some((a) => a.shiftId === shift.id);
 
+  const [detail, setDetail] = useState<ApiShiftDetail | null>(null);
+  const [loadError, setLoadError] = useState(false);
   // The days chosen on the shift detail screen, carried across as a param so a
   // deep link into this form keeps them.
   const [pickedDates, setPickedDates] = useState<string[]>(() =>
@@ -35,40 +34,144 @@ export default function ApplyScreen() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState<boolean[]>(CONFIRMATIONS.map(() => false));
   const [showErrors, setShowErrors] = useState(false);
-  // Submitting is not instant-looking on a phone; without this a double-tap
-  // fires submit twice and pushes the confirmation screen twice.
+  const [serverError, setServerError] = useState<string | null>(null);
+  // Submitting is a real network round-trip; without this a double-tap fires
+  // submit twice and pushes the confirmation screen twice.
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    getShiftDetail(id ?? '')
+      .then((d) => {
+        if (live) setDetail(d);
+      })
+      .catch(() => {
+        if (live) setLoadError(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [id]);
 
   const missingAnswers = APPLICATION_QUESTIONS.filter((q) => q.required && !(answers[q.id] ?? '').trim());
   const allConfirmed = confirmed.every(Boolean);
-  const needsDate = pickedDates.length === 0;
+  // A site shift can't be submitted without dates — the server would 422.
+  const needsDate = detail?.site != null && pickedDates.length === 0;
   const ready = missingAnswers.length === 0 && allConfirmed && !needsDate;
 
-  const submit = () => {
-    if (busy) return;
+  const submit = async () => {
+    if (busy || !detail) return;
     if (!ready) {
       setShowErrors(true);
       return;
     }
+    setServerError(null);
     setBusy(true);
-    submitApplication(
-      shift.id,
-      APPLICATION_QUESTIONS.filter((q) => (answers[q.id] ?? '').trim()).map((q) => ({
-        q: q.label,
-        a: (answers[q.id] ?? '').trim(),
-      })),
-    );
-    router.replace({
-      pathname: '/application-confirmation',
-      params: {
-        title: shift.title,
-        location: `${shift.practice} · ${shift.location}`,
-        date: pickedDates.length
-          ? `${formatPickedDates(pickedDates)} · ${block.hours}`
-          : `${shift.day} · ${shift.date}`,
-      },
-    });
+    try {
+      // The server-gated application (re-checks eligibility, caps, and date
+      // availability) is the only record; the short answers ride along for
+      // the admin's review.
+      await submitApplication(
+        detail.id,
+        APPLICATION_QUESTIONS.filter((q) => (answers[q.id] ?? '').trim()).map((q) => ({
+          q: q.label,
+          a: (answers[q.id] ?? '').trim(),
+        })),
+        pickedDates,
+      );
+      router.replace({
+        pathname: '/application-confirmation',
+        params: {
+          title: detail.title,
+          location: detail.site
+            ? `${detail.site.name} · ${detail.site.address}, ${detail.site.city}`
+            : [detail.practice, detail.location].filter(Boolean).join(' · '),
+          date: pickedDates.length
+            ? `${formatPickedDates(pickedDates)} · ${
+                detail.site
+                  ? `${detail.site.opens_at}–${detail.site.closes_at}`
+                  : timeBlockById((detail.block ?? 'morning') as TimeBlockId).hours
+              }`
+            : `${detail.day ?? ''} · ${detail.date ?? ''}`,
+        },
+      });
+    } catch (e) {
+      setServerError(
+        e instanceof ApiError ? e.message : 'Could not submit. Check your connection and try again.',
+      );
+      // 409/422 on a site shift means a date went stale (filled up, or the
+      // window moved). Clear them so the student re-picks from a fresh
+      // calendar instead of resubmitting the same dead days.
+      if (e instanceof ApiError && (e.status === 409 || e.status === 422) && detail.site) {
+        setPickedDates([]);
+      }
+    } finally {
+      setBusy(false);
+    }
   };
+
+  if (loadError) {
+    return (
+      <View className="flex-1 bg-canvas dark:bg-slate-950">
+        <View style={{ paddingTop: insets.top }}>
+          <BackHeader title="Apply" />
+        </View>
+        <View className="px-5 pt-6">
+          <Card className="items-center p-8">
+            <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
+              This shift isn't available anymore.
+            </Text>
+          </Card>
+        </View>
+      </View>
+    );
+  }
+  if (!detail) {
+    return (
+      <View className="flex-1 bg-canvas dark:bg-slate-950">
+        <View style={{ paddingTop: insets.top }}>
+          <BackHeader title="Apply" />
+        </View>
+        <View className="px-5 pt-6">
+          <Card className="items-center p-8">
+            <Text className="text-sm font-semibold text-gray-500 dark:text-slate-400">Loading…</Text>
+          </Card>
+        </View>
+      </View>
+    );
+  }
+  if (shiftHasPassed(detail)) {
+    // Backend would 409 the submit anyway; don't render a form that can't succeed.
+    return (
+      <View className="flex-1 bg-canvas dark:bg-slate-950">
+        <View style={{ paddingTop: insets.top }}>
+          <BackHeader title="Apply" />
+        </View>
+        <View className="px-5 pt-6">
+          <Card className="items-center gap-1.5 p-8">
+            <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
+              This shift has already taken place
+            </Text>
+            <Text className="text-center text-xs text-gray-500 dark:text-slate-400">
+              New shifts open all the time — keep an eye on Explore.
+            </Text>
+            <Btn
+              label="Back to Explore"
+              variant="secondary"
+              onPress={() => router.push('/(tabs)/explore')}
+              className="mt-2 w-full"
+            />
+          </Card>
+        </View>
+      </View>
+    );
+  }
+
+  const exp = experienceById((detail.experience ?? 'intro') as ExperienceId);
+  const block = timeBlockById((detail.block ?? 'morning') as TimeBlockId);
+  const site = detail.site;
+  const spots = detail.spots_remaining;
+  const alreadyApplied = detail.already_applied;
 
   return (
     <View className="flex-1 bg-canvas dark:bg-slate-950">
@@ -83,33 +186,51 @@ export default function ApplyScreen() {
           <View className={`self-start rounded-full px-2.5 py-1 ${exp.bg}`}>
             <Text className={`text-xs font-bold ${exp.text}`}>{exp.name}</Text>
           </View>
-          <Text className="mt-2 font-bold text-gray-900 dark:text-slate-100">{shift.title}</Text>
+          <Text className="mt-2 font-bold text-gray-900 dark:text-slate-100">{detail.title}</Text>
           <Text className="text-xs text-gray-500 dark:text-slate-400">
-            {shift.practice} · {shift.location} · with {shift.mentor}
+            {site
+              ? site.name
+              : [
+                  [detail.practice, detail.location].filter(Boolean).join(' · '),
+                  detail.mentor ? `with ${detail.mentor}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
           </Text>
           <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-1">
-            {pickedDates.length === 0 && (
+            {site && (
               <View className="flex-row items-center gap-1">
-                <Calendar size={11} color="#9ca3af" />
+                <MapPin size={11} color="#9ca3af" />
                 <Text className="text-xs text-gray-400 dark:text-slate-500">
-                  {shift.day} · {shift.date}
+                  {site.address}, {site.city}
                 </Text>
               </View>
             )}
             <View className="flex-row items-center gap-1">
               <Clock size={11} color="#9ca3af" />
-              <Text className="text-xs text-gray-400 dark:text-slate-500">{block.hours}</Text>
+              <Text className="text-xs text-gray-400 dark:text-slate-500">
+                {site ? `${site.opens_at}–${site.closes_at}` : block.hours}
+              </Text>
             </View>
             <View className="flex-row items-center gap-1">
               <Users size={11} color="#9ca3af" />
               <Text className="text-xs text-gray-400 dark:text-slate-500">
-                {shift.spots} spot{shift.spots > 1 ? 's' : ''}
+                {spots} spot{spots > 1 ? 's' : ''}
+                {detail.spots_are_per_day ? ' per day' : ''}
               </Text>
             </View>
+            {!site && (
+              <View className="flex-row items-center gap-1">
+                <Calendar size={11} color="#9ca3af" />
+                <Text className="text-xs text-gray-400 dark:text-slate-500">
+                  {detail.day ?? 'TBD'} · {detail.date ?? 'TBD'}
+                </Text>
+              </View>
+            )}
           </View>
 
           {/* The chosen days, or the picker when we arrived without any. */}
-          {pickedDates.length > 0 ? (
+          {site && pickedDates.length > 0 && (
             <View className="mt-4 flex-row flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-950/30">
               <View className="flex-1 flex-row items-center gap-2">
                 <Calendar size={15} color="#1e40af" />
@@ -123,28 +244,22 @@ export default function ApplyScreen() {
                 </Text>
               </Pressable>
             </View>
-          ) : (
-            !alreadyApplied && (
-              <View className="mt-4">
-                <SectionLabel>Pick your dates</SectionLabel>
-                <DatePicker
-                  slug={shift.id}
-                  spotsTotal={shift.spots}
-                  value={pickedDates}
-                  onChange={setPickedDates}
-                />
-                <Text className="mt-2 text-xs text-gray-500 dark:text-slate-400">
-                  Or go back to{' '}
-                  <Text
-                    className="font-bold text-blue-600 underline dark:text-blue-400"
-                    onPress={() => router.push({ pathname: '/opportunity/[id]', params: { id: shift.id } })}
-                  >
-                    the shift details
-                  </Text>
-                  .
+          )}
+          {site && pickedDates.length === 0 && !alreadyApplied && (
+            <View className="mt-4">
+              <SectionLabel>Pick your dates</SectionLabel>
+              <DatePicker slug={detail.id} value={pickedDates} onChange={setPickedDates} />
+              <Text className="mt-2 text-xs text-gray-500 dark:text-slate-400">
+                Or go back to{' '}
+                <Text
+                  className="font-bold text-blue-600 underline dark:text-blue-400"
+                  onPress={() => router.push({ pathname: '/opportunity/[id]', params: { id: detail.id } })}
+                >
+                  the shift details
                 </Text>
-              </View>
-            )
+                .
+              </Text>
+            </View>
           )}
         </Card>
 
@@ -217,12 +332,15 @@ export default function ApplyScreen() {
 
             {showErrors && !ready && (
               <Text className="text-center text-sm font-semibold text-red-500">
-                {missingAnswers.length > 0
-                  ? 'Answer the required questions above, a sentence is enough.'
-                  : needsDate
-                    ? 'Pick at least one date above to submit.'
+                {needsDate
+                  ? 'Pick at least one date to shadow.'
+                  : missingAnswers.length > 0
+                    ? 'Answer the required questions above, a sentence is enough.'
                     : 'Please confirm the items above to submit.'}
               </Text>
+            )}
+            {serverError && (
+              <Text className="text-center text-sm font-semibold text-red-500">{serverError}</Text>
             )}
 
             <Pressable
@@ -235,7 +353,9 @@ export default function ApplyScreen() {
               </Text>
             </Pressable>
             <Text className="text-center text-xs text-gray-400 dark:text-slate-500">
-              Your answers go to the program admin and your mentor, {shift.mentor}.
+              {detail.mentor
+                ? `Your answers go to the program admin and your mentor, ${detail.mentor}.`
+                : 'Your answers go to the program admin and the team hosting you.'}
             </Text>
           </>
         )}

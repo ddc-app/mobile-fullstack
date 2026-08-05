@@ -5,7 +5,9 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader, Btn, Field } from '@/components/ui';
-import { ageFrom, isRealDate, toISODate, updateAccount } from '@/constants/account-store';
+import { ageFrom, clearAccount, isRealDate, toISODate } from '@/constants/account-store';
+import { setLoggedIn } from '@/constants/auth-store';
+import { ApiError, setPersistSession, signup } from '@/lib/api';
 
 const GRADES = ['9th Grade', '10th Grade', '11th Grade', '12th Grade'];
 
@@ -27,8 +29,9 @@ export default function SignUpScreen() {
   const [dobM, setDobM] = useState('');
   const [dobD, setDobD] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const submit = () => {
+  const submit = async () => {
     setError(null);
     if (password !== confirm) return setError('Passwords do not match.');
     if (password.length < 8) return setError('Password must be at least 8 characters.');
@@ -39,10 +42,31 @@ export default function SignUpScreen() {
       return setError('You must be at least 13 years old to create a shadow360 account.');
     if (!agreed) return setError('Please agree to the Terms to continue.');
 
-    // No backend yet: onboarding reads the DOB back out to decide whether the
-    // parent/guardian step applies.
-    updateAccount({ dob, email: email.trim(), emailVerified: false });
-    router.push('/onboarding/step-1');
+    setBusy(true);
+    try {
+      // No "stay logged in" box here — a fresh signup session always persists
+      // (and this resets the flag if a previous login unchecked it).
+      setPersistSession(true);
+      // signup() stores the returned tokens; onboarding writes to /me next.
+      await signup({
+        email: email.trim(),
+        password,
+        full_name: `${first} ${last}`.trim(),
+        school_name: school.trim(),
+        education_level: 'high_school',
+        grade_or_year: parseInt(grade, 10), // '11th Grade' -> 11
+        dob,
+      });
+      clearAccount(); // fresh identity for the new account
+      setLoggedIn(true);
+      router.replace('/onboarding/step-1');
+    } catch (e) {
+      setError(
+        e instanceof ApiError ? e.message : 'Something went wrong. Check your connection and try again.',
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -153,7 +177,11 @@ export default function SignUpScreen() {
           </Text>
         </Pressable>
         {error && <Text className="text-sm font-semibold text-red-600 dark:text-red-400">{error}</Text>}
-        <Btn label="Create Account" onPress={submit} />
+        <Btn
+          label={busy ? 'Creating account…' : 'Create Account'}
+          onPress={busy ? undefined : submit}
+          className={busy ? 'opacity-40' : ''}
+        />
         <Text className="text-center text-sm text-gray-500 dark:text-slate-400">
           Already have an account?{' '}
           <Text className="font-semibold text-blue-600 dark:text-blue-400" onPress={() => router.push('/log-in')}>

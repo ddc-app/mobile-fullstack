@@ -4,13 +4,14 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Btn } from '@/components/ui';
-import { isMinor, useAccount } from '@/constants/account-store';
+import { onboardingDraft, useAccount } from '@/constants/account-store';
+import type { FocusCode } from '@/lib/api';
 
-const OPTIONS = [
-  { label: 'I know exactly what I want', sub: 'Specific role in mind' },
-  { label: 'General direction', sub: 'Open to a few areas' },
-  { label: 'Still exploring', sub: 'Want to learn before deciding' },
-  { label: 'Open to anything', sub: 'Show me everything' },
+const OPTIONS: { code: FocusCode; label: string; sub: string }[] = [
+  { code: 'specific', label: 'I know exactly what I want', sub: 'Specific role in mind' },
+  { code: 'general', label: 'General direction', sub: 'Open to a few areas' },
+  { code: 'exploring', label: 'Still exploring', sub: 'Want to learn before deciding' },
+  { code: 'open', label: 'Open to anything', sub: 'Show me everything' },
 ];
 
 export default function OnboardingStepTwoScreen() {
@@ -18,8 +19,14 @@ export default function OnboardingStepTwoScreen() {
   const insets = useSafeAreaInsets();
   const [sel, setSel] = useState<number | null>(null);
   // Minors get the parent/guardian step next; everyone else goes to the quiz.
-  const minor = isMinor(useAccount().dob);
+  // Server-computed is_minor via the account store — never a local DOB check.
+  const minor = useAccount()?.minor ?? false;
   const totalSteps = minor ? 4 : 3;
+
+  const next = () => {
+    onboardingDraft.focus = sel === null ? null : OPTIONS[sel].code;
+    router.push(minor ? '/onboarding/step-parent' : '/onboarding/step-3');
+  };
 
   return (
     <View
@@ -53,7 +60,7 @@ export default function OnboardingStepTwoScreen() {
           );
         })}
       </View>
-      <Btn label="Next →" onPress={() => router.push(minor ? '/onboarding/step-parent' : '/onboarding/step-3')} />
+      <Btn label="Next →" onPress={next} />
     </View>
   );
 }

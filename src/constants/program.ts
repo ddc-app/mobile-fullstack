@@ -2,8 +2,24 @@
  * The live student program world: shifts, applications, notifications.
  * Student-scoped native mirror of website/src/lib/program.ts (the website
  * additionally has the mentor/admin sides; the app is student-only).
+ *
+ * Shifts and applications are SERVER data now (GET /shifts, GET
+ * /me/applications), held in module-level caches so `liveShiftById` stays
+ * synchronous for every screen that already calls it. The only local state
+ * left is the shift-day overlay (check-in / reflection / completion), which
+ * has no backend yet and rides on top of the server rows by application id.
  */
-import { SHIFTS, type Shift } from '@/constants/shifts';
+import { useEffect, useState } from 'react';
+
+import {
+  applyToShift,
+  getMyApplications,
+  getShifts,
+  type ApiShift,
+  type ApiSite,
+  type MyApplication,
+} from '@/lib/api';
+import { SHIFTS, type DayCode, type ExperienceId, type Shift, type TimeBlockId } from '@/constants/shifts';
 import { createStore } from '@/constants/store';
 
 const slug = (s: string) =>
@@ -12,7 +28,7 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-/** The demo student persona (until real auth exists). */
+/** The demo student persona (kept only for screens not yet wired to /me). */
 export const STUDENT = {
   name: 'Ananeah Dhanamjay',
   initials: 'AD',
@@ -79,22 +95,166 @@ export function demoCertify(
   });
 }
 
+// ── Server-cache plumbing ───────────────────────────────────────────────────
+
+/** 'loading' until the first response, then 'ready'; 'error' only when a load
+ *  failed AND there is nothing cached to show. */
+export type ServerLoad = 'loading' | 'ready' | 'error';
+
+const serverListeners = new Set<() => void>();
+const emitServer = () => serverListeners.forEach((l) => l());
+
+/** Subscribe this component to the shifts/applications caches. */
+function useServerData(): void {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const listener = () => force((n) => n + 1);
+    serverListeners.add(listener);
+    return () => {
+      serverListeners.delete(listener);
+    };
+  }, []);
+}
+
 // ── Shifts (live) ───────────────────────────────────────────────────────────
 
 export interface LiveShift extends Shift {
   mentorId: string;
+  /** 'open' = the server says it isn't full. */
   status: 'open' | 'closed';
+  // Server extras, carried for richer display. Local fallbacks fill neutral
+  // values so pre-integration consumers keep working unchanged.
+  site: ApiSite | null;
+  availableFrom: string | null;
+  availableUntil: string | null;
+  /** On a site shift `spots` is the per-day count, not the whole window. */
+  spotsPerDay: boolean;
+  nextDate: string | null;
+  bookingOpenThrough: string | null;
+  isFull: boolean;
+  /** Real ISO date for one-off shifts; `date` is display text. */
+  shiftDate: string | null;
+  recommended: boolean;
 }
 
-const shiftsStore = createStore<LiveShift[]>('shadow360-live-shifts', () =>
-  SHIFTS.map((s) => ({ ...s, mentorId: slug(s.mentor), status: 'open' as const })),
-);
+const NO_SERVER_EXTRAS = {
+  site: null,
+  availableFrom: null,
+  availableUntil: null,
+  spotsPerDay: false,
+  nextDate: null,
+  bookingOpenThrough: null,
+  isFull: false,
+  shiftDate: null,
+  recommended: false,
+} as const;
 
-export const useLiveShifts = shiftsStore.use;
+/** Map a backend shift onto the UI shape (spots = spots remaining), same as
+ *  the website's toShift. */
+function toLiveShift(s: ApiShift): LiveShift {
+  return {
+    id: s.id,
+    title: s.title,
+    practice: s.practice ?? '',
+    location: s.location ?? '',
+    mentor: s.mentor ?? '',
+    mentorRole: s.mentor_role ?? '',
+    experience: (s.experience ?? 'intro') as ExperienceId,
+    day: (s.day ?? 'Mon') as DayCode,
+    block: (s.block ?? 'morning') as TimeBlockId,
+    date: s.date ?? 'TBD',
+    spots: s.spots_remaining,
+    about: s.about,
+    mentorId: slug(s.mentor ?? ''),
+    status: s.is_full ? 'closed' : 'open',
+    site: s.site,
+    availableFrom: s.available_from,
+    availableUntil: s.available_until,
+    spotsPerDay: s.spots_are_per_day,
+    nextDate: s.next_available_date,
+    bookingOpenThrough: s.booking_open_through,
+    isFull: s.is_full,
+    shiftDate: s.shift_date,
+    recommended: s.recommended,
+  };
+}
 
+let shiftsCache: LiveShift[] | null = null;
+let shiftsFailed = false;
+let shiftsInFlight: Promise<void> | null = null;
+
+/** Re-fetch the published shift list (deduped while a fetch is in flight).
+ *  Never rejects: a failure only flips the load state. */
+export function refreshShifts(): Promise<void> {
+  shiftsInFlight ??= (async () => {
+    try {
+      const list = await getShifts();
+      shiftsCache = list.map(toLiveShift);
+      shiftsFailed = false;
+    } catch {
+      // Keep any stale cache; screens show the error only when there's nothing.
+      shiftsFailed = true;
+    } finally {
+      shiftsInFlight = null;
+      emitServer();
+    }
+  })();
+  return shiftsInFlight;
+}
+
+function ensureShifts(): void {
+  if (shiftsCache === null && !shiftsFailed) void refreshShifts();
+}
+
+export function useLiveShifts(): LiveShift[] {
+  useServerData();
+  useEffect(ensureShifts, []);
+  return shiftsCache ?? [];
+}
+
+export function useShiftsLoad(): ServerLoad {
+  useServerData();
+  useEffect(ensureShifts, []);
+  if (shiftsCache !== null) return 'ready';
+  return shiftsFailed ? 'error' : 'loading';
+}
+
+/**
+ * Synchronous lookup, resolution order:
+ *  1. the live server list;
+ *  2. the embedded shift facts on one of the student's own applications
+ *     (a booked shift that has since left the open list must still render);
+ *  3. the legacy local catalog, first entry as the final never-undefined
+ *     fallback — the pre-integration contract older screens rely on.
+ */
 export function liveShiftById(id: string | undefined): LiveShift {
-  const all = shiftsStore.get();
-  return all.find((s) => s.id === id) ?? all[0];
+  const live = shiftsCache?.find((s) => s.id === id);
+  if (live) return live;
+
+  const fromApp = appsCache?.find((a) => a.shift.id === id)?.shift;
+  if (fromApp) {
+    return {
+      id: fromApp.id,
+      title: fromApp.title,
+      practice: '',
+      location: fromApp.location ?? '',
+      mentor: '',
+      mentorRole: '',
+      experience: 'intro',
+      day: (fromApp.day ?? 'Mon') as DayCode,
+      block: (fromApp.block ?? 'morning') as TimeBlockId,
+      date: fromApp.date ?? 'TBD',
+      spots: 0,
+      about: '',
+      mentorId: '',
+      ...NO_SERVER_EXTRAS,
+      status: 'closed',
+      isFull: true,
+    };
+  }
+
+  const local = SHIFTS.find((s) => s.id === id) ?? SHIFTS[0];
+  return { ...local, mentorId: slug(local.mentor), status: 'open', ...NO_SERVER_EXTRAS };
 }
 
 // ── Applications ────────────────────────────────────────────────────────────
@@ -183,47 +343,100 @@ export interface ShiftApplication {
   mentorFeedback?: string;
 }
 
-const applicationsStore = createStore<ShiftApplication[]>('shadow360-applications-v4', () => [
-  {
-    id: 'app-mine-1',
-    shiftId: 'endoscopy-observation-jericho',
-    status: 'approved',
-    appliedAt: 'Jul 10',
-    answers: [
-      { q: 'Why this shift?', a: 'I want to see the procedure side of GI, not just office visits, and this is the only endoscopy shift open.' },
-      { q: 'What do you hope to see or learn?', a: 'How the team keeps a scope procedure safe and calm for the patient.' },
-      { q: 'Any healthcare exposure so far?', a: 'I volunteered at a community health fair and finished all nine Academy modules.' },
-    ],
-  },
-  {
-    id: 'app-mine-2',
-    shiftId: 'longitudinal-gi-lake-success',
-    status: 'pending',
-    appliedAt: 'Jul 14',
-    answers: [
-      { q: 'Why this shift?', a: 'I want to see the same patients more than once, continuity of care is the part of medicine I am most curious about.' },
-      { q: 'What do you hope to see or learn?', a: 'How treatment plans change between visits.' },
-      { q: 'Any healthcare exposure so far?', a: 'One endoscopy observation shift coming up, plus the Academy.' },
-    ],
-  },
-]);
+/** Local-only shift-day state (no backend yet), keyed by application id. */
+interface ShiftDayState {
+  checkedInAt?: string;
+  reflection?: string;
+  completedAt?: string;
+  hours?: number;
+  hoursVerified?: boolean;
+}
 
-export const useApplications = applicationsStore.use;
+const shiftDayStore = createStore<Record<string, ShiftDayState>>(
+  'shadow360-shift-days-v1',
+  () => ({}),
+);
 
-export function submitApplication(shiftId: string, answers: ApplicationAnswer[]) {
-  applicationsStore.set((list) => {
-    if (list.some((a) => a.shiftId === shiftId)) return list;
-    return [
-      {
-        id: `app-${Date.now()}`,
-        shiftId,
-        status: 'pending' as const,
-        appliedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        answers,
-      },
-      ...list,
-    ];
-  });
+let appsCache: MyApplication[] | null = null;
+let appsFailed = false;
+let appsInFlight: Promise<void> | null = null;
+
+/** Re-fetch the student's applications (deduped in flight; never rejects). */
+export function refreshApplications(): Promise<void> {
+  appsInFlight ??= (async () => {
+    try {
+      appsCache = await getMyApplications();
+      appsFailed = false;
+    } catch {
+      appsFailed = true;
+    } finally {
+      appsInFlight = null;
+      emitServer();
+    }
+  })();
+  return appsInFlight;
+}
+
+function ensureApplications(): void {
+  if (appsCache === null && !appsFailed) void refreshApplications();
+}
+
+const fmtAppliedAt = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+function toApplication(a: MyApplication, local: ShiftDayState | undefined): ShiftApplication {
+  return {
+    id: String(a.id),
+    shiftId: a.shift.id,
+    // The server's verdict, always — including awaiting_consent.
+    status: a.status as ApplicationStatus,
+    appliedAt: fmtAppliedAt(a.applied_at),
+    requestedDates: a.shift.requested_dates,
+    consentPacket: a.consent_packet ?? undefined,
+    checkedInAt: local?.checkedInAt,
+    reflection: local?.reflection ?? a.reflection ?? undefined,
+    completedAt: local?.completedAt,
+    hours: local?.hours ?? a.hours_verified ?? undefined,
+    hoursVerified: a.hours_verified != null,
+  };
+}
+
+export function useApplications(): ShiftApplication[] {
+  useServerData();
+  const local = shiftDayStore.use();
+  useEffect(ensureApplications, []);
+  return (appsCache ?? []).map((a) => toApplication(a, local[String(a.id)]));
+}
+
+export function useApplicationsLoad(): ServerLoad {
+  useServerData();
+  useEffect(ensureApplications, []);
+  if (appsCache !== null) return 'ready';
+  return appsFailed ? 'error' : 'loading';
+}
+
+/**
+ * Submit an application to the server-gated endpoint (which re-checks
+ * eligibility, load caps, and date availability), then refresh My Requests.
+ *
+ * Throws ApiError upward on rejection — the apply screen shows the server's
+ * own 409/422 message and clears stale picked dates.
+ */
+export async function submitApplication(
+  shiftId: string,
+  answers: ApplicationAnswer[],
+  dates: string[],
+): Promise<void> {
+  const body: { dates?: string[]; answers?: ApplicationAnswer[] } = {};
+  if (dates.length) body.dates = dates;
+  if (answers.length) body.answers = answers;
+  await applyToShift(shiftId, body);
+  // The apply succeeded — a refresh hiccup must not read as a failed
+  // application (refreshApplications never rejects). Await any fetch that was
+  // already in flight first, so a stale concurrent response can't satisfy the
+  // post-apply refresh.
+  if (appsInFlight) await appsInFlight;
+  await refreshApplications();
 }
 
 /** Hours a shift is worth, by experience tier (longitudinal counts one visit). */
@@ -232,18 +445,19 @@ export function hoursForShift(shift: LiveShift): number {
 }
 
 export function checkInApplication(id: string) {
-  applicationsStore.set((list) =>
-    list.map((a) => (a.id === id ? { ...a, checkedInAt: new Date().toISOString() } : a)),
-  );
+  shiftDayStore.set((m) => ({ ...m, [id]: { ...m[id], checkedInAt: new Date().toISOString() } }));
 }
 
 /** Student wraps the shift: reflection saved, hours logged pending mentor verification. */
 export function completeApplication(id: string, reflection: string, hours: number) {
-  applicationsStore.set((list) =>
-    list.map((a) =>
-      a.id === id
-        ? { ...a, reflection, hours, completedAt: new Date().toISOString(), hoursVerified: false }
-        : a,
-    ),
-  );
+  shiftDayStore.set((m) => ({
+    ...m,
+    [id]: {
+      ...m[id],
+      reflection,
+      hours,
+      completedAt: new Date().toISOString(),
+      hoursVerified: false,
+    },
+  }));
 }

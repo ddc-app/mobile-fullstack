@@ -1,5 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { CheckCircle2, FileText, Info, Trash2, Upload } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,9 +13,18 @@ import {
   useHealthDocs,
   type HealthRequirement,
 } from '@/constants/health';
+import { signDocument } from '@/lib/api';
 
-function RequirementRow({ req }: { req: HealthRequirement }) {
+function RequirementRow({
+  req,
+  onCompletedAll,
+}: {
+  req: HealthRequirement;
+  /** Fired when this upload is the one that completes the whole checklist. */
+  onCompletedAll: () => void;
+}) {
   const docs = useHealthDocs();
+  const [error, setError] = useState(false);
   const upload = docs[req.id];
 
   const pick = async () => {
@@ -23,9 +33,20 @@ function RequirementRow({ req }: { req: HealthRequirement }) {
       copyToCacheDirectory: false,
     });
     const asset = result.assets?.[0];
-    if (!result.canceled && asset) {
-      recordHealthUpload(req.id, { name: asset.name, size: asset.size ?? undefined });
+    if (result.canceled || !asset) return;
+    // The picker asks for PDFs, but Android providers can hand back anything.
+    const isPdf =
+      asset.mimeType === 'application/pdf' || asset.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      setError(true);
+      return;
     }
+    setError(false);
+    recordHealthUpload(req.id, { name: asset.name, size: asset.size ?? undefined });
+    // When the last requirement lands, record the vaccination document
+    // server-side (the backend's compliance flag for health records).
+    const others = ALL_HEALTH_REQUIREMENTS.filter((r) => r.id !== req.id);
+    if (others.every((r) => docs[r.id])) onCompletedAll();
   };
 
   return (
@@ -45,6 +66,9 @@ function RequirementRow({ req }: { req: HealthRequirement }) {
               · {upload.sizeKb} KB · uploaded {upload.uploadedAt}
             </Text>
           </Text>
+        )}
+        {error && (
+          <Text className="mt-1.5 text-xs font-semibold text-red-500">PDF files only.</Text>
         )}
       </View>
       <View className="items-end gap-1.5">
@@ -74,6 +98,14 @@ export default function HealthScreen() {
   const total = ALL_HEALTH_REQUIREMENTS.length;
   const complete = done === total;
 
+  // Recording the compliance flag is best-effort: the checklist stays local
+  // either way, and a failed call just leaves a small retry line.
+  const [syncFailed, setSyncFailed] = useState(false);
+  const signVaccination = () => {
+    setSyncFailed(false);
+    signDocument('vaccination').catch(() => setSyncFailed(true));
+  };
+
   return (
     <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
       <BackHeader title="Health Requirements" />
@@ -91,6 +123,13 @@ export default function HealthScreen() {
             <Tag label={complete ? 'Complete' : `${total - done} remaining`} tone={complete ? 'green' : 'amber'} />
           </View>
           <ProgressBar pct={(done / total) * 100} />
+          {syncFailed && (
+            <Pressable onPress={signVaccination} className="mt-1 self-start">
+              <Text className="text-xs font-semibold text-red-600 dark:text-red-400">
+                Couldn&apos;t record your health clearance with the program — tap to retry.
+              </Text>
+            </Pressable>
+          )}
         </Card>
 
         {HEALTH_GROUPS.map((group) => (
@@ -105,7 +144,7 @@ export default function HealthScreen() {
             <Card className="!p-0 px-5">
               {group.items.map((req, i) => (
                 <View key={req.id} className={i < group.items.length - 1 ? 'border-b border-gray-100 dark:border-slate-800' : ''}>
-                  <RequirementRow req={req} />
+                  <RequirementRow req={req} onCompletedAll={signVaccination} />
                 </View>
               ))}
             </Card>
@@ -113,8 +152,8 @@ export default function HealthScreen() {
         ))}
 
         <Text className="text-center text-xs text-gray-400 dark:text-slate-500">
-          Demo note: file contents aren't stored yet, only your checklist progress. Secure document storage arrives
-          with student accounts.
+          Demo note: file contents aren&apos;t stored yet, only your checklist progress. Secure
+          document storage arrives with student accounts.
         </Text>
       </ScrollView>
     </View>

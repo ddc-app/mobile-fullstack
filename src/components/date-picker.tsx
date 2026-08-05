@@ -4,17 +4,14 @@
  * A compact month calendar over one shift's availability. Multi-select: every
  * picked day is a day the student attends, and each holds its own seat.
  *
- * The website asks the server what's bookable. The app has no backend yet, so
- * availability is generated locally by `shiftAvailability()` from the same
- * rules the server applies — weekdays only, nothing inside the 7-day booking
- * lead time, nothing past the 90-day rolling horizon, and a deterministic
- * scatter of fully-booked days so every UI state is reachable in the demo.
- * That generator is the single source of truth for this screen: the calendar
- * and the apply gate both read it, exactly as the web version never re-derives
- * the server's rules.
+ * The server decides what's bookable. A day it doesn't return is not offerable
+ * at all (weekend, holiday, outside the offering's window, or inside the
+ * booking lead time) and renders greyed; a day it returns with available:false
+ * is a real day that filled up. This component never re-derives those rules —
+ * if it did, the calendar and the apply gate could disagree.
  */
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import {
@@ -27,142 +24,192 @@ import {
   parseIso,
 } from '@/constants/dates';
 import { useIsDark } from '@/constants/theme-store';
+import { getShiftAvailability, type ApiDayAvailability } from '@/lib/api';
 
 const WEEKDAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
-/** Student load caps — mirrored from the backend's rolling limits. */
-export const WEEKLY_CAP = 2;
-export const UPCOMING_CAP = 10;
-/** Booking lead time: nothing sooner than a week out. */
-export const LEAD_DAYS = 7;
-/** Rolling booking horizon: dates open about three months ahead. */
-export const HORIZON_DAYS = 90;
-
 export const WEEK_CAP_MESSAGE = 'You can shadow at most 2 days per week';
 export const SHIFT_CAP_MESSAGE = 'You can hold at most 10 upcoming shifts';
+export const FULL_MESSAGE = 'Fully booked';
 export const AT_CAP_BANNER =
   "You're holding the maximum of 10 upcoming shifts — a slot frees up when one finishes.";
 
-export interface DayAvailability {
-  date: string;
-  available: boolean;
-  spotsTotal: number;
-  spotsRemaining: number;
-}
+const lastOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
 
-export interface ShiftAvailability {
-  days: Record<string, DayAvailability>;
-  /** First and last offerable day, ISO — the pager's hard bounds. */
-  windowStart: string;
-  windowEnd: string;
-}
-
-/** Stable small hash, so "which days are full" never changes between renders. */
-function hash(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h);
-}
-
-function startOfToday(): Date {
-  const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-}
-
-function addDays(d: Date, n: number): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-}
-
-/**
- * Every offerable day for a shift, keyed by ISO date. A day that is missing
- * is not offerable at all (weekend, inside the lead time, past the horizon);
- * a day present with `available: false` is a real day that filled up.
- */
-export function shiftAvailability(slug: string, spotsTotal = 2): ShiftAvailability {
-  const today = startOfToday();
-  const first = addDays(today, LEAD_DAYS);
-  const last = addDays(today, HORIZON_DAYS);
-  const days: Record<string, DayAvailability> = {};
-  let windowStart: string | null = null;
-  let windowEnd = isoOf(last);
-
-  for (let d = first; d <= last; d = addDays(d, 1)) {
-    const dow = d.getDay();
-    if (dow === 0 || dow === 6) continue; // weekdays only
-    const iso = isoOf(d);
-    const n = hash(`${slug}:${iso}`);
-    // Roughly one offered day in five is already taken.
-    const taken = n % 5 === 0 ? spotsTotal : n % 3 === 0 ? 1 : 0;
-    const spotsRemaining = Math.max(0, spotsTotal - taken);
-    days[iso] = { date: iso, available: spotsRemaining > 0, spotsTotal, spotsRemaining };
-    if (!windowStart) windowStart = iso;
-    windowEnd = iso;
-  }
-  return { days, windowStart: windowStart ?? isoOf(first), windowEnd };
-}
-
-/** The soonest day a student could actually pick — where the calendar opens. */
-export function earliestBookable(availability: ShiftAvailability): string | null {
-  const open = Object.values(availability.days).find((d) => d.available);
-  return open?.date ?? null;
-}
+const frame = 'w-full rounded-xl border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900';
 
 export function DatePicker({
   slug,
-  spotsTotal = 2,
   value,
   onChange,
-  /** Upcoming shifts the student already holds, against the 10-at-a-time cap. */
-  heldShifts = 0,
   className = '',
 }: {
   slug: string;
-  spotsTotal?: number;
   /** Selected days, ISO, kept sorted. */
   value: string[];
   onChange: (dates: string[]) => void;
-  heldShifts?: number;
   className?: string;
 }) {
   const dark = useIsDark();
-  const availability = useMemo(() => shiftAvailability(slug, spotsTotal), [slug, spotsTotal]);
-  const { days, windowStart, windowEnd } = availability;
-  const slotsRemaining = Math.max(0, UPCOMING_CAP - heldShifts);
-
-  // Open on the month holding the soonest bookable day, so the calendar lands
-  // where the student can actually tap.
-  const [month, setMonth] = useState(() =>
-    firstOfMonth(parseIso(earliestBookable(availability) ?? windowStart)),
-  );
+  const [month, setMonth] = useState<Date | null>(null);
+  const [days, setDays] = useState<Record<string, ApiDayAvailability>>({});
+  const [bounds, setBounds] = useState<{ start: string | null; end: string | null }>({
+    start: null,
+    end: null,
+  });
+  // The student's overall allowance (10-at-a-time cap minus days held).
+  const [slotsRemaining, setSlotsRemaining] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   // Tapping a blocked day explains why — the native stand-in for the web
-  // version's `title` tooltip, which has no touch equivalent.
+  // version's `title` tooltip, which has no touch equivalent. Tapping an open
+  // day shows its seats left, same information the web tooltip carries.
   const [notice, setNotice] = useState<string | null>(null);
+  // Bumped by the error card's tap-to-retry; re-runs the initial load.
+  const [attempt, setAttempt] = useState(0);
+  // Months already fetched — paging back to one shouldn't refetch or flicker.
+  // A ref, NOT state, and deliberately so: as state it would be a dependency of
+  // the fetch effect below, and writing to it there re-ran the effect, whose
+  // cleanup then discarded the very response it was waiting for. Every paged-in
+  // month rendered empty. A cache is not render state.
+  const fetched = useRef<Set<string>>(new Set());
+  // Which shift the in-flight requests belong to. The ONLY thing that can
+  // invalidate a response — see the fetch effect.
+  const activeSlug = useRef(slug);
+  // Latest selection + callback, so the initial load can preselect the
+  // student's existing requested days without depending on `value`.
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
-  const cells = useMemo(() => monthGrid(month), [month]);
-
-  // Paging stops at the offering's window rather than running forever.
-  const canGoBack = firstOfMonth(addMonths(month, -1)) >= firstOfMonth(parseIso(windowStart));
-  const canGoForward = firstOfMonth(addMonths(month, 1)) <= firstOfMonth(parseIso(windowEnd));
-
-  const page = (n: number) => {
+  // First load: ask for the month containing the soonest bookable day, so the
+  // calendar opens where the student can actually tap.
+  useEffect(() => {
+    activeSlug.current = slug;
+    fetched.current = new Set();
+    setDays({});
+    setMonth(null);
+    setError(null);
     setNotice(null);
-    setMonth((m) => addMonths(m, n));
-  };
+    setLoading(true);
+    const today = new Date();
+    const from = isoOf(firstOfMonth(today));
+    const to = isoOf(lastOfMonth(addMonths(today, 1)));
+    getShiftAvailability(slug, from, to)
+      .then((res) => {
+        if (activeSlug.current !== slug) return;
+        const map: Record<string, ApiDayAvailability> = {};
+        res.days.forEach((d) => {
+          map[d.date] = d;
+        });
+        setDays(map);
+        setBounds({ start: res.window_start, end: res.window_end });
+        setSlotsRemaining(res.slots_remaining);
+        const opensOn = res.days[0]?.date ?? res.earliest_bookable;
+        setMonth(firstOfMonth(parseIso(opensOn)));
+        fetched.current.add(isoOf(firstOfMonth(today)));
+        fetched.current.add(isoOf(firstOfMonth(addMonths(today, 1))));
+        // Days already requested on this shift come back as your_dates —
+        // preselect them so the calendar shows where the student stands.
+        if (res.your_dates.length > 0 && valueRef.current.length === 0) {
+          onChangeRef.current([...res.your_dates].sort());
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (activeSlug.current !== slug) return;
+        setError("Couldn't load available dates. Refresh and try again.");
+        setLoading(false);
+      });
+  }, [slug, attempt]);
 
-  const toggle = (iso: string) => {
-    setNotice(null);
-    onChange(value.includes(iso) ? value.filter((v) => v !== iso) : [...value, iso].sort());
-  };
+  // Paging into an unfetched month pulls just that month.
+  //
+  // Deliberately NOT cancelled when `month` changes. Days merge by date, so a
+  // response that lands after the student has paged on is still correct — and
+  // discarding it left that month permanently blank, because `fetched` had
+  // already marked it done. Page past October faster than its response comes
+  // back and October was dead for the rest of the session. Only a change of
+  // SHIFT can invalidate a response, which is what activeSlug guards.
+  useEffect(() => {
+    if (!month) return;
+    const key = isoOf(month);
+    if (fetched.current.has(key)) return;
+    fetched.current.add(key);
+    getShiftAvailability(slug, key, isoOf(lastOfMonth(month)))
+      .then((res) => {
+        if (activeSlug.current !== slug) return;
+        setDays((prev) => {
+          const next = { ...prev };
+          res.days.forEach((d) => {
+            next[d.date] = d;
+          });
+          return next;
+        });
+      })
+      .catch(() => {
+        // Let a failed month be retried when the student pages back to it.
+        fetched.current.delete(key);
+      });
+  }, [month, slug]);
+
+  // Always 42 cells (6 weeks), so the card's height never jumps.
+  const cells = useMemo(() => (month ? monthGrid(month) : []), [month]);
 
   const chevron = dark ? '#94a3b8' : '#6b7280';
 
+  if (loading) {
+    return (
+      <View className={`${frame} p-6 ${className}`}>
+        <Text className="text-center text-sm font-semibold text-gray-500 dark:text-slate-400">
+          Loading dates…
+        </Text>
+      </View>
+    );
+  }
+  if (error || !month) {
+    return (
+      <Pressable
+        onPress={() => setAttempt((n) => n + 1)}
+        className={`w-full rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950/30 ${className}`}
+      >
+        <Text className="text-center text-sm font-semibold text-red-600 dark:text-red-400">
+          {error ?? 'No dates available.'}
+        </Text>
+      </Pressable>
+    );
+  }
+
+  // Paging stops at the offering's window rather than running forever.
+  const canGoBack = (() => {
+    const prev = addMonths(month, -1);
+    const floor = bounds.start ? parseIso(bounds.start) : new Date();
+    return lastOfMonth(prev) >= firstOfMonth(floor) && lastOfMonth(prev) >= new Date();
+  })();
+  const canGoForward = !bounds.end || firstOfMonth(addMonths(month, 1)) <= parseIso(bounds.end);
+
+  // Functional updates: two quick taps both read the same `month` from the
+  // closure otherwise, and collapse into a single step.
+  const page = (n: number) => {
+    setNotice(null);
+    setMonth((m) => (m ? addMonths(m, n) : m));
+  };
+
+  const toggle = (iso: string, entry: ApiDayAvailability) => {
+    if (value.includes(iso)) {
+      setNotice(null);
+      onChange(value.filter((v) => v !== iso));
+    } else {
+      setNotice(
+        `${entry.spots_remaining} of ${entry.spots_total} spot${entry.spots_total > 1 ? 's' : ''} left`,
+      );
+      onChange([...value, iso].sort());
+    }
+  };
+
   return (
-    <View
-      className={`rounded-xl border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${className}`}
-    >
+    <View className={`${frame} ${className}`}>
       <View className="flex-row items-center justify-between py-2 pr-2 pl-4">
         <Text className="text-sm font-semibold text-gray-900 dark:text-slate-100">
           {formatMonth(month)}
@@ -199,7 +246,6 @@ export function DatePicker({
               </Text>
             </View>
           ))}
-          {/* Always 42 cells (6 weeks), so the card's height never jumps. */}
           {cells.map((d) => {
             const iso = isoOf(d);
             const outside = d.getMonth() !== month.getMonth();
@@ -207,11 +253,14 @@ export function DatePicker({
             const selected = !outside && value.includes(iso);
             const open = !outside && entry?.available === true;
             const full = !outside && entry !== undefined && !entry.available;
-            // The student's own limits. A selected day stays tappable so it
-            // can always be deselected.
+            // The student's own limits: their filled weeks (counting existing
+            // bookings AND the current selection) and the overall cap. A
+            // selected day stays tappable so it can always be deselected.
             const pickedThisWeek = value.filter((v) => mondayOf(v) === mondayOf(iso)).length;
-            const weekBlocked = open && !selected && pickedThisWeek >= WEEKLY_CAP;
-            const capBlocked = open && !selected && value.length >= slotsRemaining;
+            const weekBlocked =
+              open && !selected && entry != null && entry.week_remaining - pickedThisWeek <= 0;
+            const capBlocked =
+              open && !selected && slotsRemaining !== null && value.length >= slotsRemaining;
             const selectable = open && (selected || (!weekBlocked && !capBlocked));
 
             const reason = weekBlocked
@@ -219,15 +268,26 @@ export function DatePicker({
               : capBlocked
                 ? SHIFT_CAP_MESSAGE
                 : full
-                  ? 'Fully booked'
+                  ? FULL_MESSAGE
                   : null;
 
             return (
               <Pressable
                 key={iso}
-                onPress={() => (selectable ? toggle(iso) : reason ? setNotice(reason) : undefined)}
+                onPress={() =>
+                  selectable && entry
+                    ? toggle(iso, entry)
+                    : reason
+                      ? setNotice(reason)
+                      : undefined
+                }
                 accessibilityRole="button"
                 accessibilityLabel={iso}
+                accessibilityHint={
+                  entry && !outside
+                    ? `${entry.spots_remaining} of ${entry.spots_total} spots left`
+                    : undefined
+                }
                 accessibilityState={{ selected, disabled: !selectable }}
                 className="h-9 w-[14.28%] items-center justify-center"
               >
@@ -242,9 +302,7 @@ export function DatePicker({
                         ? 'font-semibold text-white'
                         : selectable
                           ? 'font-medium text-gray-900 dark:text-slate-100'
-                          : full
-                            ? 'text-gray-300 line-through dark:text-slate-600'
-                            : 'text-gray-300 dark:text-slate-600'
+                          : 'text-gray-300 dark:text-slate-600'
                     }`}
                     style={full && !selected ? { textDecorationLine: 'line-through' } : undefined}
                   >
@@ -262,7 +320,7 @@ export function DatePicker({
           </Text>
         )}
 
-        {slotsRemaining <= 0 && (
+        {slotsRemaining !== null && slotsRemaining <= 0 && (
           <Text className="mt-1.5 border-t border-gray-100 pt-2 text-xs font-semibold text-amber-700 dark:border-slate-800 dark:text-amber-400">
             {AT_CAP_BANNER}
           </Text>
@@ -273,7 +331,13 @@ export function DatePicker({
             <Text className="text-xs font-semibold text-blue-700 dark:text-blue-300">
               {value.length} day{value.length > 1 ? 's' : ''} selected
             </Text>
-            <Pressable onPress={() => onChange([])} className="active:opacity-70">
+            <Pressable
+              onPress={() => {
+                setNotice(null);
+                onChange([]);
+              }}
+              className="active:opacity-70"
+            >
               <Text className="text-xs font-semibold text-gray-500 underline dark:text-slate-400">
                 Clear
               </Text>

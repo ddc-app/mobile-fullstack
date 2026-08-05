@@ -27,6 +27,7 @@ import {
   type QuizQuestion,
 } from '@/constants/academy';
 import { EXAM_MINUTES, useAssessmentResult } from '@/constants/assessment';
+import { useEligibility } from '@/hooks/use-eligibility';
 
 // ─── Quick check ─────────────────────────────────────────────────────────────
 
@@ -145,6 +146,10 @@ function AssessmentScreen({ module }: { module: AcademyModule }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { result } = useAssessmentResult();
+  // Certification is a server fact — show it even on a fresh install with no
+  // local result cache (useEligibility mirrors GET /me's eligibility block).
+  const { assessmentPassed } = useEligibility();
+  const certified = assessmentPassed || (result?.passed ?? false);
   const t = TONES[module.tone];
   const Icon = module.icon;
 
@@ -191,23 +196,25 @@ function AssessmentScreen({ module }: { module: AcademyModule }) {
           ))}
         </View>
 
-        {result && (
+        {(result || certified) && (
           <View className="mt-5 flex-row items-center gap-2.5 rounded-2xl border border-gray-100 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
             <View className="flex-1">
               <Text className="text-[10px] font-extrabold tracking-widest text-gray-400 dark:text-slate-500">
-                LAST ATTEMPT
+                {result ? 'LAST ATTEMPT' : 'STATUS'}
               </Text>
               <Text className="mt-0.5 text-sm font-bold text-gray-900 dark:text-slate-100">
-                {result.pct}% · {result.correct}/{result.total} correct
+                {result
+                  ? `${result.pct}% · ${result.correct}/${result.total} correct`
+                  : 'Readiness Certificate earned'}
               </Text>
             </View>
             <View
-              className={`rounded-full px-3 py-1.5 ${result.passed ? 'bg-emerald-50 dark:bg-emerald-950/40' : 'bg-amber-50 dark:bg-amber-950/40'}`}
+              className={`rounded-full px-3 py-1.5 ${certified ? 'bg-emerald-50 dark:bg-emerald-950/40' : 'bg-amber-50 dark:bg-amber-950/40'}`}
             >
               <Text
-                className={`text-[11px] font-bold ${result.passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}
+                className={`text-[11px] font-bold ${certified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}
               >
-                {result.passed ? 'Passed' : 'Not passed yet'}
+                {certified ? 'Passed' : 'Not passed yet'}
               </Text>
             </View>
           </View>
@@ -223,7 +230,9 @@ function AssessmentScreen({ module }: { module: AcademyModule }) {
             onPress={() => router.push('/assessment')}
           >
             <Rocket size={16} color="#ffffff" />
-            <Text className="text-sm font-bold text-white">{result ? 'Retake Assessment' : 'Launch Assessment'}</Text>
+            <Text className="text-sm font-bold text-white">
+              {result || certified ? 'Retake Assessment' : 'Launch Assessment'}
+            </Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -238,7 +247,7 @@ export default function ModuleScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const module = academyModuleById(id);
-  const { progress, markComplete } = useAcademyProgress();
+  const { markComplete } = useAcademyProgress();
   const [phase, setPhase] = useState<'content' | 'quiz' | 'done'>('content');
   const [score, setScore] = useState(0);
 
@@ -310,6 +319,9 @@ export default function ModuleScreen() {
               onFinish={(correct) => {
                 setScore(correct);
                 setPhase('done');
+                // Finishing the quick check IS completing the module — record
+                // it right away (idempotent) so no extra tap is required.
+                markComplete(module.id);
               }}
             />
           </>
@@ -320,17 +332,16 @@ export default function ModuleScreen() {
             <View className={`h-16 w-16 items-center justify-center rounded-full ${t.bg}`}>
               <PartyPopper size={28} color={TONE_HEX[module.tone]} />
             </View>
-            <Text className="text-xl font-extrabold text-gray-900 dark:text-slate-100">Nice work!</Text>
+            <Text className="text-xl font-extrabold text-gray-900 dark:text-slate-100">
+              Module {module.number} complete! ✓
+            </Text>
             <Text className="text-center text-sm leading-relaxed text-gray-600 dark:text-slate-400">
               You got {score} of {module.quiz.length} right on the quick check. That's just for fun, there's no pass
-              or fail here.
+              or fail here — your progress is saved.
             </Text>
             <Btn
-              label={progress[module.id] ? 'Module complete' : 'Mark module complete'}
-              onPress={() => {
-                markComplete(module.id);
-                router.back();
-              }}
+              label={module.number < 9 ? `Next: Module ${module.number + 1} →` : 'Continue to the Assessment →'}
+              onPress={() => router.replace(`/module/m${module.number + 1}`)}
               className="mt-3 w-full"
             />
             <Btn label="Back to Academy" variant="ghost" onPress={() => router.back()} className="w-full" />

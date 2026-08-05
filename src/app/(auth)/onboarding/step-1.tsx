@@ -5,17 +5,23 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Btn } from '@/components/ui';
-import { isMinor, useAccount } from '@/constants/account-store';
+import { onboardingDraft, useAccount } from '@/constants/account-store';
 import { TRACK_HEX, TRACKS, type TrackId } from '@/constants/tracks';
 
 export default function OnboardingStepOneScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [sel, setSel] = useState<TrackId[]>([]);
+  const [sel, setSel] = useState<TrackId[]>(onboardingDraft.tracks);
   const toggle = (id: TrackId) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   // Minors get one extra step: parent/guardian contact, collected once during
-  // signup so the apply form never has to ask again.
-  const totalSteps = isMinor(useAccount().dob) ? 4 : 3;
+  // signup so the apply form never has to ask again. Minor status is the
+  // SERVER's is_minor (useAccount loads /me with the signup session's token).
+  const totalSteps = useAccount()?.minor ? 4 : 3;
+
+  const next = () => {
+    onboardingDraft.tracks = sel; // survives the route pushes; step-3 submits it
+    router.push('/onboarding/step-2');
+  };
 
   return (
     <View
@@ -64,11 +70,7 @@ export default function OnboardingStepOneScreen() {
             Pick at least one to continue — you can change these later.
           </Text>
         )}
-        <Btn
-          label="Next →"
-          onPress={sel.length ? () => router.push('/onboarding/step-2') : undefined}
-          className={sel.length ? '' : 'opacity-40'}
-        />
+        <Btn label="Next →" onPress={sel.length ? next : undefined} className={sel.length ? '' : 'opacity-40'} />
       </View>
     </View>
   );

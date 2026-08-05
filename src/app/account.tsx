@@ -2,10 +2,12 @@
  * Account — sign-in details, ported from website/src/pages/Profile.tsx
  * (`AccountSettings`). Two cards: change email, change password.
  *
- * No backend yet, so "Updating…" resolves against local state: the email card
- * writes the new address into the account store and re-locks verification (a
- * new address means a new verification link), and the password card only runs
- * the two client-side rules the website runs before it calls the API.
+ * Both call the real endpoints. The email card shows the server's detail line
+ * (the new address must re-verify — applying stays locked until then) and
+ * clears + reloads the cached identity so every header shows the new address.
+ * The password card runs the website's two client-side rules, then
+ * POST /auth/change-password, which rotates this device's tokens and signs
+ * out every other device.
  */
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -13,7 +15,8 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader, Btn, Card, Field, PageTitle, SectionLabel } from '@/components/ui';
-import { updateAccount, useAccount } from '@/constants/account-store';
+import { clearAccount, loadAccount, useAccount } from '@/constants/account-store';
+import { ApiError, changeEmail, changePassword } from '@/lib/api';
 
 interface Msg {
   ok: boolean;
@@ -49,21 +52,28 @@ export default function AccountScreen() {
   const [pwMsg, setPwMsg] = useState<Msg | null>(null);
   const [pwBusy, setPwBusy] = useState(false);
 
-  const submitEmail = () => {
+  const submitEmail = async () => {
     setEmailMsg(null);
     setEmailBusy(true);
-    // A real address change re-locks applying until the new link is opened.
-    updateAccount({ email: newEmail.trim(), emailVerified: false });
-    setEmailMsg({
-      ok: true,
-      text: `Check ${newEmail.trim()} for the verification link. Applying stays locked until you open it.`,
-    });
-    setNewEmail('');
-    setEmailPw('');
-    setEmailBusy(false);
+    try {
+      const { detail } = await changeEmail(emailPw, newEmail.trim());
+      setEmailMsg({ ok: true, text: detail });
+      setNewEmail('');
+      setEmailPw('');
+      // Reload the identity so headers show the new address, unverified again.
+      clearAccount();
+      void loadAccount();
+    } catch (e) {
+      setEmailMsg({
+        ok: false,
+        text: e instanceof ApiError ? e.message : 'Could not update your email. Try again.',
+      });
+    } finally {
+      setEmailBusy(false);
+    }
   };
 
-  const submitPassword = () => {
+  const submitPassword = async () => {
     setPwMsg(null);
     if (newPw.length < 8) {
       setPwMsg({ ok: false, text: 'New password must be at least 8 characters.' });
@@ -74,14 +84,23 @@ export default function AccountScreen() {
       return;
     }
     setPwBusy(true);
-    setPwMsg({
-      ok: true,
-      text: 'Password updated. Other devices were signed out; this one stays signed in.',
-    });
-    setCurPw('');
-    setNewPw('');
-    setConfirmPw('');
-    setPwBusy(false);
+    try {
+      await changePassword(curPw, newPw);
+      setPwMsg({
+        ok: true,
+        text: 'Password updated. Other devices were signed out; this one stays signed in.',
+      });
+      setCurPw('');
+      setNewPw('');
+      setConfirmPw('');
+    } catch (e) {
+      setPwMsg({
+        ok: false,
+        text: e instanceof ApiError ? e.message : 'Could not update your password. Try again.',
+      });
+    } finally {
+      setPwBusy(false);
+    }
   };
 
   const emailReady = !emailBusy && newEmail.trim().length > 0 && emailPw.length > 0;
@@ -98,7 +117,7 @@ export default function AccountScreen() {
           <Text className="text-sm text-gray-500 dark:text-slate-400">
             Signed in as{' '}
             <Text className="font-semibold text-gray-900 dark:text-slate-100">
-              {account.email || '…'}
+              {account?.email ?? '…'}
             </Text>
             . A new address gets a verification link — applying to shifts stays locked until you
             open it.

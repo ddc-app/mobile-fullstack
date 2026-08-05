@@ -630,47 +630,17 @@ export const ASSESSMENT_BANK: AssessmentQuestion[] = [
 ];
 
 // ── Exam building ───────────────────────────────────────────────────────────
-
-export interface ExamQuestion {
-  id: string;
-  module: string;
-  situation?: string;
-  question: string;
-  /** Shuffled options for display. */
-  options: string[];
-  /** Index of the correct answer within the shuffled options. */
-  correct: number;
-  explanation: string;
-}
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-/** Draw EXAM_SIZE random questions from the bank, with shuffled option order. */
-export function buildExam(): ExamQuestion[] {
-  return shuffle(ASSESSMENT_BANK)
-    .slice(0, EXAM_SIZE)
-    .map((q) => {
-      const options = shuffle(q.options);
-      return {
-        id: q.id,
-        module: q.module,
-        situation: q.situation,
-        question: q.question,
-        options,
-        correct: options.indexOf(q.options[0]),
-        explanation: q.explanation,
-      };
-    });
-}
+// The exam itself is server-drawn: POST /assessment/attempts returns the
+// question draw (without the answer key) plus the server-stamped clock,
+// answers autosave to the attempt, and scoring happens on submit. See
+// src/lib/api.ts (startAttempt / saveAttemptAnswers / submitAttempt) and
+// src/app/assessment.tsx. The bank above remains as the authoring source the
+// backend is seeded from — nothing in the app builds an exam from it anymore.
 
 // ── Result persistence ──────────────────────────────────────────────────────
+// Local cache of the last SERVER result. The certificate row on the backend
+// is the source of truth for "certified"; this cache keeps Home/Portfolio
+// instant and offline-friendly.
 
 export interface AssessmentResult {
   pct: number;

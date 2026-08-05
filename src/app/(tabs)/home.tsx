@@ -6,12 +6,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MenuButton } from '@/components/sidebar';
 import { Card, ProgressBar, SectionLabel, Tag } from '@/components/ui';
-import { useAccount } from '@/constants/account-store';
 import { ACADEMY_MODULES, useAcademyProgress } from '@/constants/academy';
+import { useAccount } from '@/constants/account-store';
 import { useAssessmentResult } from '@/constants/assessment';
-import { STUDENT, liveShiftById, useApplications, useNotifications } from '@/constants/program';
+import {
+  liveShiftById,
+  useApplications,
+  useApplicationsLoad,
+  useNotifications,
+} from '@/constants/program';
 import { timeBlockById } from '@/constants/shifts';
 import { useIsDark } from '@/constants/theme-store';
+import { resendVerification } from '@/lib/api';
 
 /** Icon tints, since lucide takes a color prop rather than a className. */
 const ICON = { light: '#9ca3af', dark: '#64748b' } as const;
@@ -22,21 +28,24 @@ export default function HomeScreen() {
   const dark = useIsDark();
   const muted = dark ? ICON.dark : ICON.light;
 
+  const account = useAccount();
   const { progress } = useAcademyProgress();
   const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
   const modulesDone = modules.filter((m) => progress[m.id]).length;
-  const certified = useAssessmentResult().result?.passed ?? false;
+  // Server verdict first; the local result covers the moment before /me loads.
+  const { result } = useAssessmentResult();
+  const certified = account?.certified || (result?.passed ?? false);
 
   const apps = useApplications();
+  const appsLoad = useApplicationsLoad();
   const hours = apps.reduce((sum, a) => sum + (a.completedAt ? (a.hours ?? 0) : 0), 0);
   const upcomingApp = apps.find((a) => a.status === 'approved' && !a.completedAt);
   const upcoming = upcomingApp ? liveShiftById(upcomingApp.shiftId) : null;
 
   const unread = useNotifications().filter((n) => !n.read).length;
 
-  // Verification banner. No backend to resend against yet, so the button walks
-  // its own states; swap the timeout for the API call when one exists.
-  const account = useAccount();
+  // Verification banner — the resend button walks sending → sent/failed on the
+  // real POST /auth/resend-verification.
   const [resent, setResent] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const resendLabel =
     resent === 'sent'
@@ -49,7 +58,9 @@ export default function HomeScreen() {
   const resend = () => {
     if (resent === 'sending' || resent === 'sent') return;
     setResent('sending');
-    setTimeout(() => setResent('sent'), 600);
+    resendVerification()
+      .then(() => setResent('sent'))
+      .catch(() => setResent('failed'));
   };
 
   const academyCta = certified
@@ -69,9 +80,11 @@ export default function HomeScreen() {
       >
         <MenuButton />
         <View className="flex-1">
-          <Text className="text-sm text-gray-500 dark:text-slate-400">Good morning,</Text>
           <Text className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-slate-100">
-            {STUDENT.name.split(' ')[0]} 👋
+            Good morning, {account?.name.split(' ')[0] ?? 'there'} 👋
+          </Text>
+          <Text className="mt-0.5 text-sm text-gray-500 dark:text-slate-400">
+            Here&apos;s where you left off.
           </Text>
         </View>
         <Pressable
@@ -88,7 +101,7 @@ export default function HomeScreen() {
       </View>
 
       <ScrollView className="flex-1" contentContainerClassName="gap-5 px-5 py-4">
-        {!account.emailVerified && (
+        {account && account.role === 'student' && !account.emailVerified && (
           <View className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
             <Text className="text-sm text-gray-700 dark:text-slate-300">
               <Text className="font-bold text-gray-700 dark:text-slate-300">
@@ -171,17 +184,19 @@ export default function HomeScreen() {
               </Text>
             </Pressable>
           </View>
-          {upcoming ? (
-            <Pressable onPress={() => router.push(`/opportunity/${upcoming.id}`)}>
+          {upcoming && upcomingApp ? (
+            <Pressable onPress={() => router.push(`/opportunity/${upcomingApp.shiftId}`)}>
               <Card>
                 <View className="flex-row items-start justify-between gap-2">
                   <View className="flex-1">
                     <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">
                       {upcoming.title}
                     </Text>
-                    <Text className="text-xs text-gray-500 dark:text-slate-400">
-                      {upcoming.practice} · {upcoming.location}
-                    </Text>
+                    {[upcoming.practice, upcoming.location].filter(Boolean).length > 0 && (
+                      <Text className="text-xs text-gray-500 dark:text-slate-400">
+                        {[upcoming.practice, upcoming.location].filter(Boolean).join(' · ')}
+                      </Text>
+                    )}
                   </View>
                   <Tag label="Confirmed" tone="green" />
                 </View>
@@ -198,15 +213,29 @@ export default function HomeScreen() {
                       {timeBlockById(upcoming.block).hours}
                     </Text>
                   </View>
-                  <View className="flex-row items-center gap-1">
-                    <Users size={11} color={muted} />
-                    <Text className="text-xs text-gray-400 dark:text-slate-500">
-                      with {upcoming.mentor}
-                    </Text>
-                  </View>
+                  {upcoming.mentor && (
+                    <View className="flex-row items-center gap-1">
+                      <Users size={11} color={muted} />
+                      <Text className="text-xs text-gray-400 dark:text-slate-500">
+                        with {upcoming.mentor}
+                      </Text>
+                    </View>
+                  )}
                 </View>
               </Card>
             </Pressable>
+          ) : appsLoad === 'loading' ? (
+            <Card>
+              <Text className="text-sm text-gray-500 dark:text-slate-400">
+                Loading your schedule…
+              </Text>
+            </Card>
+          ) : appsLoad === 'error' ? (
+            <Card>
+              <Text className="text-sm text-gray-500 dark:text-slate-400">
+                Couldn&apos;t load your schedule — check your connection.
+              </Text>
+            </Card>
           ) : (
             <Pressable onPress={() => router.push('/(tabs)/explore')}>
               <Card>

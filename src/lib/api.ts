@@ -1,0 +1,566 @@
+/**
+ * The app's client for the shadow360 backend — the native sibling of
+ * website/src/lib/api.ts, and the ONLY place that talks to the network.
+ *
+ * Differences from the website client, all forced by the platform:
+ * - Tokens live in AsyncStorage (async) behind an in-memory cache, hydrated
+ *   once at startup; `request()` awaits hydration so a cold launch can't fire
+ *   an unauthenticated call ahead of the saved session.
+ * - There is no window.location. When the session is truly dead (refresh
+ *   rotation failed), we clear tokens and notify subscribers; the root layout
+ *   decides where to send the user.
+ * - Base URL: EXPO_PUBLIC_API_URL if set, else the production API. `localhost`
+ *   would be the phone itself, not your laptop — for local backend work set
+ *   EXPO_PUBLIC_API_URL to your machine's LAN address (e.g. http://192.168.x.x:8000).
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+export const API_URL =
+  process.env.EXPO_PUBLIC_API_URL ?? 'https://shadow360-api.onrender.com';
+
+// ── Token storage ───────────────────────────────────────────────────────────
+
+const TOKEN_KEY = 'shadow360-token';
+const REFRESH_KEY = 'shadow360-refresh';
+
+let accessToken: string | null = null;
+let refreshToken: string | null = null;
+/** When false, tokens stay in memory only (the "Stay logged in" checkbox). */
+let persistTokens = true;
+
+const hydrated: Promise<void> = (async () => {
+  try {
+    const [t, r] = await Promise.all([
+      AsyncStorage.getItem(TOKEN_KEY),
+      AsyncStorage.getItem(REFRESH_KEY),
+    ]);
+    accessToken = accessToken ?? t;
+    refreshToken = refreshToken ?? r;
+  } catch {
+    // Storage unavailable — start signed out.
+  }
+})();
+
+/** Resolves once the saved session (if any) has been read from disk. */
+export function authReady(): Promise<void> {
+  return hydrated;
+}
+
+export function getToken(): string | null {
+  return accessToken;
+}
+
+export function setToken(token: string, refresh?: string | null): void {
+  accessToken = token;
+  if (refresh) refreshToken = refresh;
+  if (!persistTokens) return;
+  AsyncStorage.setItem(TOKEN_KEY, token).catch(() => {});
+  if (refresh) AsyncStorage.setItem(REFRESH_KEY, refresh).catch(() => {});
+}
+
+export function clearToken(): void {
+  accessToken = null;
+  refreshToken = null;
+  AsyncStorage.multiRemove([TOKEN_KEY, REFRESH_KEY]).catch(() => {});
+}
+
+/** "Stay logged in" — when off, this session never touches disk. */
+export function setPersistSession(persist: boolean): void {
+  persistTokens = persist;
+  if (!persist) AsyncStorage.multiRemove([TOKEN_KEY, REFRESH_KEY]).catch(() => {});
+}
+
+// ── Session-death notification ──────────────────────────────────────────────
+
+type Listener = () => void;
+const deadListeners = new Set<Listener>();
+
+/** Subscribe to "the session is unrecoverable" (refresh failed / revoked). */
+export function onSessionDead(fn: Listener): () => void {
+  deadListeners.add(fn);
+  return () => {
+    deadListeners.delete(fn);
+  };
+}
+
+function sessionDead(): void {
+  clearToken();
+  deadListeners.forEach((fn) => fn());
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// ── Silent refresh (single-flight) ──────────────────────────────────────────
+// Refresh tokens are single-use and rotated server-side, which fails badly
+// under concurrent 401s: the first refresh consumes the token and every other
+// concurrent attempt presents a dead one — logging the student out mid-exam,
+// exactly when autosave fires on every answer. So: ONE in-flight refresh,
+// shared by every concurrent 401; each request retries once with the new token.
+let refreshInFlight: Promise<boolean> | null = null;
+
+/** 401s on these are real failures (wrong password, dead reset link), not expiry. */
+const isAuthPath = (path: string) => path.startsWith('/auth/');
+
+async function refreshOnce(): Promise<boolean> {
+  const rt = refreshToken;
+  if (!rt) return false;
+  try {
+    const resp = await fetch(`${API_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: rt }),
+    });
+    if (!resp.ok) return false;
+    const data = JSON.parse(await resp.text());
+    setToken(data.access_token, data.refresh_token ?? null);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  await hydrated;
+
+  const doFetch = () => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const token = getToken(); // re-read each try: the retry needs the NEW token
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  };
+
+  const tokenUsed = getToken();
+  let resp = await doFetch();
+
+  if (resp.status === 401 && tokenUsed && !isAuthPath(path)) {
+    let refreshed: boolean;
+    if (getToken() !== tokenUsed) {
+      refreshed = true; // a concurrent request already refreshed for us
+    } else {
+      refreshInFlight ??= refreshOnce().finally(() => {
+        refreshInFlight = null;
+      });
+      refreshed = await refreshInFlight;
+    }
+    if (refreshed) {
+      resp = await doFetch(); // retry exactly once
+      if (resp.status === 401) sessionDead(); // fresh token refused: revoked
+    } else {
+      sessionDead(); // dead refresh token: clean logout, no retry loop
+    }
+  }
+
+  const text = await resp.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!resp.ok) {
+    const detail = data?.detail ?? data?.message ?? `Request failed (${resp.status})`;
+    let message = typeof detail === 'string' ? detail : JSON.stringify(detail);
+    if (data?.error_id) message += ` (ref: ${data.error_id})`;
+    throw new ApiError(resp.status, message);
+  }
+  return data as T;
+}
+
+// ── Auth ────────────────────────────────────────────────────────────────────
+
+export interface TokenResponse {
+  access_token: string;
+  refresh_token?: string | null;
+  token_type: string;
+}
+
+export interface SignupPayload {
+  email: string;
+  password: string;
+  full_name: string;
+  school_name: string;
+  education_level: 'high_school' | 'undergraduate';
+  grade_or_year: number;
+  dob: string; // ISO YYYY-MM-DD, required by the backend
+}
+
+export async function signup(payload: SignupPayload): Promise<TokenResponse> {
+  const data = await request<TokenResponse>('POST', '/auth/signup', payload);
+  setToken(data.access_token, data.refresh_token ?? null);
+  return data;
+}
+
+export async function login(email: string, password: string): Promise<TokenResponse> {
+  const data = await request<TokenResponse>('POST', '/auth/login', { email, password });
+  setToken(data.access_token, data.refresh_token ?? null);
+  return data;
+}
+
+/** Revoke server-side (best-effort) and clear the local session. */
+export async function serverLogout(): Promise<void> {
+  try {
+    await request('POST', '/auth/logout');
+  } catch {
+    // Offline or already-dead token — local clearing is what matters.
+  }
+  clearToken();
+}
+
+export function forgotPassword(email: string): Promise<{ detail: string }> {
+  return request('POST', '/auth/forgot', { email });
+}
+
+export function resendVerification(): Promise<{ detail: string }> {
+  return request('POST', '/auth/resend-verification');
+}
+
+/** In-session password change; stores the fresh tokens for THIS device. */
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const data = await request<TokenResponse>('POST', '/auth/change-password', {
+    current_password: currentPassword,
+    new_password: newPassword,
+  });
+  setToken(data.access_token, data.refresh_token ?? null);
+}
+
+/** Password-confirmed email change; the new address must re-verify. */
+export function changeEmail(password: string, newEmail: string): Promise<{ detail: string }> {
+  return request('POST', '/auth/change-email', { password, new_email: newEmail });
+}
+
+// ── Me ──────────────────────────────────────────────────────────────────────
+
+export interface Eligibility {
+  eligible: boolean;
+  modules_complete: boolean;
+  certified: boolean;
+  completed_module_codes: string[];
+  required_module_codes: string[];
+  reason: string | null;
+}
+
+export interface OnboardingState {
+  completed: boolean;
+  tracks: string[];
+  focus: string | null;
+  knowledge_level: string | null;
+}
+
+export interface Me {
+  user: { id: number; email: string; full_name: string; role: string; email_verified: boolean };
+  onboarding: OnboardingState;
+  eligibility: Eligibility;
+  availability: { days: string[]; blocks: string[] };
+  profile: {
+    school: string | null;
+    grade_or_year: number | null;
+    education_level: string | null;
+    /** Where consent packets are addressed (minors). */
+    parent_name?: string | null;
+    parent_email?: string | null;
+    /** Server-computed from dob — drives the onboarding parent step. */
+    is_minor?: boolean;
+  } | null;
+}
+
+export function getMe(): Promise<Me> {
+  return request<Me>('GET', '/me');
+}
+
+export function updateProfile(fields: {
+  full_name?: string;
+  school_name?: string;
+  grade_or_year?: number;
+  parent_name?: string;
+  parent_email?: string;
+}): Promise<Me> {
+  return request<Me>('PUT', '/me/profile', fields);
+}
+
+export type TrackCode = 'doctor' | 'nurse' | 'technician' | 'it' | 'data';
+export type FocusCode = 'specific' | 'general' | 'exploring' | 'open';
+
+export interface OnboardingPayload {
+  tracks: TrackCode[];
+  focus?: FocusCode;
+  answers?: { q: string; a: boolean }[];
+}
+
+/** Store the signup questionnaire. Re-submitting replaces prior answers. */
+export function submitOnboarding(payload: OnboardingPayload): Promise<Me> {
+  return request<Me>('POST', '/me/onboarding', payload);
+}
+
+// ── Academy ─────────────────────────────────────────────────────────────────
+
+export interface ModuleSummary {
+  code: string;
+  number: number;
+  title: string;
+  completed: boolean;
+}
+
+interface AcademyList {
+  modules: ModuleSummary[];
+  completed_count: number;
+  total_required: number;
+  modules_complete: boolean;
+}
+
+/** Server progress as { m1: true, ... } — the shape the local store uses. */
+export async function getAcademyProgress(): Promise<Record<string, boolean>> {
+  const data = await request<AcademyList>('GET', '/academy/modules');
+  return Object.fromEntries(data.modules.map((m) => [m.code, m.completed]));
+}
+
+export function completeModule(code: string): Promise<unknown> {
+  return request('POST', `/academy/modules/${code}/complete`);
+}
+
+// ── Assessment ──────────────────────────────────────────────────────────────
+
+export interface AttemptQuestion {
+  question_id: number;
+  prompt: string;
+  options: string[];
+  selected_index: number | null;
+}
+
+export interface Attempt {
+  id: number;
+  status: string;
+  seconds_remaining: number;
+  questions: AttemptQuestion[];
+}
+
+export interface SubmitResult {
+  attempt_id: number;
+  score: number;
+  total: number;
+  percent: number;
+  passed: boolean;
+  certificate: { serial: string; issued_at: string } | null;
+}
+
+/** Start (or resume) the server-run attempt — the draw and clock live there. */
+export function startAttempt(): Promise<Attempt> {
+  return request<Attempt>('POST', '/assessment/attempts');
+}
+
+export function saveAttemptAnswers(
+  attemptId: number,
+  answers: { question_id: number; selected_index: number | null }[],
+): Promise<unknown> {
+  return request('PATCH', `/assessment/attempts/${attemptId}/answers`, { answers });
+}
+
+export function submitAttempt(attemptId: number): Promise<SubmitResult> {
+  return request<SubmitResult>('POST', `/assessment/attempts/${attemptId}/submit`);
+}
+
+// ── Shifts ──────────────────────────────────────────────────────────────────
+
+export interface ApiSite {
+  id: string;
+  name: string;
+  short_name: string;
+  address: string;
+  city: string;
+  state: string;
+  postal_code: string;
+  days: string[];
+  opens_at: string;
+  closes_at: string;
+  roles: string[];
+  focus: string | null;
+}
+
+export interface ApiShift {
+  id: string; // slug
+  title: string;
+  practice: string | null;
+  location: string | null;
+  mentor: string | null;
+  mentor_role: string | null;
+  experience: string | null;
+  day: string | null;
+  block: string | null;
+  date: string | null; // display text
+  shift_date: string | null; // real ISO date (one-offs)
+  about: string;
+  site: ApiSite | null;
+  available_from: string | null;
+  available_until: string | null;
+  booking_open_through: string | null;
+  spots_total: number;
+  spots_remaining: number;
+  spots_are_per_day: boolean;
+  next_available_date: string | null;
+  is_full: boolean;
+  recommended: boolean;
+}
+
+export interface ShiftRequirements {
+  modules_complete: boolean;
+  certified: boolean;
+  eligible: boolean;
+  parent_consent_required: boolean;
+  hipaa_signed: boolean;
+  parent_consent_signed: boolean;
+  vaccination_signed: boolean;
+  missing_documents: string[];
+  checklist: string[];
+}
+
+export interface ApiShiftDetail extends ApiShift {
+  requirements: ShiftRequirements;
+  already_applied: boolean;
+  application_status: string | null;
+  at_shift_limit: boolean;
+  can_apply: boolean;
+}
+
+export interface ApiDayAvailability {
+  date: string; // ISO
+  spots_total: number;
+  spots_remaining: number;
+  available: boolean;
+  week_remaining: number;
+}
+
+export interface ApiShiftAvailability {
+  shift: string;
+  range_start: string;
+  range_end: string;
+  window_start: string | null;
+  window_end: string | null;
+  earliest_bookable: string;
+  days: ApiDayAvailability[];
+  your_dates: string[];
+  slots_remaining: number;
+}
+
+export function getShifts(): Promise<ApiShift[]> {
+  return request<ApiShift[]>('GET', '/shifts');
+}
+
+export function getShiftDetail(slug: string): Promise<ApiShiftDetail> {
+  return request<ApiShiftDetail>('GET', `/shifts/${slug}`);
+}
+
+/** The calendar behind the date picker; only offerable days come back. */
+export function getShiftAvailability(
+  slug: string,
+  from?: string,
+  to?: string,
+): Promise<ApiShiftAvailability> {
+  const params = new URLSearchParams();
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  const qs = params.toString();
+  return request<ApiShiftAvailability>('GET', `/shifts/${slug}/availability${qs ? `?${qs}` : ''}`);
+}
+
+export function applyToShift(
+  slug: string,
+  body?: { dates?: string[]; answers?: { q: string; a: string }[] },
+): Promise<{ id: number; status: string }> {
+  return request('POST', `/shifts/${slug}/applications`, body);
+}
+
+export function shiftHasPassed(s: { shift_date: string | null }): boolean {
+  if (!s.shift_date) return false;
+  return s.shift_date < new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
+}
+
+// ── My applications & post-shift ────────────────────────────────────────────
+
+export interface MyApplication {
+  id: number;
+  status: string; // pending | approved | awaiting_consent | declined | canceled | missed
+  applied_at: string;
+  reviewed_at: string | null;
+  shift: {
+    id: string; // slug
+    title: string;
+    location: string | null;
+    day: string | null;
+    block: string | null;
+    date: string | null;
+    requested_dates: string[];
+  };
+  reflection: string | null;
+  hours_verified: number | null;
+  /** Latest consent-packet status, or null when no packet was ever sent. */
+  consent_packet: string | null;
+}
+
+export function getMyApplications(): Promise<MyApplication[]> {
+  return request<MyApplication[]>('GET', '/me/applications');
+}
+
+export function submitReflection(applicationId: number, text: string): Promise<unknown> {
+  return request('POST', `/applications/${applicationId}/reflection`, { text });
+}
+
+// ── Documents ───────────────────────────────────────────────────────────────
+
+export type DocumentKind = 'hipaa' | 'parent_consent' | 'vaccination';
+
+export interface MyDocuments {
+  documents: { kind: DocumentKind; signed_at: string }[];
+  hipaa_signed: boolean;
+  parent_consent_signed: boolean;
+  vaccination_signed: boolean;
+  missing_documents: string[];
+}
+
+export function getMyDocuments(): Promise<MyDocuments> {
+  return request<MyDocuments>('GET', '/me/documents');
+}
+
+/** Record a compliance flag (the health-records upload sets 'vaccination'). */
+export function signDocument(kind: DocumentKind): Promise<MyDocuments> {
+  return request<MyDocuments>('POST', '/me/documents', { kind });
+}
+
+// ── Mentors & questions ─────────────────────────────────────────────────────
+
+export interface DirectoryMentor {
+  id: string; // slug
+  full_name: string;
+  role_title: string;
+  practice: string | null;
+  location: string | null;
+}
+
+export function getMentorDirectory(): Promise<DirectoryMentor[]> {
+  return request<DirectoryMentor[]>('GET', '/mentors/directory');
+}
+
+export interface Question {
+  id: number;
+  text: string;
+  asked_at: string;
+  answer: string | null;
+  answered_at: string | null;
+  answered_by: string | null;
+  mentor_slug: string | null;
+  mentor_name: string | null;
+}
+
+export function askQuestion(mentorSlug: string, text: string): Promise<Question> {
+  return request<Question>('POST', '/questions', { mentor_id: mentorSlug, text });
+}
+
+export function getMyQuestions(): Promise<Question[]> {
+  return request<Question[]>('GET', '/me/questions');
+}

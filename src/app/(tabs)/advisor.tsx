@@ -5,19 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MenuButton } from '@/components/sidebar';
 import { BackToHomeButton } from '@/components/ui';
-import { STUDENT } from '@/constants/program';
+import { currentAccount } from '@/constants/account-store';
 
 type Msg = { from: 'ai' | 'user'; text: string };
 
-const INITIAL_MSGS: Msg[] = [
+const initialMsgs = (): Msg[] => [
   {
     from: 'ai',
-    text: `Hi ${STUDENT.name.split(' ')[0]}! I'm your AI Advisor. I'm here to help you navigate your healthcare career journey. What's on your mind?`,
-  },
-  { from: 'user', text: "I'm not sure if I should focus on emergency medicine or pediatrics." },
-  {
-    from: 'ai',
-    text: "Both are incredibly rewarding! Based on your interest profile, you've bookmarked both. Have you had a chance to shadow in either specialty yet?",
+    text: `Hi ${currentAccount()?.name.split(' ')[0] ?? 'there'}! I'm your AI Advisor. I'm here to help you navigate your healthcare career journey. What's on your mind?`,
   },
 ];
 
@@ -26,7 +21,7 @@ const CHIPS = ['What careers fit me?', 'How do I prepare?', 'Tell me about pedia
 export default function AiAdvisorScreen() {
   const insets = useSafeAreaInsets();
   const [input, setInput] = useState('');
-  const [msgs, setMsgs] = useState<Msg[]>(INITIAL_MSGS);
+  const [msgs, setMsgs] = useState<Msg[]>(initialMsgs);
   const scrollRef = useRef<ScrollView>(null);
 
   const send = (text: string) => {

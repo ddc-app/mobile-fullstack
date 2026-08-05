@@ -28,7 +28,7 @@ export default function LearnScreen() {
         </Text>
         <PageTitle
           title="Shadow360 Readiness Academy"
-          sub="Nine short modules that prepare you for real shadowing, then the assessment that earns your certificate."
+          sub="Nine short modules that prepare you for real shadowing, then the assessment that earns your certificate. Each module ends with a quick check, no pressure, no pass/fail."
           left={<View className="flex-row items-center gap-2"><BackToHomeButton /><MenuButton /></View>}
         />
       </View>
