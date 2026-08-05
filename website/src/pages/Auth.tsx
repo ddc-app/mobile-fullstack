@@ -13,6 +13,7 @@ import {
   setToken,
   signup as apiSignup,
   submitOnboarding,
+  updateProfile,
   type FocusCode,
 } from '../lib/api';
 import { TRACKS, type TrackId } from '../lib/data';
@@ -320,10 +321,20 @@ export function Onboarding() {
   const [answers, setAnswers] = useState<boolean[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Minors get one extra step: parent/guardian contact, collected ONCE here
+  // so the apply form never has to ask. The consent packet is emailed there
+  // after a first approval; one signature then covers every shift.
+  const [minor, setMinor] = useState(false);
+  const [parentName, setParentName] = useState('');
+  const [parentEmail, setParentEmail] = useState('');
+  const totalSteps = minor ? 4 : 3;
 
   // Onboarding writes to /me, so it needs the session created at signup.
   useEffect(() => {
     if (!getToken()) navigate('/login');
+    getMe()
+      .then((me) => setMinor(me.profile?.is_minor ?? false))
+      .catch(() => {});
   }, [navigate]);
 
   const toggle = (id: TrackId) =>
@@ -348,6 +359,28 @@ export function Onboarding() {
     }
   };
 
+  const saveParent = async () => {
+    if (!parentName.trim() || !parentEmail.trim()) {
+      setError("Add your parent or guardian's name and email to continue.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await updateProfile({
+        parent_name: parentName.trim(),
+        parent_email: parentEmail.trim(),
+      });
+      setSaving(false);
+      setStep(4);
+    } catch (e) {
+      setError(
+        e instanceof ApiError ? e.message : 'Could not save. Check your connection.',
+      );
+      setSaving(false);
+    }
+  };
+
   const answer = (value: boolean) => {
     const next = [...answers];
     next[qi] = value;
@@ -359,7 +392,7 @@ export function Onboarding() {
   return (
     <AuthShell>
       <div className="mb-6 flex gap-1.5">
-        {[1, 2, 3].map((i) => (
+        {Array.from({ length: totalSteps }, (_, i) => i + 1).map((i) => (
           <span
             key={i}
             className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-blue-600' : 'bg-gray-200 dark:bg-slate-700'}`}
@@ -367,7 +400,8 @@ export function Onboarding() {
         ))}
       </div>
       <p className="mb-1 text-xs font-bold tracking-widest text-gray-400 dark:text-slate-500">
-        STEP {step} OF 3{step === 3 && ` · Q${qi + 1} OF ${QUIZ.length}`}
+        STEP {step} OF {totalSteps}
+        {step === totalSteps && ` · Q${qi + 1} OF ${QUIZ.length}`}
       </p>
 
       {step === 1 && (
@@ -451,7 +485,35 @@ export function Onboarding() {
         </>
       )}
 
-      {step === 3 && (
+      {minor && step === 3 && (
+        <>
+          <h2 className="text-xl font-extrabold text-gray-900 dark:text-slate-100">
+            Your parent or guardian
+          </h2>
+          <p className="mt-1 mb-6 text-sm text-gray-500 dark:text-slate-400">
+            When a shadowing application is approved, the consent packet is
+            emailed to them to e-sign — once. One signature covers all your
+            shifts for the year. Nothing to print.
+          </p>
+          <div className="flex flex-col gap-4">
+            <Field label="Parent/guardian full name" value={parentName} onChange={setParentName} />
+            <Field
+              label="Parent/guardian email"
+              type="email"
+              value={parentEmail}
+              onChange={setParentEmail}
+            />
+            <p className="-mt-2 text-xs text-gray-400 dark:text-slate-500">
+              Must be different from your own email — this is how the program
+              verifies a real parent or guardian signed.
+            </p>
+            {error && <p className="text-sm font-semibold text-red-600 dark:text-red-400">{error}</p>}
+            <Btn label={saving ? 'Saving…' : 'Continue →'} onClick={saving ? undefined : saveParent} className="w-full" />
+          </div>
+        </>
+      )}
+
+      {step === totalSteps && step >= 3 && (
         <>
           <div className="mb-6 flex gap-1">
             {QUIZ.map((_, i) => (

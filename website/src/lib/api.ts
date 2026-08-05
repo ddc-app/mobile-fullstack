@@ -224,6 +224,8 @@ export interface Me {
     /** Where consent packets are addressed (minors). */
     parent_name?: string | null;
     parent_email?: string | null;
+    /** Server-computed from dob — drives the onboarding parent step. */
+    is_minor?: boolean;
   } | null;
 }
 

@@ -262,8 +262,29 @@ export function ApplyForm() {
         </Card>
       ) : (
         <>
-          {/* Parent/guardian contact (minors) — the packet goes here */}
-          {detail.requirements.parent_consent_required && (
+          {/* Parent/guardian contact (minors) — the packet goes here. Already
+              collected at onboarding for new accounts, so usually this is
+              just a one-line confirmation. */}
+          {detail.requirements.parent_consent_required && parentPrefilled ? (
+            <Card className="mb-6 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-gray-600 dark:text-slate-400">
+                Consent packet goes to{' '}
+                <span className="font-bold text-gray-900 dark:text-slate-100">
+                  {parentName}
+                </span>{' '}
+                ({parentEmail})
+                {detail.requirements.parent_consent_signed &&
+                  ' — already signed, covers this shift too'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setParentPrefilled(false)}
+                className="cursor-pointer text-xs font-bold text-blue-600 underline dark:text-blue-400"
+              >
+                Change
+              </button>
+            </Card>
+          ) : detail.requirements.parent_consent_required && (
             <Card className="mb-6 flex flex-col gap-4">
               <SectionLabel>Parent or guardian</SectionLabel>
               <p className="-mt-2 text-sm text-gray-600 dark:text-slate-400">
