@@ -1,10 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Award, CheckCircle } from 'lucide-react-native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Av, Btn } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { Av, Btn } from '@/components/ui';
 import { liveShiftById, useApplications } from '@/constants/program';
 
 const initialsOf = (name: string) =>
@@ -22,13 +21,12 @@ export default function ShiftCompleteScreen() {
   const insets = useSafeAreaInsets();
   const { app: appParam } = useLocalSearchParams<{ app?: string }>();
   const apps = useApplications();
-  const app =
-    apps.find((a) => a.id === appParam) ?? [...apps].reverse().find((a) => a.completedAt);
+  const app = apps.find((a) => a.id === appParam) ?? [...apps].reverse().find((a) => a.completedAt);
 
   if (!app) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top + 48 }]}>
-        <Text style={styles.sub}>No completed shift yet.</Text>
+      <View className="flex-1 bg-white px-5 dark:bg-slate-950" style={{ paddingTop: insets.top + 48 }}>
+        <Text className="text-center text-sm text-gray-500 dark:text-slate-400">No completed shift yet.</Text>
       </View>
     );
   }
@@ -42,7 +40,7 @@ export default function ShiftCompleteScreen() {
 
   return (
     <ScrollView
-      style={styles.container}
+      className="flex-1 bg-white dark:bg-slate-950"
       contentContainerStyle={{
         paddingTop: insets.top + 48,
         paddingBottom: insets.bottom + 24,
@@ -50,169 +48,51 @@ export default function ShiftCompleteScreen() {
         flexGrow: 1,
       }}
     >
-      <View style={styles.top}>
-        <View style={styles.badge}>
-          <CheckCircle size={52} color={C.green} />
+      <View className="mb-6 items-center">
+        <View className="mb-5 h-24 w-24 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40">
+          <CheckCircle size={52} color="#10b981" />
         </View>
-        <Text style={styles.title}>Shift Complete!</Text>
-        <Text style={styles.sub}>
-          Your reflection was submitted. {app.hours} hours were logged and will appear in your
-          portfolio once your mentor verifies them.
+        <Text className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Shift Complete!</Text>
+        <Text className="mt-2 text-center text-sm leading-relaxed text-gray-500 dark:text-slate-400">
+          Your reflection was submitted. {app.hours} hours were logged and will appear in your portfolio once your
+          mentor verifies them.
         </Text>
       </View>
-      <View style={styles.table}>
+      <View className="mb-4 overflow-hidden rounded-2xl border border-gray-200 dark:border-slate-700">
         {rows.map((r, i) => (
-          <View key={r.label} style={[styles.row, i < rows.length - 1 && styles.rowBorder]}>
-            <Text style={styles.rowLabel}>{r.label}</Text>
-            <Text style={styles.rowValue}>{r.value}</Text>
+          <View
+            key={r.label}
+            className={`flex-row justify-between gap-3 px-4 py-3 ${i < rows.length - 1 ? 'border-b border-gray-200 dark:border-slate-700' : ''}`}
+          >
+            <Text className="text-sm text-gray-500 dark:text-slate-400">{r.label}</Text>
+            <Text className="flex-1 text-right text-sm font-bold text-gray-900 dark:text-slate-100">{r.value}</Text>
           </View>
         ))}
       </View>
-      <View style={styles.lorCard}>
-        <View style={styles.lorHeader}>
-          <View style={styles.lorIcon}>
-            <Award size={18} color={C.primary} />
+      <View className="rounded-2xl bg-blue-50 p-4 dark:bg-blue-950/40">
+        <View className="mb-2 flex-row items-center gap-2">
+          <View className="h-8 w-8 items-center justify-center rounded-[10px] bg-white dark:bg-slate-900">
+            <Award size={18} color="#2563eb" />
           </View>
-          <Text style={styles.lorTitle}>Make it count</Text>
+          <Text className="text-sm font-bold text-blue-700 dark:text-blue-300">Make it count</Text>
         </View>
-        <Text style={styles.lorText}>
-          You worked with <Text style={styles.lorName}>{s.mentor}</Text> today. Students who
-          request a letter of recommendation right after a shift are far more likely to get one.
+        <Text className="text-sm leading-relaxed text-gray-700 dark:text-slate-300">
+          You worked with <Text className="font-bold">{s.mentor}</Text> today. Students who request a letter of
+          recommendation right after a shift are far more likely to get one.
         </Text>
-        <View style={styles.lorSupervisor}>
-          <Av size={36} initials={initialsOf(s.mentor)} color={C.primary} />
+        <View className="mt-3 flex-row items-center gap-2.5 rounded-xl bg-white p-2.5 dark:bg-slate-900">
+          <Av size="sm" initials={initialsOf(s.mentor)} />
           <View>
-            <Text style={styles.supName}>{s.mentor}</Text>
-            <Text style={styles.supRole}>{s.mentorRole} · Shift Supervisor</Text>
+            <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">{s.mentor}</Text>
+            <Text className="text-xs text-gray-500 dark:text-slate-400">{s.mentorRole} · Shift Supervisor</Text>
           </View>
         </View>
       </View>
-      <View style={styles.spacer} />
-      <View style={styles.actions}>
-        <Btn
-          label="Request Letter of Recommendation"
-          onPress={() => router.push({ pathname: '/request-letter', params: { app: app.id } })}
-        />
+      <View className="min-h-4 flex-1" />
+      <View className="gap-3">
+        <Btn label="Request Letter of Recommendation" onPress={() => router.push({ pathname: '/request-letter', params: { app: app.id } })} />
         <Btn label="Back to Home" variant="ghost" onPress={() => router.dismissTo('/(tabs)/home')} />
       </View>
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-  },
-  top: {
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  badge: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.greenLight,
-    marginBottom: 20,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  sub: {
-    fontSize: 14,
-    color: C.gray500,
-    marginTop: 8,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  table: {
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: C.gray200,
-    overflow: 'hidden',
-    marginBottom: 16,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: C.gray200,
-  },
-  rowLabel: {
-    fontSize: 14,
-    color: C.gray500,
-  },
-  rowValue: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-    textAlign: 'right',
-  },
-  lorCard: {
-    borderRadius: 16,
-    backgroundColor: C.primaryLight,
-    padding: 16,
-  },
-  lorHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  lorIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: C.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lorTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.primary,
-  },
-  lorText: {
-    fontSize: 13,
-    color: C.gray700,
-    lineHeight: 20,
-  },
-  lorName: {
-    fontWeight: '700',
-  },
-  lorSupervisor: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 12,
-    backgroundColor: C.white,
-    borderRadius: 12,
-    padding: 10,
-  },
-  supName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  supRole: {
-    fontSize: 11,
-    color: C.gray500,
-  },
-  spacer: {
-    flex: 1,
-    minHeight: 16,
-  },
-  actions: {
-    gap: 12,
-  },
-});

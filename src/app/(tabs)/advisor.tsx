@@ -1,25 +1,18 @@
 import { Send, Star } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Palette as C } from '@/constants/design';
+import { MenuButton } from '@/components/sidebar';
+import { BackToHomeButton } from '@/components/ui';
+import { STUDENT } from '@/constants/program';
 
 type Msg = { from: 'ai' | 'user'; text: string };
 
 const INITIAL_MSGS: Msg[] = [
   {
     from: 'ai',
-    text: "Hi Jordan! I'm your AI Advisor. I'm here to help you navigate your healthcare career journey. What's on your mind?",
+    text: `Hi ${STUDENT.name.split(' ')[0]}! I'm your AI Advisor. I'm here to help you navigate your healthcare career journey. What's on your mind?`,
   },
   { from: 'user', text: "I'm not sure if I should focus on emergency medicine or pediatrics." },
   {
@@ -53,181 +46,77 @@ export default function AiAdvisorScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      className="flex-1 bg-white dark:bg-slate-950"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.headerIcon}>
-          <Star size={18} color={C.white} fill={C.white} />
+      <View
+        className="flex-row items-center gap-3 border-b border-gray-100 px-5 pb-4 dark:border-slate-800"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <BackToHomeButton />
+        <MenuButton />
+        <View className="h-10 w-10 items-center justify-center rounded-full bg-blue-600">
+          <Star size={18} color="#ffffff" fill="#ffffff" />
         </View>
-        <View>
-          <Text style={styles.headerTitle}>AI Career Advisor</Text>
-          <Text style={styles.headerStatus}>● Online</Text>
+        <View className="flex-1">
+          <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">AI Career Advisor</Text>
+          <Text className="text-xs font-semibold text-emerald-500">● Online</Text>
         </View>
       </View>
+
       <ScrollView
         ref={scrollRef}
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        className="flex-1"
+        contentContainerClassName="gap-3 px-5 py-4"
         onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
       >
         {msgs.map((m, i) => (
-          <View
-            key={i}
-            style={[styles.msgRow, m.from === 'user' ? styles.msgRowUser : styles.msgRowAi]}
-          >
-            <View style={[styles.bubble, m.from === 'user' ? styles.bubbleUser : styles.bubbleAi]}>
-              <Text style={[styles.msgText, { color: m.from === 'user' ? C.white : C.gray900 }]}>
+          <View key={i} className={`flex-row ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <View
+              className={`max-w-[78%] px-4 py-2.5 ${
+                m.from === 'user'
+                  ? 'rounded-tl-[18px] rounded-tr-[18px] rounded-br-[4px] rounded-bl-[18px] bg-blue-600'
+                  : 'rounded-tl-[18px] rounded-tr-[18px] rounded-br-[18px] rounded-bl-[4px] bg-gray-100 dark:bg-slate-800'
+              }`}
+            >
+              <Text className={`text-sm leading-relaxed ${m.from === 'user' ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}>
                 {m.text}
               </Text>
             </View>
           </View>
         ))}
       </ScrollView>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipsBar}
-        contentContainerStyle={styles.chipsContent}
-      >
-        {CHIPS.map((c) => (
-          <Pressable key={c} onPress={() => send(c)} style={styles.chip}>
-            <Text style={styles.chipText}>{c}</Text>
-          </Pressable>
-        ))}
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="grow-0">
+        <View className="flex-row gap-2 px-5 py-2">
+          {CHIPS.map((c) => (
+            <Pressable
+              key={c}
+              onPress={() => send(c)}
+              className="rounded-full bg-blue-50 px-3 py-1.5 active:bg-blue-100 dark:bg-blue-950/40 dark:active:bg-blue-900/40"
+            >
+              <Text className="text-xs font-semibold text-blue-600 dark:text-blue-400">{c}</Text>
+            </Pressable>
+          ))}
+        </View>
       </ScrollView>
-      <View style={styles.inputBar}>
+
+      <View className="flex-row items-center gap-2 border-t border-gray-200 px-4 py-2 dark:border-slate-700">
         <TextInput
           value={input}
           onChangeText={setInput}
           onSubmitEditing={() => send(input)}
           placeholder="Ask anything..."
-          placeholderTextColor={C.gray400}
-          style={styles.input}
+          placeholderTextColor="#9ca3af"
+          className="flex-1 rounded-full bg-gray-100 px-4 py-2.5 text-sm text-gray-900 dark:bg-slate-800 dark:text-slate-100"
         />
-        <Pressable onPress={() => send(input)} style={styles.sendBtn}>
-          <Send size={15} color={C.white} />
+        <Pressable
+          onPress={() => send(input)}
+          className="h-9 w-9 items-center justify-center rounded-full bg-blue-600 active:bg-blue-700"
+        >
+          <Send size={15} color="#ffffff" />
         </Pressable>
       </View>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: C.gray200,
-  },
-  headerIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.primary,
-  },
-  headerTitle: {
-    fontWeight: '700',
-    fontSize: 14,
-    color: C.gray900,
-  },
-  headerStatus: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: C.green,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 12,
-  },
-  msgRow: {
-    flexDirection: 'row',
-  },
-  msgRowUser: {
-    justifyContent: 'flex-end',
-  },
-  msgRowAi: {
-    justifyContent: 'flex-start',
-  },
-  bubble: {
-    maxWidth: '78%',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  bubbleUser: {
-    backgroundColor: C.primary,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 4,
-  },
-  bubbleAi: {
-    backgroundColor: C.gray100,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 18,
-  },
-  msgText: {
-    fontSize: 14,
-    lineHeight: 21,
-  },
-  chipsBar: {
-    flexGrow: 0,
-  },
-  chipsContent: {
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: C.primaryLight,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: C.primary,
-  },
-  inputBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderTopWidth: 1,
-    borderTopColor: C.gray200,
-  },
-  input: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 999,
-    fontSize: 14,
-    backgroundColor: C.gray100,
-    color: C.gray900,
-  },
-  sendBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.primary,
-  },
-});

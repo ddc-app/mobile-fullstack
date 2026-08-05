@@ -1,390 +1,258 @@
 import { useRouter } from 'expo-router';
-import { Calendar, Clock, Sparkles, Users } from 'lucide-react-native';
+import { Calendar, Check, ChevronDown, Clock, Sparkles, Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { markModulesComplete } from '@/constants/academy';
-import { setDemoResult } from '@/constants/assessment';
-import { Palette as C } from '@/constants/design';
-import { demoCertify, useLiveShifts, type LiveShift } from '@/constants/program';
-import {
-  DAYS,
-  EXPERIENCES,
-  TIME_BLOCKS,
-  experienceById,
-  matchesPrefs,
-  timeBlockById,
-  useShiftPrefs,
-  type ExperienceId,
-} from '@/constants/shifts';
+import { MenuButton } from '@/components/sidebar';
+import { BackToHomeButton, Card, PageTitle, SectionLabel } from '@/components/ui';
+import { TRACKS } from '@/constants/tracks';
 import { useEligibility } from '@/hooks/use-eligibility';
+import { useLiveShifts, type LiveShift } from '@/constants/program';
+import { DAYS, EXPERIENCES, experienceById, timeBlockById } from '@/constants/shifts';
+
+/**
+ * Which onboarding tracks a shift speaks to, judged by the mentor's
+ * credential. Mirrors website/src/pages/Explore.tsx's PATHS_OF_ROLE. Unknown
+ * credentials return null = "matches any path filter".
+ */
+const PATHS_OF_ROLE: Record<string, string[]> = {
+  MD: ['doctor'],
+  DO: ['doctor'],
+  GASTROENTEROLOGIST: ['doctor'],
+  PA: ['doctor', 'nurse'],
+  NP: ['nurse'],
+  RN: ['nurse'],
+  'NURSE PRACTITIONER': ['nurse'],
+  'ASC NURSE': ['nurse'],
+  'PATHOLOGY LAB SUPERVISOR': ['technician'],
+  'MEDICAL LABORATORY SCIENTIST': ['technician'],
+  IT: ['it', 'data'],
+};
+
+function pathsOf(shift: LiveShift): string[] | null {
+  return PATHS_OF_ROLE[shift.mentorRole.trim().toUpperCase()] ?? null;
+}
 
 function ShiftCard({ shift, recommended }: { shift: LiveShift; recommended?: boolean }) {
   const router = useRouter();
   const exp = experienceById(shift.experience);
   const block = timeBlockById(shift.block);
   return (
-    <Pressable onPress={() => router.push(`/opportunity/${shift.id}`)} style={styles.shiftCard}>
-      <View style={styles.shiftTopRow}>
-        <View style={[styles.tierChip, { backgroundColor: exp.bg }]}>
-          <Text style={[styles.tierChipText, { color: exp.text }]}>{exp.name}</Text>
+    <Pressable onPress={() => router.push(`/opportunity/${shift.id}`)}>
+      <Card>
+        <View className="flex-row items-start justify-between gap-2">
+          <Text className={`rounded-full px-2.5 py-1 text-xs font-bold ${exp.bg} ${exp.text}`}>
+            {exp.name}
+          </Text>
+          {recommended && (
+            <View className="flex-row items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 dark:bg-blue-950/40">
+              <Sparkles size={11} color="#2563eb" />
+              <Text className="text-xs font-bold text-blue-600 dark:text-blue-400">Fits your hours</Text>
+            </View>
+          )}
         </View>
-        {recommended && (
-          <View
-            style={[
-              styles.tierChip,
-              { backgroundColor: C.primaryLight, flexDirection: 'row', gap: 4, alignItems: 'center' },
-            ]}
-          >
-            <Sparkles size={11} color={C.primary} />
-            <Text style={[styles.tierChipText, { color: C.primary }]}>Fits your hours</Text>
+        <Text className="mt-3 font-bold text-gray-900 dark:text-slate-100">{shift.title}</Text>
+        <Text className="text-xs text-gray-500 dark:text-slate-400">
+          {shift.practice} · {shift.location}
+        </Text>
+        <Text className="mt-1.5 text-xs text-gray-500 dark:text-slate-400">
+          with <Text className="font-semibold text-gray-700 dark:text-slate-300">{shift.mentor}</Text>, {shift.mentorRole}
+        </Text>
+        <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-1">
+          <View className="flex-row items-center gap-1">
+            <Calendar size={11} color="#9ca3af" />
+            <Text className="text-xs text-gray-400 dark:text-slate-500">
+              {shift.day} · {shift.date}
+            </Text>
           </View>
-        )}
-      </View>
-      <Text style={styles.shiftTitle}>{shift.title}</Text>
-      <Text style={styles.shiftSub}>
-        {shift.practice} · {shift.location}
-      </Text>
-      <Text style={styles.shiftSub}>
-        with <Text style={{ fontWeight: '600', color: C.gray700 }}>{shift.mentor}</Text>,{' '}
-        {shift.mentorRole}
-      </Text>
-      <View style={styles.shiftMetaRow}>
-        <View style={styles.metaItem}>
-          <Calendar size={11} color={C.gray400} />
-          <Text style={styles.metaText}>
-            {shift.day} · {shift.date}
-          </Text>
+          <View className="flex-row items-center gap-1">
+            <Clock size={11} color="#9ca3af" />
+            <Text className="text-xs text-gray-400 dark:text-slate-500">{block.hours}</Text>
+          </View>
+          <View className="flex-row items-center gap-1">
+            <Users size={11} color="#9ca3af" />
+            <Text className="text-xs text-gray-400 dark:text-slate-500">
+              {shift.spots} spot{shift.spots > 1 ? 's' : ''}
+            </Text>
+          </View>
         </View>
-        <View style={styles.metaItem}>
-          <Clock size={11} color={C.gray400} />
-          <Text style={styles.metaText}>{block.hours}</Text>
-        </View>
-        <View style={styles.metaItem}>
-          <Users size={11} color={C.gray400} />
-          <Text style={styles.metaText}>
-            {shift.spots} spot{shift.spots > 1 ? 's' : ''}
-          </Text>
-        </View>
-      </View>
+      </Card>
     </Pressable>
   );
 }
 
-export default function ExploreScreen() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const { prefs, toggleDay, toggleBlock } = useShiftPrefs();
-  const [tierFilter, setTierFilter] = useState<ExperienceId | 'all'>('all');
-  const { eligible } = useEligibility();
-
-  const openShifts = useLiveShifts().filter((s) => s.status === 'open');
-  const hasPrefs = prefs.days.length > 0 || prefs.blocks.length > 0;
-  const filtered =
-    tierFilter === 'all' ? openShifts : openShifts.filter((s) => s.experience === tierFilter);
-  const recommended = filtered.filter((s) => matchesPrefs(s, prefs));
-  const others = filtered.filter((s) => !recommended.includes(s));
+/** Bottom-sheet version of the web's hover dropdown: a pill trigger, a
+ *  checkbox list. Empty selection means "All". */
+function FilterSheet({
+  label,
+  options,
+  selected,
+  onToggle,
+  onClear,
+}: {
+  label: string;
+  options: { id: string; name: string }[];
+  selected: string[];
+  onToggle: (id: string) => void;
+  onClear: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const summary =
+    selected.length === 0
+      ? 'All'
+      : selected.length <= 2
+        ? selected.map((id) => options.find((o) => o.id === id)?.name ?? id).join(', ')
+        : `${selected.length} selected`;
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Text style={styles.title}>Explore</Text>
-        <Text style={styles.sub}>
-          Real shadowing shifts at partner practices. Set your availability and we'll surface what
-          fits.
+    <>
+      <Pressable
+        onPress={() => setOpen(true)}
+        className={`flex-row items-center gap-1.5 rounded-full px-4 py-2 ${selected.length > 0 ? 'bg-blue-600' : 'bg-gray-100 dark:bg-slate-800'}`}
+      >
+        <Text className={`text-xs font-bold ${selected.length > 0 ? 'text-white' : 'text-gray-700 dark:text-slate-300'}`}>
+          {label}: {summary}
         </Text>
+        <ChevronDown size={13} color={selected.length > 0 ? '#ffffff' : '#374151'} />
+      </Pressable>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setOpen(false)}>
+          <Pressable className="rounded-t-3xl bg-white p-4 pb-8 dark:bg-slate-900" onPress={(e) => e.stopPropagation()}>
+            <View className="mb-2 flex-row items-center justify-between">
+              <Text className="text-sm font-extrabold text-gray-900 dark:text-slate-100">{label}</Text>
+              <Pressable onPress={onClear}>
+                <Text className="text-xs font-bold text-blue-600 dark:text-blue-400">
+                  All {label.toLowerCase()}
+                </Text>
+              </Pressable>
+            </View>
+            {options.map((o) => {
+              const on = selected.includes(o.id);
+              return (
+                <Pressable
+                  key={o.id}
+                  onPress={() => onToggle(o.id)}
+                  className="flex-row items-center gap-3 rounded-xl px-2 py-2.5 active:bg-gray-50 dark:active:bg-slate-800"
+                >
+                  <View
+                    className={`h-5 w-5 items-center justify-center rounded-md border-2 ${on ? 'border-blue-600 bg-blue-600' : 'border-gray-300 dark:border-slate-600'}`}
+                  >
+                    {on && <Check size={13} color="#ffffff" />}
+                  </View>
+                  <Text className="text-sm text-gray-700 dark:text-slate-300">{o.name}</Text>
+                </Pressable>
+              );
+            })}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
+
+export default function ExploreScreen() {
+  const insets = useSafeAreaInsets();
+  const { eligible } = useEligibility();
+
+  const [days, setDays] = useState<string[]>([]);
+  const [types, setTypes] = useState<string[]>([]);
+  const [paths, setPaths] = useState<string[]>([]);
+  const toggleIn = (set: (fn: (s: string[]) => string[]) => void) => (id: string) =>
+    set((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  const openShifts = useLiveShifts().filter((s) => s.status === 'open');
+  const filtersActive = days.length > 0 || types.length > 0 || paths.length > 0;
+  const matches = openShifts.filter((s) => {
+    if (days.length && !days.includes(s.day)) return false;
+    if (types.length && !types.includes(s.experience)) return false;
+    if (paths.length) {
+      const p = pathsOf(s);
+      if (p !== null && !p.some((x) => paths.includes(x))) return false;
+    }
+    return true;
+  });
+  const nothingMatched = filtersActive && matches.length === 0;
+  const shown = nothingMatched ? openShifts : matches;
+
+  return (
+    <View className="flex-1 bg-canvas dark:bg-slate-950">
+      <View
+        className="border-b border-gray-100 bg-white px-5 pb-4 dark:border-slate-800 dark:bg-slate-900"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <PageTitle
+          title="Explore"
+          sub="Real shadowing shifts at partner practices. Use the filters to find what fits."
+          left={<View className="flex-row items-center gap-2"><BackToHomeButton /><MenuButton /></View>}
+        />
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
+      <ScrollView className="flex-1" contentContainerClassName="gap-5 px-5 py-4">
         {!eligible && (
-          <View style={styles.unlockBanner}>
-            <Pressable style={styles.unlockMain} onPress={() => router.push('/(tabs)/learn')}>
-              <Text style={{ fontSize: 16 }}>🔓</Text>
-              <Text style={styles.unlockText}>
-                You can browse shifts now. Finish the{' '}
-                <Text style={{ fontWeight: '700', color: C.primary }}>Readiness Academy</Text> and
-                pass the assessment to unlock applying.
-              </Text>
-            </Pressable>
-            <Pressable
-              style={styles.demoBtn}
-              onPress={() => demoCertify(markModulesComplete, setDemoResult)}
-            >
-              <Text style={styles.demoBtnText}>Demo: certify me</Text>
-            </Pressable>
-          </View>
+          <Card className="flex-row items-center gap-3 border-amber-200! bg-amber-50/60! dark:border-amber-900/60! dark:bg-amber-950/20!">
+            <Text className="text-lg">🔓</Text>
+            <Text className="flex-1 text-sm text-gray-700 dark:text-slate-300">
+              You can browse shifts now, finish the{' '}
+              <Text className="font-bold text-blue-600 underline dark:text-blue-400">Readiness Academy</Text> and
+              pass the assessment to unlock applying.
+            </Text>
+          </Card>
         )}
 
         {/* Experience tiers */}
-        <View style={{ gap: 8 }}>
+        <View className="gap-3">
           {EXPERIENCES.map((e) => (
-            <View key={e.id} style={styles.tierCard}>
-              <View style={[styles.tierChip, { backgroundColor: e.bg }]}>
-                <Text style={[styles.tierChipText, { color: e.text }]}>{e.name}</Text>
-              </View>
-              <Text style={styles.tierDuration}>{e.duration}</Text>
-              <Text style={styles.tierDesc}>{e.desc}</Text>
-            </View>
+            <Card key={e.id} className="!p-4">
+              <Text className={`self-start rounded-full px-2.5 py-1 text-xs font-bold ${e.bg} ${e.text}`}>
+                {e.name}
+              </Text>
+              <Text className="mt-2.5 text-xs font-bold text-gray-900 dark:text-slate-100">{e.duration}</Text>
+              <Text className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">{e.desc}</Text>
+            </Card>
           ))}
         </View>
 
-        {/* Availability picker */}
-        <View style={styles.prefsCard}>
-          <Text style={styles.sectionLabel}>YOUR AVAILABILITY</Text>
-          <Text style={styles.tierDesc}>
-            Pick the days and times you're free, we'll recommend shifts that fit.
-          </Text>
-          <View style={styles.chipRow}>
-            {DAYS.map((d) => {
-              const on = prefs.days.includes(d);
-              return (
-                <Pressable
-                  key={d}
-                  onPress={() => toggleDay(d)}
-                  style={[styles.chip, { backgroundColor: on ? C.primary : C.gray100 }]}
-                >
-                  <Text style={[styles.chipText, { color: on ? C.white : C.gray600 }]}>{d}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <View style={styles.chipRow}>
-            {TIME_BLOCKS.map((b) => {
-              const on = prefs.blocks.includes(b.id);
-              return (
-                <Pressable
-                  key={b.id}
-                  onPress={() => toggleBlock(b.id)}
-                  style={[styles.chip, { backgroundColor: on ? C.primary : C.gray100 }]}
-                >
-                  <Text style={[styles.chipText, { color: on ? C.white : C.gray600 }]}>
-                    {b.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+        {/* Filters */}
+        <View className="flex-row flex-wrap items-center gap-2">
+          <FilterSheet
+            label="Days"
+            options={DAYS.map((d) => ({ id: d, name: d }))}
+            selected={days}
+            onToggle={toggleIn(setDays)}
+            onClear={() => setDays([])}
+          />
+          <FilterSheet
+            label="Type"
+            options={EXPERIENCES.map((e) => ({ id: e.id, name: e.name }))}
+            selected={types}
+            onToggle={toggleIn(setTypes)}
+            onClear={() => setTypes([])}
+          />
+          <FilterSheet
+            label="Path"
+            options={TRACKS.map((t) => ({ id: t.id, name: t.name }))}
+            selected={paths}
+            onToggle={toggleIn(setPaths)}
+            onClear={() => setPaths([])}
+          />
         </View>
 
-        {/* Tier filter */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.chipRow}>
-            <Pressable
-              onPress={() => setTierFilter('all')}
-              style={[
-                styles.chip,
-                { backgroundColor: tierFilter === 'all' ? C.gray900 : C.gray100 },
-              ]}
-            >
-              <Text
-                style={[styles.chipText, { color: tierFilter === 'all' ? C.white : C.gray600 }]}
-              >
-                All experiences
-              </Text>
-            </Pressable>
-            {EXPERIENCES.map((e) => (
-              <Pressable
-                key={e.id}
-                onPress={() => setTierFilter(e.id)}
-                style={[
-                  styles.chip,
-                  { backgroundColor: tierFilter === e.id ? e.solid : C.gray100 },
-                ]}
-              >
-                <Text
-                  style={[styles.chipText, { color: tierFilter === e.id ? C.white : C.gray600 }]}
-                >
-                  {e.name}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </ScrollView>
-
-        {/* Recommended */}
-        {hasPrefs && (
-          <View style={{ gap: 10 }}>
-            <Text style={styles.sectionLabel}>RECOMMENDED FOR YOU</Text>
-            {recommended.length > 0 ? (
-              recommended.map((s) => <ShiftCard key={s.id} shift={s} recommended />)
-            ) : (
-              <View style={styles.emptyCard}>
-                <Text style={styles.tierDesc}>
-                  Nothing matches those hours yet, new shifts are added all the time. The full list
-                  is below.
-                </Text>
-              </View>
-            )}
-          </View>
+        {nothingMatched && (
+          <Card className="border-amber-200! bg-amber-50/60! dark:border-amber-900/60! dark:bg-amber-950/20!">
+            <Text className="text-sm text-gray-700 dark:text-slate-300">No shifts available.</Text>
+          </Card>
         )}
 
-        {/* All / other shifts */}
-        <View style={{ gap: 10 }}>
-          <Text style={styles.sectionLabel}>{hasPrefs ? 'OTHER SHIFTS' : 'ALL SHIFTS'}</Text>
-          {!hasPrefs && (
-            <Text style={styles.tierDesc}>
-              Tip: set your availability above to see recommendations first.
-            </Text>
-          )}
-          {others.map((s) => (
-            <ShiftCard key={s.id} shift={s} />
-          ))}
+        <View>
+          <SectionLabel>All shifts</SectionLabel>
+          <View className="gap-3">
+            {shown.map((s) => (
+              <ShiftCard key={s.id} shift={s} />
+            ))}
+          </View>
         </View>
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.screenBg,
-  },
-  header: {
-    backgroundColor: C.white,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    gap: 4,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  sub: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: C.gray500,
-  },
-  scrollContent: {
-    padding: 20,
-    gap: 16,
-    paddingBottom: 32,
-  },
-  unlockBanner: {
-    backgroundColor: '#FFFBEB',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    borderRadius: 16,
-    padding: 14,
-    gap: 10,
-  },
-  unlockMain: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'center',
-  },
-  demoBtn: {
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderColor: '#FCD34D',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  demoBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#B45309',
-  },
-  unlockText: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-    color: C.gray700,
-  },
-  tierCard: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 14,
-    gap: 4,
-    alignItems: 'flex-start',
-  },
-  tierChip: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  tierChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  tierDuration: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.gray900,
-    marginTop: 4,
-  },
-  tierDesc: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: C.gray500,
-  },
-  prefsCard: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 16,
-    gap: 10,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    color: C.gray400,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  shiftCard: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 16,
-    gap: 4,
-  },
-  shiftTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  shiftTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  shiftSub: {
-    fontSize: 12,
-    color: C.gray500,
-  },
-  shiftMetaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 8,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  metaText: {
-    fontSize: 11,
-    color: C.gray400,
-  },
-  emptyCard: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 16,
-  },
-});

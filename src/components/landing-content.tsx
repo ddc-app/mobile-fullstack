@@ -1,0 +1,325 @@
+/**
+ * The marketing content from the landing page (hero through footer), shared
+ * between the pre-login screen (app/index.tsx) and the post-login "Overview"
+ * screen (app/(tabs)/overview.tsx) — same page, reachable from the sidebar
+ * once you're signed in, per the user's ask to keep it around after login.
+ */
+import { useRouter } from 'expo-router';
+import {
+  BookOpen,
+  Calendar,
+  HeartPulse,
+  MessageCircle,
+  Play,
+  Sparkles,
+  Star,
+  Stethoscope,
+  User,
+  Users,
+} from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, Text, View } from 'react-native';
+
+import { Logo } from '@/components/ui';
+import { CAREER_PATHS } from '@/constants/career-paths';
+
+// ─── Cycling hero word ───────────────────────────────────────────────────────
+
+const WORDS = ['doctor', 'nurse', 'surgeon', 'paramedic', 'health techie', 'data scientist'];
+
+function CyclingWord() {
+  const [i, setI] = useState(0);
+  const opacity = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const id = setInterval(() => {
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+      ]).start();
+      setTimeout(() => setI((v) => (v + 1) % WORDS.length), 200);
+    }, 2200);
+    return () => clearInterval(id);
+  }, [opacity]);
+  return (
+    <Animated.Text style={{ opacity }} className="text-blue-400">
+      {WORDS[i]}
+    </Animated.Text>
+  );
+}
+
+// ─── Count-up stat ───────────────────────────────────────────────────────────
+
+function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const dur = 1300;
+    let raf: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const p = Math.min((Date.now() - start) / dur, 1);
+      setN(Math.round(value * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = setTimeout(tick, 16);
+    };
+    tick();
+    return () => clearTimeout(raf);
+  }, [value]);
+  return (
+    <Text className="font-display text-3xl font-extrabold text-blue-600 dark:text-blue-400">
+      {n.toLocaleString()}
+      {suffix}
+    </Text>
+  );
+}
+
+/** A white pill with dark text, for CTAs against the hero's dark background.
+ *  Btn's variants don't cover this combination (primary is always white-on-blue). */
+function LightBtn({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} className="items-center rounded-2xl bg-white py-3.5 active:bg-blue-50">
+      <Text className="text-sm font-bold text-slate-900">{label}</Text>
+    </Pressable>
+  );
+}
+
+// ─── Content ─────────────────────────────────────────────────────────────────
+
+const STATS = [
+  { value: 1200, suffix: '+', label: 'Students' },
+  { value: 85, suffix: '', label: 'Partner sites' },
+  { value: 9400, suffix: '', label: 'Hours shadowed' },
+  { value: 96, suffix: '%', label: 'Would recommend' },
+];
+
+const FEATURES = [
+  { icon: BookOpen, title: 'Learn the fundamentals', text: 'Bite-sized modules checked by real clinicians. No 40-page PDFs, we promise.', chip: 'bg-blue-50 dark:bg-blue-950/50', tint: '#2563eb' },
+  { icon: Stethoscope, title: 'Shadow real professionals', text: 'Real shifts at real hospitals. Check in on-site, log hours, collect stories.', chip: 'bg-emerald-50 dark:bg-emerald-950/50', tint: '#059669' },
+  { icon: Users, title: 'Ask actual humans', text: 'Mentors who do the job answer the questions Google can’t.', chip: 'bg-amber-50 dark:bg-amber-950/50', tint: '#d97706' },
+  { icon: MessageCircle, title: 'AI Career Advisor', text: 'A 24/7 advisor that knows your progress and never judges a 2am question.', chip: 'bg-violet-50 dark:bg-violet-950/50', tint: '#7c3aed' },
+];
+
+const STEPS = [
+  { n: '01', title: 'Pick your path', text: 'Doctor, nurse, PA, medical assistant, technician, or health IT/data. Not sure? That’s literally what we’re for.' },
+  { n: '02', title: 'Learn, then unlock', text: 'Short lessons and quizzes unlock real shadowing opportunities that match your level.' },
+  { n: '03', title: 'Build proof it happened', text: 'Shifts, reflections, and letters of recommendation stack into a portfolio colleges can see.' },
+];
+
+export function LandingContent() {
+  const router = useRouter();
+
+  return (
+    <>
+      {/* Hero */}
+      <View className="overflow-hidden bg-[#0B1220] px-6 pt-10 pb-16">
+        <View pointerEvents="none" className="absolute -top-16 -left-12 h-64 w-64 rounded-full bg-blue-600/20" />
+        <View pointerEvents="none" className="absolute top-12 right-0 h-56 w-56 rounded-full bg-violet-600/15" />
+
+        <View className="mb-5 flex-row items-center gap-2 self-start rounded-full border border-white/15 bg-white/5 px-4 py-1.5">
+          <Sparkles size={13} color="#60a5fa" />
+          <Text className="text-xs font-bold text-slate-200">From Curiosity to Clinical Experience</Text>
+        </View>
+
+        <Text className="font-display text-4xl leading-[1.1] font-extrabold tracking-tight text-white">
+          Future{' '}
+          <Text>
+            <CyclingWord />
+          </Text>
+          ?{'\n'}Start here.
+        </Text>
+        <Text className="mt-5 text-base leading-relaxed text-slate-300">
+          Learn the fundamentals, shadow real professionals at real hospitals, and build a portfolio that opens
+          doors, all before you graduate.
+        </Text>
+
+        <View className="mt-7 gap-3">
+          <LightBtn label="Get Started" onPress={() => router.push('/sign-up')} />
+          <Pressable
+            onPress={() => router.push('/log-in')}
+            className="items-center rounded-2xl border border-white/20 py-3.5 active:bg-white/5"
+          >
+            <Text className="text-sm font-bold text-white">Log In</Text>
+          </Pressable>
+        </View>
+
+        {/* Floating app preview cards */}
+        <View className="mt-9 gap-4">
+          <View className="rounded-2xl bg-white p-5 shadow-lg">
+            <View className="flex-row items-center justify-between">
+              <View>
+                <Text className="text-sm font-bold text-gray-900">ER Shadow Shift</Text>
+                <Text className="text-xs text-gray-500">St. Mary&apos;s Medical Center</Text>
+              </View>
+              <View className="rounded-full bg-emerald-50 px-2.5 py-1">
+                <Text className="text-xs font-semibold text-emerald-600">Confirmed</Text>
+              </View>
+            </View>
+            <View className="mt-3 flex-row gap-4">
+              <View className="flex-row items-center gap-1">
+                <Calendar size={11} color="#9ca3af" />
+                <Text className="text-xs text-gray-400">Jul 15</Text>
+              </View>
+              <View className="flex-row items-center gap-1">
+                <HeartPulse size={11} color="#9ca3af" />
+                <Text className="text-xs text-gray-400">Emergency</Text>
+              </View>
+            </View>
+          </View>
+          <View className="rounded-2xl bg-white p-5 shadow-lg">
+            <Text className="text-xs font-bold text-blue-600">🏆 Achievement Unlocked</Text>
+            <Text className="mt-1 text-sm font-semibold text-gray-900">Doctor Track, Module 1 Complete</Text>
+            <View className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100">
+              <View className="h-2 w-[72%] rounded-full bg-blue-600" />
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {/* Stats */}
+      <View className="flex-row flex-wrap gap-y-7 bg-white px-6 py-10 dark:bg-slate-950">
+        {STATS.map((s) => (
+          <View key={s.label} className="w-1/2 items-center">
+            <CountUp value={s.value} suffix={s.suffix} />
+            <Text className="mt-1 text-sm font-medium text-gray-500 dark:text-slate-400">{s.label}</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* Paths */}
+      <View className="bg-canvas px-6 py-14 dark:bg-slate-900/50">
+        <Text className="font-display text-center text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+          Explore Your Path
+        </Text>
+        <Text className="mx-auto mt-3 max-w-xs text-center text-sm text-gray-500 dark:text-slate-400">
+          Six paths into healthcare. Tap one to see what the job actually looks like.
+        </Text>
+        <View className="mt-8 gap-4">
+          {CAREER_PATHS.map((p) => {
+            const Icon = p.icon;
+            return (
+              <Pressable key={p.id} onPress={() => router.push(`/career/${p.id}`)}>
+                <View className="rounded-3xl border-2 border-gray-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+                  <View className={`h-11 w-11 items-center justify-center rounded-2xl ${p.solid}`}>
+                    <Icon size={20} color="#ffffff" />
+                  </View>
+                  <Text className="font-display mt-3 font-bold text-gray-900 dark:text-white">{p.shortName}</Text>
+                  <Text className="mt-1 text-xs leading-relaxed font-medium text-gray-500 dark:text-slate-400">
+                    {p.tagline}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Features */}
+      <View className="px-6 py-14">
+        <Text className="font-display text-center text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+          Everything around the shift
+        </Text>
+        <View className="mt-8 gap-4">
+          {FEATURES.map(({ icon: Icon, title, text, chip, tint }) => (
+            <View
+              key={title}
+              className="rounded-3xl border border-gray-100 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <View className={`h-11 w-11 items-center justify-center rounded-2xl ${chip}`}>
+                <Icon size={20} color={tint} />
+              </View>
+              <Text className="font-display mt-4 font-bold text-gray-900 dark:text-white">{title}</Text>
+              <Text className="mt-1.5 text-sm leading-relaxed text-gray-500 dark:text-slate-400">{text}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* How it works */}
+      <View className="bg-canvas px-6 py-14 dark:bg-slate-900/50">
+        <Text className="font-display text-center text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+          How it works
+        </Text>
+        <View className="mt-8 gap-4">
+          {STEPS.map((s) => (
+            <View key={s.n} className="items-center rounded-3xl bg-white p-7 text-center dark:bg-slate-900">
+              <View className="h-12 w-12 items-center justify-center rounded-2xl bg-blue-600">
+                <Text className="font-display text-base font-extrabold text-white">{s.n}</Text>
+              </View>
+              <Text className="font-display mt-4 font-bold text-gray-900 dark:text-white">{s.title}</Text>
+              <Text className="mt-1.5 text-center text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+                {s.text}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* Testimonial */}
+      <View className="px-6 py-14">
+        <View className="flex-row justify-center gap-1">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Star key={i} size={18} color="#fbbf24" fill="#fbbf24" />
+          ))}
+        </View>
+        <Text className="font-display mt-5 text-center text-xl leading-snug font-bold tracking-tight text-gray-900 dark:text-white">
+          This was the most eye-opening experience of my high school career. I knew I wanted to be an ER physician
+          after this shift.
+        </Text>
+        <Text className="mt-4 text-center text-sm font-bold text-gray-400 dark:text-slate-500">
+          Maya T., Class of 2024
+        </Text>
+
+        <View className="mt-8 aspect-video items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
+          <View className="h-12 w-12 items-center justify-center rounded-full bg-blue-600">
+            <Play size={18} color="#ffffff" fill="#ffffff" />
+          </View>
+          <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
+            Why I chose shadow360: a student&apos;s story
+          </Text>
+          <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</Text>
+        </View>
+      </View>
+
+      {/* Get started CTA */}
+      <View className="px-6 pb-14">
+        <View className="overflow-hidden rounded-[2rem] bg-[#0B1220] p-8">
+          <View pointerEvents="none" className="absolute -top-10 right-0 h-40 w-40 rounded-full bg-blue-600/25" />
+          <View className="mb-3 flex-row items-center gap-2 self-start rounded-full border border-white/15 bg-white/5 px-4 py-1.5">
+            <Sparkles size={13} color="#ffffff" />
+            <Text className="text-xs font-bold tracking-widest text-white">GET STARTED</Text>
+          </View>
+          <Text className="font-display text-2xl font-extrabold tracking-tight text-white">
+            Take shadow360 with you
+          </Text>
+          <Text className="mt-3 leading-relaxed text-slate-300">
+            Check in to shifts on-site, chat with your AI advisor, and log reflections right after your shift.
+          </Text>
+          <View className="mt-6 gap-3">
+            <LightBtn label="Get Started" onPress={() => router.push('/sign-up')} />
+            <Pressable
+              onPress={() => router.push('/log-in')}
+              className="items-center rounded-2xl border border-white/25 py-3.5 active:bg-white/5"
+            >
+              <Text className="text-sm font-bold text-white">Log In</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+
+      {/* Footer */}
+      <View className="items-center gap-4 border-t border-gray-100 px-6 py-8 dark:border-slate-800">
+        <Logo />
+        <View className="flex-row items-center gap-6">
+          <Pressable onPress={() => router.push('/log-in')} className="flex-row items-center gap-1.5">
+            <User size={13} color="#6b7280" />
+            <Text className="text-sm font-semibold text-gray-500 dark:text-slate-400">Log in</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/sign-up')}>
+            <Text className="text-sm font-semibold text-gray-500 dark:text-slate-400">Get started</Text>
+          </Pressable>
+        </View>
+        <Text className="text-xs text-gray-400 dark:text-slate-600">
+          © 2026 shadow360 · Made for future healthcare heroes
+        </Text>
+      </View>
+    </>
+  );
+}

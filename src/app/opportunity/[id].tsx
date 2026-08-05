@@ -1,12 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Calendar, CheckCircle, Circle, Clock, MapPin, Users } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader, Btn } from '@/components/ui-kit';
+import { BackHeader, Btn, Card, SectionLabel } from '@/components/ui';
 import { markModulesComplete } from '@/constants/academy';
 import { setDemoResult } from '@/constants/assessment';
-import { Palette as C } from '@/constants/design';
 import { demoCertify, liveShiftById, useLiveShifts } from '@/constants/program';
 import { STATIC_REQUIREMENTS, experienceById, timeBlockById } from '@/constants/shifts';
 import { useEligibility } from '@/hooks/use-eligibility';
@@ -27,224 +26,113 @@ export default function OpportunityDetailScreen() {
   ];
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-white dark:bg-slate-950">
       <View style={{ paddingTop: insets.top }}>
-        <BackHeader title="" />
+        <BackHeader />
       </View>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerClassName="px-5 pb-10">
         {/* Hero */}
-        <View style={styles.hero}>
-          <View style={styles.heroChip}>
-            <Text style={styles.heroChipText}>{exp.name} Experience</Text>
-          </View>
-          <Text style={styles.heroTitle}>{shift.title}</Text>
-          <Text style={styles.heroSub}>
+        <View className="gap-1.5 rounded-3xl bg-blue-800 p-[22px]">
+          <Text className="self-start rounded-full bg-white/25 px-2.5 py-1 text-xs font-bold text-white">
+            {exp.name} Experience
+          </Text>
+          <Text className="mt-1.5 text-2xl font-extrabold text-white">{shift.title}</Text>
+          <Text className="text-sm text-blue-100">
             {shift.practice} · {shift.location}
           </Text>
-          <View style={styles.heroMeta}>
-            <View style={styles.heroMetaItem}>
-              <Calendar size={14} color="#DBEAFE" />
-              <Text style={styles.heroMetaText}>
+          <View className="mt-2.5 flex-row flex-wrap gap-x-3 gap-y-2">
+            <View className="flex-row items-center gap-1.5">
+              <Calendar size={14} color="#dbeafe" />
+              <Text className="text-xs text-blue-50">
                 {shift.day} · {shift.date}
               </Text>
             </View>
-            <View style={styles.heroMetaItem}>
-              <Clock size={14} color="#DBEAFE" />
-              <Text style={styles.heroMetaText}>{block.hours}</Text>
+            <View className="flex-row items-center gap-1.5">
+              <Clock size={14} color="#dbeafe" />
+              <Text className="text-xs text-blue-50">{block.hours}</Text>
             </View>
-            <View style={styles.heroMetaItem}>
-              <Users size={14} color="#DBEAFE" />
-              <Text style={styles.heroMetaText}>
+            <View className="flex-row items-center gap-1.5">
+              <Users size={14} color="#dbeafe" />
+              <Text className="text-xs text-blue-50">
                 {shift.spots} spot{shift.spots > 1 ? 's' : ''}
               </Text>
             </View>
-            <View style={styles.heroMetaItem}>
-              <MapPin size={14} color="#DBEAFE" />
-              <Text style={styles.heroMetaText}>{shift.location}</Text>
+            <View className="flex-row items-center gap-1.5">
+              <MapPin size={14} color="#dbeafe" />
+              <Text className="text-xs text-blue-50">{shift.location}</Text>
             </View>
           </View>
         </View>
 
-        <View style={styles.body}>
-          <Text style={styles.sectionLabel}>ABOUT THIS EXPERIENCE</Text>
-          <Text style={styles.bodyText}>{shift.about}</Text>
-          <Text style={[styles.bodyText, { color: C.gray500, marginTop: 6 }]}>
-            {exp.duration}. {exp.desc}
-          </Text>
-
-          <Text style={styles.sectionLabel}>YOUR MENTOR</Text>
-          <Text style={styles.bodyText}>
-            <Text style={{ fontWeight: '700', color: C.gray900 }}>{shift.mentor}</Text> ·{' '}
-            {shift.mentorRole}
-          </Text>
-
-          <Text style={styles.sectionLabel}>REQUIREMENTS</Text>
-          <View style={{ gap: 10 }}>
-            {autoRequirements.map((r) => (
-              <View key={r.label} style={styles.reqRow}>
-                {r.done ? (
-                  <CheckCircle size={17} color="#10B981" />
-                ) : (
-                  <Circle size={17} color={C.gray300} />
-                )}
-                <Text
-                  style={[
-                    styles.bodyText,
-                    { flex: 1, color: r.done ? C.gray700 : C.gray500 },
-                  ]}
-                >
-                  {r.label}
-                </Text>
-                {!r.done && (
-                  <Pressable onPress={() => router.push('/(tabs)/learn')}>
-                    <Text style={styles.finishLink}>Finish this</Text>
-                  </Pressable>
-                )}
-              </View>
-            ))}
-            {STATIC_REQUIREMENTS.map((r) => (
-              <View key={r} style={styles.reqRow}>
-                <CheckCircle size={17} color={C.gray300} />
-                <Text style={[styles.bodyText, { flex: 1, color: C.gray500 }]}>{r}</Text>
-              </View>
-            ))}
+        <Card className="mt-6 gap-5">
+          <View>
+            <SectionLabel>About this experience</SectionLabel>
+            <Text className="text-sm leading-relaxed text-gray-700 dark:text-slate-300">{shift.about}</Text>
+            <Text className="mt-1.5 text-sm text-gray-500 dark:text-slate-400">
+              {exp.duration}. {exp.desc}
+            </Text>
           </View>
-          <Text style={styles.reqNote}>
-            You'll confirm the remaining items during your application.
-          </Text>
+
+          <View>
+            <SectionLabel>Your mentor</SectionLabel>
+            <Text className="text-sm text-gray-700 dark:text-slate-300">
+              <Text className="font-bold text-gray-900 dark:text-slate-100">{shift.mentor}</Text> · {shift.mentorRole}
+            </Text>
+          </View>
+
+          <View>
+            <SectionLabel>Requirements</SectionLabel>
+            <View className="gap-2.5">
+              {autoRequirements.map((r) => (
+                <View key={r.label} className="flex-row items-center gap-2.5">
+                  {r.done ? <CheckCircle size={17} color="#10b981" /> : <Circle size={17} color="#d1d5db" />}
+                  <Text className={`flex-1 text-sm ${r.done ? 'text-gray-700 dark:text-slate-300' : 'text-gray-500 dark:text-slate-400'}`}>
+                    {r.label}
+                  </Text>
+                  {!r.done && (
+                    <Pressable onPress={() => router.push('/(tabs)/learn')}>
+                      <Text className="text-xs font-bold text-blue-600 underline dark:text-blue-400">Finish this</Text>
+                    </Pressable>
+                  )}
+                </View>
+              ))}
+              {STATIC_REQUIREMENTS.map((r) => (
+                <View key={r} className="flex-row items-center gap-2.5">
+                  <CheckCircle size={17} color="#d1d5db" />
+                  <Text className="flex-1 text-sm text-gray-500 dark:text-slate-400">{r}</Text>
+                </View>
+              ))}
+            </View>
+            <Text className="mt-2.5 text-xs text-gray-400 dark:text-slate-500">
+              You'll confirm the remaining items during your application.
+            </Text>
+          </View>
 
           {eligible ? (
-            <Btn
-              label="Apply Now"
-              onPress={() => router.push(`/apply/${shift.id}`)}
-              style={{ marginTop: 20 }}
-            />
+            <Btn label="Apply Now" onPress={() => router.push(`/apply/${shift.id}`)} />
           ) : (
-            <View style={styles.lockedCard}>
-              <Text style={styles.lockedTitle}>Applying unlocks when you're certified</Text>
-              <Text style={[styles.bodyText, { textAlign: 'center' }]}>
-                Complete the Academy modules and pass the readiness assessment, then come back to
-                apply.
+            <View className="items-center gap-1.5 rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
+              <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">
+                Applying unlocks when you're certified
+              </Text>
+              <Text className="text-center text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+                Complete the Academy modules and pass the readiness assessment, then come back to apply.
               </Text>
               <Btn
                 label="Go to the Academy"
                 variant="secondary"
                 onPress={() => router.push('/(tabs)/learn')}
-                style={{ marginTop: 10 }}
+                className="mt-1 w-full"
               />
               <Pressable onPress={() => demoCertify(markModulesComplete, setDemoResult)}>
-                <Text style={styles.demoLink}>Demo: skip ahead, certify me instantly</Text>
+                <Text className="mt-1 text-[11px] font-bold text-gray-400 underline dark:text-slate-500">
+                  Demo: skip ahead, certify me instantly
+                </Text>
               </Pressable>
             </View>
           )}
-        </View>
+        </Card>
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  hero: {
-    backgroundColor: '#1E40AF',
-    borderRadius: 24,
-    padding: 22,
-    gap: 6,
-  },
-  heroChip: {
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    alignSelf: 'flex-start',
-  },
-  heroChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: C.white,
-  },
-  heroTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: C.white,
-    marginTop: 6,
-  },
-  heroSub: {
-    fontSize: 13,
-    color: '#BFDBFE',
-  },
-  heroMeta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 10,
-  },
-  heroMetaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  heroMetaText: {
-    fontSize: 12,
-    color: '#EFF6FF',
-  },
-  body: {
-    marginTop: 8,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    color: C.gray400,
-    marginTop: 22,
-    marginBottom: 8,
-  },
-  bodyText: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: C.gray700,
-  },
-  reqRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  finishLink: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.primary,
-    textDecorationLine: 'underline',
-  },
-  reqNote: {
-    fontSize: 11,
-    color: C.gray400,
-    marginTop: 10,
-  },
-  lockedCard: {
-    marginTop: 20,
-    backgroundColor: C.gray50,
-    borderRadius: 16,
-    padding: 16,
-    alignItems: 'center',
-    gap: 6,
-  },
-  lockedTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  demoLink: {
-    marginTop: 10,
-    fontSize: 11,
-    fontWeight: '700',
-    color: C.gray400,
-    textDecorationLine: 'underline',
-  },
-});

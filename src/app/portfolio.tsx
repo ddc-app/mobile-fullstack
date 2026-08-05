@@ -1,11 +1,10 @@
 import { CheckCircle, Download, Share2, Star } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Av, BackHeader, ProgressBar, Tag } from '@/components/ui-kit';
+import { Av, BackHeader, Card, ProgressBar, SectionLabel, Tag } from '@/components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '@/constants/academy';
 import { useAssessmentResult } from '@/constants/assessment';
-import { Palette as C } from '@/constants/design';
 import { STUDENT, liveShiftById, useApplications } from '@/constants/program';
 
 export default function PortfolioScreen() {
@@ -17,9 +16,7 @@ export default function PortfolioScreen() {
   const certified = useAssessmentResult().result?.passed ?? false;
 
   const completed = useApplications().filter((a) => a.completedAt);
-  const verifiedHours = completed
-    .filter((a) => a.hoursVerified)
-    .reduce((sum, a) => sum + (a.hours ?? 0), 0);
+  const verifiedHours = completed.filter((a) => a.hoursVerified).reduce((sum, a) => sum + (a.hours ?? 0), 0);
   const latestReflection = [...completed].reverse().find((a) => a.reflection);
 
   const stats = [
@@ -28,268 +25,113 @@ export default function PortfolioScreen() {
     { label: 'Modules', v: `${doneModules.length}/${modules.length}` },
   ];
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
       <BackHeader title="Portfolio" />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.sheet}>
-          <View style={styles.sheetHeader}>
-            <Av size={64} initials={STUDENT.initials} color={C.primary} />
-            <View style={styles.sheetHeaderText}>
-              <Text style={styles.name}>{STUDENT.name}</Text>
-              <Text style={styles.school}>
+      <ScrollView className="flex-1" contentContainerClassName="px-5 py-4">
+        <Card className="gap-5">
+          <View className="flex-row items-center gap-4">
+            <Av size="lg" initials={STUDENT.initials} />
+            <View className="flex-1">
+              <Text className="text-lg font-extrabold text-gray-900 dark:text-slate-100">{STUDENT.name}</Text>
+              <Text className="mt-0.5 text-xs font-medium text-gray-500 dark:text-slate-400">
                 {STUDENT.grade} · {STUDENT.school}
               </Text>
-              <View style={styles.trackRow}>
-                <Star size={12} color={C.amber} fill={C.amber} />
-                <Text style={styles.track}>
+              <View className="mt-1 flex-row items-center gap-1">
+                <Star size={12} color="#fbbf24" fill="#fbbf24" />
+                <Text className="text-xs font-semibold text-gray-600 dark:text-slate-400">
                   {certified ? 'Shadow360 Ready · Certified' : `Readiness Academy · ${academyPct}% complete`}
                 </Text>
               </View>
             </View>
           </View>
-          <View style={styles.statsRow}>
+
+          <View className="flex-row rounded-xl bg-gray-50 py-3 dark:bg-slate-800/50">
             {stats.map((s) => (
-              <View key={s.label} style={styles.stat}>
-                <Text style={styles.statValue}>{s.v}</Text>
-                <Text style={styles.statLabel}>{s.label}</Text>
+              <View key={s.label} className="flex-1 items-center">
+                <Text className="text-xl font-extrabold text-blue-600 dark:text-blue-400">{s.v}</Text>
+                <Text className="text-xs font-medium text-gray-500 dark:text-slate-400">{s.label}</Text>
               </View>
             ))}
           </View>
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>CLINICAL EXPERIENCE</Text>
+
+          <View>
+            <SectionLabel>Clinical Experience</SectionLabel>
             {completed.length === 0 && (
-              <Text style={styles.expSub}>Your completed shifts will appear here.</Text>
+              <Text className="text-sm text-gray-500 dark:text-slate-400">Your completed shifts will appear here.</Text>
             )}
-            {completed.map((a) => {
-              const shift = liveShiftById(a.shiftId);
-              return (
-                <View key={a.id} style={styles.expRow}>
-                  <CheckCircle size={14} color={a.hoursVerified ? C.green : C.amber} />
-                  <View style={styles.expBody}>
-                    <Text style={styles.expTitle}>{shift.title}</Text>
-                    <Text style={styles.expSub}>
-                      {shift.practice} · {shift.date} · {a.hours}h{' '}
-                      {a.hoursVerified ? 'verified' : 'pending'}
-                    </Text>
-                    {a.mentorFeedback ? (
-                      <Text style={styles.expFeedback}>
-                        "{a.mentorFeedback}" · {shift.mentor}
+            <View className="gap-2">
+              {completed.map((a) => {
+                const shift = liveShiftById(a.shiftId);
+                return (
+                  <View key={a.id} className="flex-row items-start gap-2">
+                    <CheckCircle size={14} color={a.hoursVerified ? '#10b981' : '#fbbf24'} style={{ marginTop: 2 }} />
+                    <View className="flex-1">
+                      <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">{shift.title}</Text>
+                      <Text className="text-xs text-gray-500 dark:text-slate-400">
+                        {shift.practice} · {shift.date} · {a.hours}h {a.hoursVerified ? 'verified' : 'pending'}
                       </Text>
-                    ) : null}
+                      {a.mentorFeedback ? (
+                        <Text className="mt-0.5 text-xs text-gray-600 italic dark:text-slate-300">
+                          "{a.mentorFeedback}" · {shift.mentor}
+                        </Text>
+                      ) : null}
+                    </View>
                   </View>
-                </View>
-              );
-            })}
+                );
+              })}
+            </View>
           </View>
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>COMPLETED MODULES</Text>
-            <View style={styles.modules}>
-              {doneModules.length === 0 && <Text style={styles.expSub}>None yet.</Text>}
+
+          <View>
+            <SectionLabel>Completed Modules</SectionLabel>
+            <View className="flex-row flex-wrap gap-2">
+              {doneModules.length === 0 && <Text className="text-sm text-gray-500 dark:text-slate-400">None yet.</Text>}
               {doneModules.map((m) => (
-                <Tag key={m.id} label={m.title} bg={C.greenLight} color={C.green} />
+                <Tag key={m.id} label={m.title} tone="green" />
               ))}
             </View>
           </View>
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>REFLECTION HIGHLIGHT</Text>
+
+          <View>
+            <SectionLabel>Reflection Highlight</SectionLabel>
             {latestReflection ? (
-              <View style={styles.quote}>
-                <Text style={styles.quoteText}>{latestReflection.reflection}</Text>
-                <Text style={styles.quoteAuthor}>
+              <View className="rounded-2xl border-l-4 border-blue-600 bg-blue-50 p-4 dark:bg-blue-950/40">
+                <Text className="leading-relaxed text-gray-700 italic dark:text-slate-300">
+                  {latestReflection.reflection}
+                </Text>
+                <Text className="mt-2 text-xs font-bold text-gray-400 dark:text-slate-500">
                   {liveShiftById(latestReflection.shiftId).title} reflection
                 </Text>
               </View>
             ) : (
-              <Text style={styles.expSub}>After your first shift, your reflection shows up here.</Text>
+              <Text className="text-sm text-gray-500 dark:text-slate-400">
+                After your first shift, your reflection shows up here.
+              </Text>
             )}
           </View>
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>ACADEMY PROGRESS</Text>
+
+          <View>
+            <View className="mb-1.5 flex-row items-center justify-between">
+              <SectionLabel className="mb-0">Academy Progress</SectionLabel>
+              <Text className="text-sm font-bold text-blue-600 dark:text-blue-400">{academyPct}%</Text>
+            </View>
             <ProgressBar pct={academyPct} />
           </View>
-        </View>
+        </Card>
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Pressable style={styles.shareBtn}>
-          <Share2 size={15} color={C.gray700} />
-          <Text style={styles.shareText}>Share</Text>
+      <View
+        className="flex-row gap-3 border-t border-gray-200 px-5 pt-3 dark:border-slate-700"
+        style={{ paddingBottom: insets.bottom + 16 }}
+      >
+        <Pressable className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-[1.5px] border-gray-200 py-3.5 dark:border-slate-700">
+          <Share2 size={15} color="#374151" />
+          <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">Share</Text>
         </Pressable>
-        <Pressable style={styles.downloadBtn}>
-          <Download size={15} color={C.white} />
-          <Text style={styles.downloadText}>Download PDF</Text>
+        <Pressable className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5">
+          <Download size={15} color="#ffffff" />
+          <Text className="text-sm font-bold text-white">Download PDF</Text>
         </Pressable>
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.screenBg,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 20,
-  },
-  sheet: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 20,
-    gap: 20,
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    gap: 16,
-    alignItems: 'center',
-  },
-  sheetHeaderText: {
-    flex: 1,
-  },
-  name: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  school: {
-    fontSize: 12,
-    color: C.gray500,
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  trackRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 4,
-  },
-  track: {
-    fontSize: 12,
-    color: C.gray600,
-    fontWeight: '600',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    borderRadius: 12,
-    backgroundColor: C.gray50,
-    paddingVertical: 12,
-  },
-  stat: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  statValue: {
-    fontWeight: '800',
-    fontSize: 20,
-    color: C.primary,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: C.gray500,
-    fontWeight: '500',
-  },
-  section: {
-    gap: 8,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: C.gray400,
-    letterSpacing: 2,
-  },
-  expRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  expBody: {
-    flex: 1,
-  },
-  expTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  expSub: {
-    fontSize: 12,
-    color: C.gray500,
-  },
-  expFeedback: {
-    fontSize: 12,
-    fontStyle: 'italic',
-    color: C.gray600,
-    marginTop: 2,
-  },
-  modules: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  quote: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: C.primaryLight,
-    borderLeftWidth: 4,
-    borderLeftColor: C.primary,
-  },
-  quoteText: {
-    fontSize: 14,
-    fontStyle: 'italic',
-    color: C.gray700,
-    lineHeight: 21,
-  },
-  quoteAuthor: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.gray400,
-    marginTop: 6,
-  },
-  footer: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    backgroundColor: C.white,
-    borderTopWidth: 1,
-    borderTopColor: C.gray200,
-  },
-  shareBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 16,
-    backgroundColor: C.white,
-    borderWidth: 1.5,
-    borderColor: C.gray200,
-  },
-  shareText: {
-    fontWeight: '700',
-    fontSize: 14,
-    color: C.gray700,
-  },
-  downloadBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 16,
-    backgroundColor: C.primary,
-  },
-  downloadText: {
-    fontWeight: '700',
-    fontSize: 14,
-    color: C.white,
-  },
-});

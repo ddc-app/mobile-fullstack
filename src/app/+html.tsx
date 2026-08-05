@@ -28,8 +28,9 @@ export default function Root({ children }: PropsWithChildren) {
 }
 
 const pageCss = `
-html, body {
-  min-height: 100%;
+html, body, #root {
+  height: 100%;
+  width: 100%;
 }
 body {
   background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #3b82f6 100%);

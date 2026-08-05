@@ -1,10 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CheckCircle, Clock } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { BackHeader } from '@/components/ui';
 import { checkInApplication, liveShiftById, useApplications } from '@/constants/program';
 import { timeBlockById } from '@/constants/shifts';
 
@@ -13,17 +12,15 @@ export default function ShiftCheckInScreen() {
   const insets = useSafeAreaInsets();
   const { app: appParam } = useLocalSearchParams<{ app?: string }>();
   const apps = useApplications();
-  const app =
-    apps.find((a) => a.id === appParam) ??
-    apps.find((a) => a.status === 'approved' && !a.completedAt);
+  const app = apps.find((a) => a.id === appParam) ?? apps.find((a) => a.status === 'approved' && !a.completedAt);
 
   if (!app) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <BackHeader title="" />
-        <View style={styles.body}>
-          <View style={styles.shiftCard}>
-            <Text style={styles.shiftSub}>
+      <View className="flex-1 bg-white dark:bg-slate-950" style={{ paddingTop: insets.top }}>
+        <BackHeader />
+        <View className="flex-1 px-5">
+          <View className="mb-8 rounded-2xl bg-blue-50 p-4 dark:bg-blue-950/40">
+            <Text className="text-sm text-gray-600 dark:text-slate-400">
               No confirmed shift to check in to. Apply to a shift on Explore first.
             </Text>
           </View>
@@ -34,27 +31,27 @@ export default function ShiftCheckInScreen() {
 
   const s = liveShiftById(app.shiftId);
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <BackHeader title="" />
-      <View style={styles.body}>
-        <View style={styles.shiftCard}>
-          <Text style={styles.shiftTitle}>{s.title}</Text>
-          <Text style={styles.shiftSub}>
+    <View className="flex-1 bg-white dark:bg-slate-950" style={{ paddingTop: insets.top }}>
+      <BackHeader />
+      <View className="flex-1 px-5">
+        <View className="mb-8 rounded-2xl bg-blue-50 p-4 dark:bg-blue-950/40">
+          <Text className="text-sm font-bold text-blue-600 dark:text-blue-400">{s.title}</Text>
+          <Text className="mt-1 text-xs text-gray-600 dark:text-slate-400">
             {s.practice} · {s.location}
           </Text>
-          <View style={styles.shiftTimeRow}>
-            <Clock size={11} color={C.gray400} />
-            <Text style={styles.shiftTime}>
+          <View className="mt-0.5 flex-row items-center gap-1">
+            <Clock size={11} color="#9ca3af" />
+            <Text className="text-xs text-gray-400 dark:text-slate-500">
               {timeBlockById(s.block).hours} · {s.day}, {s.date}
             </Text>
           </View>
         </View>
-        <View style={styles.center}>
-          <View style={styles.badge}>
-            <CheckCircle size={60} color={C.green} />
+        <View className="flex-1 items-center justify-center gap-4">
+          <View className="h-28 w-28 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40">
+            <CheckCircle size={60} color="#10b981" />
           </View>
-          <Text style={styles.title}>Ready to check in?</Text>
-          <Text style={styles.sub}>
+          <Text className="text-xl font-extrabold text-gray-900 dark:text-slate-100">Ready to check in?</Text>
+          <Text className="text-center text-sm text-gray-500 dark:text-slate-400">
             Make sure you&apos;re physically at the facility before confirming.
           </Text>
         </View>
@@ -63,84 +60,12 @@ export default function ShiftCheckInScreen() {
             checkInApplication(app.id);
             router.push({ pathname: '/reflection', params: { app: app.id } });
           }}
-          style={[styles.checkInBtn, { marginBottom: insets.bottom + 40 }]}
+          className="items-center rounded-2xl bg-emerald-500 py-4 active:opacity-80"
+          style={{ marginBottom: insets.bottom + 40 }}
         >
-          <Text style={styles.checkInText}>Check In</Text>
+          <Text className="text-base font-bold text-white">Check In</Text>
         </Pressable>
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-  },
-  body: {
-    flex: 1,
-    paddingHorizontal: 20,
-  },
-  shiftCard: {
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: C.primaryLight,
-    marginBottom: 32,
-  },
-  shiftTitle: {
-    fontWeight: '700',
-    fontSize: 14,
-    color: C.primary,
-  },
-  shiftSub: {
-    fontSize: 12,
-    color: C.gray600,
-    marginTop: 4,
-  },
-  shiftTimeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
-  },
-  shiftTime: {
-    fontSize: 12,
-    color: C.gray400,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 16,
-  },
-  badge: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.greenLight,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  sub: {
-    fontSize: 14,
-    color: C.gray500,
-    textAlign: 'center',
-  },
-  checkInBtn: {
-    width: '100%',
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: 'center',
-    backgroundColor: C.green,
-  },
-  checkInText: {
-    fontWeight: '700',
-    color: C.white,
-    fontSize: 16,
-  },
-});

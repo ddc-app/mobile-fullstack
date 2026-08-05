@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { Bell } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { MenuButton } from '@/components/sidebar';
+import { BackToHomeButton, Card, PageTitle } from '@/components/ui';
 import { markAllNotificationsRead, useNotifications } from '@/constants/program';
 
 const when = (iso: string) =>
@@ -31,107 +31,42 @@ export default function NotificationsScreen() {
   }, []);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <BackHeader title="Notifications" />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+    <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
+      <ScrollView contentContainerClassName="px-5 py-5">
+        <PageTitle title="Notifications" sub="Approvals, schedule changes, and verified hours land here." left={<View className="flex-row items-center gap-2"><BackToHomeButton /><MenuButton /></View>} />
         {all.length === 0 ? (
-          <View style={styles.empty}>
-            <Bell size={22} color={C.gray300} />
-            <Text style={styles.emptyText}>
+          <Card className="items-center gap-2 !p-10">
+            <Bell size={22} color="#d1d5db" />
+            <Text className="text-center text-sm text-gray-500 dark:text-slate-400">
               Nothing yet. When something needs your attention, it shows up here.
             </Text>
-          </View>
+          </Card>
         ) : (
-          all.map((n) => {
-            const wasUnread = unreadAtMount.current?.has(n.id);
-            return (
-              <Pressable
-                key={n.id}
-                onPress={() => n.to && router.push(n.to as never)}
-                style={[styles.card, wasUnread && styles.cardUnread]}
-              >
-                <View style={styles.cardTop}>
-                  <View style={styles.titleRow}>
-                    {wasUnread && <View style={styles.dot} />}
-                    <Text style={styles.cardTitle}>{n.title}</Text>
+          <View className="gap-2">
+            {all.map((n) => {
+              const wasUnread = unreadAtMount.current?.has(n.id);
+              return (
+                <Pressable
+                  key={n.id}
+                  onPress={() => n.to && router.push(n.to as never)}
+                  className={`rounded-2xl border p-4 ${wasUnread ? 'border-blue-200 bg-blue-50/60 dark:border-blue-900/60 dark:bg-blue-950/20' : 'border-gray-100 bg-white dark:border-slate-800 dark:bg-slate-900'}`}
+                >
+                  <View className="flex-row items-start justify-between gap-3">
+                    <View className="flex-1 flex-row items-center gap-2">
+                      {wasUnread && <View className="h-2 w-2 rounded-full bg-blue-600" />}
+                      <Text className="flex-1 text-sm font-bold text-gray-900 dark:text-slate-100">{n.title}</Text>
+                    </View>
+                    <Text className="shrink-0 text-xs text-gray-400 dark:text-slate-500">{when(n.at)}</Text>
                   </View>
-                  <Text style={styles.time}>{when(n.at)}</Text>
-                </View>
-                {n.body ? <Text style={styles.cardBody}>{n.body}</Text> : null}
-              </Pressable>
-            );
-          })
+                  {n.body ? (
+                    <Text className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-slate-400">{n.body}</Text>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
         )}
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.screenBg,
-  },
-  scrollContent: {
-    padding: 20,
-    gap: 10,
-  },
-  empty: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 32,
-    alignItems: 'center',
-    gap: 10,
-  },
-  emptyText: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: C.gray500,
-    textAlign: 'center',
-  },
-  card: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 14,
-    gap: 4,
-    borderWidth: 1,
-    borderColor: C.gray100,
-  },
-  cardUnread: {
-    borderColor: C.blue100,
-    backgroundColor: '#F5F9FF',
-  },
-  cardTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 10,
-    alignItems: 'flex-start',
-  },
-  titleRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: C.primary,
-  },
-  cardTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  time: {
-    fontSize: 11,
-    color: C.gray400,
-  },
-  cardBody: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: C.gray600,
-  },
-});

@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Btn } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { Btn } from '@/components/ui';
 
 const OPTIONS = [
   { label: 'I know exactly what I want', sub: 'Specific role in mind' },
@@ -20,38 +19,30 @@ export default function OnboardingStepTwoScreen() {
 
   return (
     <View
-      style={[styles.container, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 32 }]}
+      className="flex-1 bg-white px-5 dark:bg-slate-950"
+      style={{ paddingTop: insets.top + 32, paddingBottom: insets.bottom + 32 }}
     >
-      <View style={styles.stepBar}>
+      <View className="mb-6 flex-row gap-1.5">
         {[1, 2, 3].map((i) => (
-          <View
-            key={i}
-            style={[styles.stepSeg, { backgroundColor: i <= 2 ? C.primary : C.gray200 }]}
-          />
+          <View key={i} className={`h-1.5 flex-1 rounded-full ${i <= 2 ? 'bg-blue-600' : 'bg-gray-200 dark:bg-slate-700'}`} />
         ))}
       </View>
-      <Text style={styles.stepLabel}>STEP 2 OF 3</Text>
-      <Text style={styles.title}>How focused is your path?</Text>
-      <Text style={styles.subtitle}>Helps us personalize your experience.</Text>
-      <View style={styles.options}>
+      <Text className="mb-1 text-xs font-bold tracking-widest text-gray-400 dark:text-slate-500">STEP 2 OF 3</Text>
+      <Text className="mb-1 text-xl font-extrabold text-gray-900 dark:text-slate-100">How focused is your path?</Text>
+      <Text className="mb-6 text-sm text-gray-500 dark:text-slate-400">Helps us personalize your experience.</Text>
+      <View className="mb-6 flex-1 gap-3">
         {OPTIONS.map((o, i) => {
           const on = sel === i;
           return (
             <Pressable
               key={o.label}
               onPress={() => setSel(i)}
-              style={[
-                styles.option,
-                {
-                  backgroundColor: on ? C.primaryLight : C.gray50,
-                  borderColor: on ? C.primary : C.gray200,
-                },
-              ]}
+              className={`rounded-2xl border-2 p-4 ${on ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40' : 'border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-800/50'}`}
             >
-              <Text style={[styles.optionLabel, { color: on ? C.primary : C.gray900 }]}>
+              <Text className={`text-sm font-bold ${on ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-slate-100'}`}>
                 {o.label}
               </Text>
-              <Text style={styles.optionSub}>{o.sub}</Text>
+              <Text className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">{o.sub}</Text>
             </Pressable>
           );
         })}
@@ -60,58 +51,3 @@ export default function OnboardingStepTwoScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-    paddingHorizontal: 20,
-  },
-  stepBar: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: 24,
-  },
-  stepSeg: {
-    height: 6,
-    flex: 1,
-    borderRadius: 999,
-  },
-  stepLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.gray400,
-    marginBottom: 4,
-    letterSpacing: 2,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: C.gray900,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: C.gray500,
-    marginBottom: 24,
-  },
-  options: {
-    flex: 1,
-    gap: 12,
-    marginBottom: 24,
-  },
-  option: {
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 2,
-  },
-  optionLabel: {
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  optionSub: {
-    fontSize: 12,
-    color: C.gray500,
-    marginTop: 2,
-  },
-});

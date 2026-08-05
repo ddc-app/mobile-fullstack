@@ -1,65 +1,63 @@
 import { useRouter } from 'expo-router';
 import { Calendar, ChevronRight } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader, Tag } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { MenuButton } from '@/components/sidebar';
+import { BackToHomeButton, Card, PageTitle, Tag, statusTone } from '@/components/ui';
 import { liveShiftById, useApplications } from '@/constants/program';
 
-const STATUS_STYLE = {
-  approved: { label: 'Approved', bg: C.greenLight, color: C.green },
-  pending: { label: 'Pending', bg: C.amberLight, color: C.amber },
-  declined: { label: 'Declined', bg: C.dangerLight, color: C.danger },
-} as const;
+const STATUS_LABEL: Record<string, string> = {
+  approved: 'Confirmed',
+  pending: 'Pending',
+  declined: 'Declined',
+};
 
 export default function ApplicationsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const apps = useApplications();
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <BackHeader title="My Applications" />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+    <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
+      <ScrollView className="flex-1" contentContainerClassName="gap-3 px-5 py-4">
+        <PageTitle title="My Applications" sub="Track everything you've applied to." left={<View className="flex-row items-center gap-2"><BackToHomeButton /><MenuButton /></View>} />
         {apps.length === 0 && (
-          <Pressable style={styles.card} onPress={() => router.push('/(tabs)/explore')}>
-            <Text style={styles.cardSub}>
+          <Card>
+            <Text className="text-sm text-gray-500 dark:text-slate-400">
               You haven't applied to anything yet.{' '}
-              <Text style={{ fontWeight: '700', color: C.primary }}>Explore open shifts</Text>
+              <Text className="font-bold text-blue-600 underline dark:text-blue-400" onPress={() => router.push('/(tabs)/explore')}>
+                Explore open shifts
+              </Text>
             </Text>
-          </Pressable>
+          </Card>
         )}
         {apps.map((a) => {
           const shift = liveShiftById(a.shiftId);
-          const s = a.completedAt
-            ? { label: 'Completed', bg: C.gray100, color: C.gray500 }
-            : STATUS_STYLE[a.status];
+          const label = a.completedAt ? 'Completed' : STATUS_LABEL[a.status];
           return (
-            <Pressable
-              key={a.id}
-              style={styles.card}
-              onPress={() => router.push(`/opportunity/${shift.id}`)}
-            >
-              <View style={styles.cardTop}>
-                <View style={styles.cardBody}>
-                  <Text style={styles.cardTitle}>{shift.title}</Text>
-                  <Text style={styles.cardSub}>
-                    {shift.practice} · {shift.location}
-                  </Text>
+            <Pressable key={a.id} onPress={() => router.push(`/opportunity/${shift.id}`)}>
+              <Card className="gap-2.5">
+                <View className="flex-row items-start justify-between gap-2">
+                  <View className="flex-1">
+                    <Text className="font-bold text-gray-900 dark:text-slate-100">{shift.title}</Text>
+                    <Text className="text-xs text-gray-500 dark:text-slate-400">
+                      {shift.practice} · {shift.location}
+                    </Text>
+                  </View>
+                  <Tag label={label} tone={a.completedAt ? 'gray' : statusTone(label)} />
                 </View>
-                <Tag label={s.label} bg={s.bg} color={s.color} />
-              </View>
-              <View style={styles.cardBottom}>
-                <View style={styles.metaItem}>
-                  <Calendar size={11} color={C.gray400} />
-                  <Text style={styles.metaText}>
-                    {shift.day} · {shift.date}
-                  </Text>
+                <View className="flex-row items-center gap-3">
+                  <View className="flex-row items-center gap-1">
+                    <Calendar size={11} color="#9ca3af" />
+                    <Text className="text-xs text-gray-400 dark:text-slate-500">
+                      {shift.day} · {shift.date}
+                    </Text>
+                  </View>
+                  <Text className="text-xs text-gray-400 dark:text-slate-500">Applied {a.appliedAt}</Text>
+                  <View className="flex-1" />
+                  <ChevronRight size={14} color="#d1d5db" />
                 </View>
-                <Text style={styles.metaText}>Applied {a.appliedAt}</Text>
-                <View style={styles.flexSpacer} />
-                <ChevronRight size={14} color={C.gray300} />
-              </View>
+              </Card>
             </Pressable>
           );
         })}
@@ -67,64 +65,3 @@ export default function ApplicationsScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.screenBg,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 12,
-  },
-  card: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 16,
-    gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  },
-  cardTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  cardBody: {
-    flex: 1,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: 14,
-    color: C.gray900,
-  },
-  cardSub: {
-    fontSize: 12,
-    color: C.gray500,
-  },
-  cardBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  metaText: {
-    fontSize: 12,
-    color: C.gray400,
-  },
-  flexSpacer: {
-    flex: 1,
-  },
-});

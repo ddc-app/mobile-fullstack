@@ -1,17 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Calendar, Check, Clock, Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
-import {
-  APPLICATION_QUESTIONS,
-  liveShiftById,
-  submitApplication,
-  useApplications,
-} from '@/constants/program';
+import { BackHeader, Card, PageTitle, SectionLabel } from '@/components/ui';
+import { APPLICATION_QUESTIONS, liveShiftById, submitApplication, useApplications } from '@/constants/program';
 import { experienceById, timeBlockById } from '@/constants/shifts';
 
 const ANSWER_MAX = 280;
@@ -35,9 +29,7 @@ export default function ApplyScreen() {
   const [confirmed, setConfirmed] = useState<boolean[]>(CONFIRMATIONS.map(() => false));
   const [showErrors, setShowErrors] = useState(false);
 
-  const missingAnswers = APPLICATION_QUESTIONS.filter(
-    (q) => q.required && !(answers[q.id] ?? '').trim(),
-  );
+  const missingAnswers = APPLICATION_QUESTIONS.filter((q) => q.required && !(answers[q.id] ?? '').trim());
   const allConfirmed = confirmed.every(Boolean);
   const ready = missingAnswers.length === 0 && allConfirmed;
 
@@ -64,113 +56,111 @@ export default function ApplyScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-canvas dark:bg-slate-950">
       <View style={{ paddingTop: insets.top }}>
         <BackHeader title="Apply" />
       </View>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.sub}>
-          A few short questions, honest answers beat polished ones. No essay needed.
-        </Text>
+      <ScrollView contentContainerClassName="gap-4 px-5 py-5">
+        <PageTitle title="Apply" sub="A few short questions, honest answers beat polished ones. No essay needed." />
 
         {/* Shift summary */}
-        <View style={styles.card}>
-          <View style={[styles.tierChip, { backgroundColor: exp.bg }]}>
-            <Text style={[styles.tierChipText, { color: exp.text }]}>{exp.name}</Text>
+        <Card>
+          <View className={`self-start rounded-full px-2.5 py-1 ${exp.bg}`}>
+            <Text className={`text-xs font-bold ${exp.text}`}>{exp.name}</Text>
           </View>
-          <Text style={styles.shiftTitle}>{shift.title}</Text>
-          <Text style={styles.shiftSub}>
+          <Text className="mt-2 font-bold text-gray-900 dark:text-slate-100">{shift.title}</Text>
+          <Text className="text-xs text-gray-500 dark:text-slate-400">
             {shift.practice} · {shift.location} · with {shift.mentor}
           </Text>
-          <View style={styles.metaRow}>
-            <View style={styles.metaItem}>
-              <Calendar size={11} color={C.gray400} />
-              <Text style={styles.metaText}>
+          <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-1">
+            <View className="flex-row items-center gap-1">
+              <Calendar size={11} color="#9ca3af" />
+              <Text className="text-xs text-gray-400 dark:text-slate-500">
                 {shift.day} · {shift.date}
               </Text>
             </View>
-            <View style={styles.metaItem}>
-              <Clock size={11} color={C.gray400} />
-              <Text style={styles.metaText}>{block.hours}</Text>
+            <View className="flex-row items-center gap-1">
+              <Clock size={11} color="#9ca3af" />
+              <Text className="text-xs text-gray-400 dark:text-slate-500">{block.hours}</Text>
             </View>
-            <View style={styles.metaItem}>
-              <Users size={11} color={C.gray400} />
-              <Text style={styles.metaText}>
+            <View className="flex-row items-center gap-1">
+              <Users size={11} color="#9ca3af" />
+              <Text className="text-xs text-gray-400 dark:text-slate-500">
                 {shift.spots} spot{shift.spots > 1 ? 's' : ''}
               </Text>
             </View>
           </View>
-        </View>
+        </Card>
 
         {alreadyApplied ? (
-          <View style={styles.card}>
-            <Text style={styles.bodyText}>
-              You already applied to this shift. Track it in My Applications.
+          <Card>
+            <Text className="text-sm text-gray-600 dark:text-slate-300">
+              You already applied to this shift. Track it in{' '}
+              <Text
+                className="font-bold text-blue-600 underline dark:text-blue-400"
+                onPress={() => router.push('/applications')}
+              >
+                My Applications
+              </Text>
+              .
             </Text>
-          </View>
+          </Card>
         ) : (
           <>
             {/* Questions */}
-            <View style={[styles.card, { gap: 16 }]}>
-              <Text style={styles.sectionLabel}>YOUR ANSWERS</Text>
+            <Card className="gap-5">
+              <SectionLabel className="mb-0">Your answers</SectionLabel>
               {APPLICATION_QUESTIONS.map((q) => {
                 const value = answers[q.id] ?? '';
                 const missing = showErrors && q.required && !value.trim();
                 return (
-                  <View key={q.id} style={{ gap: 4 }}>
-                    <Text style={styles.qLabel}>{q.label}</Text>
-                    <Text style={styles.qHint}>{q.hint}</Text>
+                  <View key={q.id} className="gap-1">
+                    <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">{q.label}</Text>
+                    <Text className="text-xs text-gray-500 dark:text-slate-400">{q.hint}</Text>
                     <TextInput
                       value={value}
-                      onChangeText={(t) =>
-                        setAnswers((a) => ({ ...a, [q.id]: t.slice(0, ANSWER_MAX) }))
-                      }
+                      onChangeText={(t) => setAnswers((a) => ({ ...a, [q.id]: t.slice(0, ANSWER_MAX) }))}
                       multiline
                       placeholder="A sentence or two is plenty"
-                      placeholderTextColor={C.gray400}
-                      style={[styles.answerInput, missing && { borderColor: '#FCA5A5' }]}
+                      placeholderTextColor="#9ca3af"
+                      className={`mt-1 min-h-[76px] rounded-2xl border-2 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-900 dark:bg-slate-800/50 dark:text-slate-100 ${missing ? 'border-red-300 dark:border-red-900' : 'border-gray-200 dark:border-slate-700'}`}
+                      style={{ textAlignVertical: 'top' }}
                     />
-                    <Text style={[styles.counter, missing && { color: '#EF4444' }]}>
+                    <Text className={`text-right text-xs font-medium ${missing ? 'text-red-500' : 'text-gray-400 dark:text-slate-500'}`}>
                       {missing ? 'Required' : `${value.length}/${ANSWER_MAX}`}
                     </Text>
                   </View>
                 );
               })}
-            </View>
+            </Card>
 
             {/* Confirmations */}
-            <View style={[styles.card, { gap: 12 }]}>
-              <Text style={styles.sectionLabel}>BEFORE YOU SUBMIT</Text>
+            <Card className="gap-3">
+              <SectionLabel className="mb-0">Before you submit</SectionLabel>
               {CONFIRMATIONS.map((c, i) => {
                 const on = confirmed[i];
                 const missing = showErrors && !on;
                 return (
                   <Pressable
                     key={c}
-                    onPress={() =>
-                      setConfirmed((arr) => arr.map((v, idx) => (idx === i ? !v : v)))
-                    }
-                    style={styles.confirmRow}
+                    onPress={() => setConfirmed((arr) => arr.map((v, idx) => (idx === i ? !v : v)))}
+                    className="flex-row items-start gap-2.5"
                   >
                     <View
-                      style={[
-                        styles.checkbox,
-                        on && { backgroundColor: C.primary, borderColor: C.primary },
-                        missing && { borderColor: '#FCA5A5' },
-                      ]}
+                      className={`mt-0.5 h-4 w-4 items-center justify-center rounded border-2 ${on ? 'border-blue-600 bg-blue-600' : missing ? 'border-red-400' : 'border-gray-300 dark:border-slate-600'}`}
                     >
-                      {on && <Check size={11} color={C.white} strokeWidth={3.5} />}
+                      {on && <Check size={11} color="#ffffff" strokeWidth={3.5} />}
                     </View>
-                    <Text style={[styles.bodyText, { flex: 1 }, missing && { color: '#DC2626' }]}>
+                    <Text className={`flex-1 text-sm ${missing ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-slate-400'}`}>
                       {c}
                     </Text>
                   </Pressable>
                 );
               })}
-            </View>
+            </Card>
 
             {showErrors && !ready && (
-              <Text style={styles.errorText}>
+              <Text className="text-center text-sm font-semibold text-red-500">
                 {missingAnswers.length > 0
                   ? 'Answer the required questions above, a sentence is enough.'
                   : 'Please confirm the items above to submit.'}
@@ -179,11 +169,11 @@ export default function ApplyScreen() {
 
             <Pressable
               onPress={submit}
-              style={[styles.submitBtn, { backgroundColor: ready ? C.primary : C.gray300 }]}
+              className={`items-center rounded-2xl py-3.5 ${ready ? 'bg-blue-600 active:opacity-90' : 'bg-gray-300 dark:bg-slate-700'}`}
             >
-              <Text style={styles.submitBtnText}>Submit application</Text>
+              <Text className="text-sm font-bold text-white">Submit application</Text>
             </Pressable>
-            <Text style={styles.footNote}>
+            <Text className="text-center text-xs text-gray-400 dark:text-slate-500">
               Your answers go to the program admin and your mentor, {shift.mentor}.
             </Text>
           </>
@@ -192,136 +182,3 @@ export default function ApplyScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.screenBg,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 40,
-    gap: 16,
-  },
-  sub: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: C.gray500,
-  },
-  card: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 16,
-    gap: 4,
-  },
-  tierChip: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    alignSelf: 'flex-start',
-  },
-  tierChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  shiftTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-    marginTop: 6,
-  },
-  shiftSub: {
-    fontSize: 12,
-    color: C.gray500,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 8,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  metaText: {
-    fontSize: 11,
-    color: C.gray400,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    color: C.gray400,
-  },
-  qLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  qHint: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: C.gray500,
-  },
-  answerInput: {
-    marginTop: 4,
-    minHeight: 76,
-    borderWidth: 2,
-    borderColor: C.gray200,
-    borderRadius: 14,
-    backgroundColor: C.gray50,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 13,
-    color: C.gray900,
-    textAlignVertical: 'top',
-  },
-  counter: {
-    fontSize: 11,
-    color: C.gray400,
-    textAlign: 'right',
-  },
-  confirmRow: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'flex-start',
-  },
-  checkbox: {
-    marginTop: 2,
-    width: 16,
-    height: 16,
-    borderRadius: 4,
-    borderWidth: 2,
-    borderColor: C.gray300,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bodyText: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: C.gray600,
-  },
-  errorText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#EF4444',
-    textAlign: 'center',
-  },
-  submitBtn: {
-    borderRadius: 16,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  submitBtnText: {
-    color: C.white,
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  footNote: {
-    fontSize: 11,
-    color: C.gray400,
-    textAlign: 'center',
-  },
-});

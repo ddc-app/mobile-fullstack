@@ -3,10 +3,14 @@
 // importer (constants/theme.ts) is template code no route pulls in.
 import '@/global.css';
 
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { PropsWithChildren } from 'react';
-import { Platform, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { Sidebar } from '@/components/sidebar';
+import { useIsDark } from '@/constants/theme-store';
+import { SidebarProvider } from '@/hooks/use-sidebar';
 
 /** Canvas colors. Literals are unavoidable here because Stack.contentStyle takes
  *  a value, not a className — so they must be kept in step by hand:
@@ -38,43 +42,47 @@ function WebFrame({ children }: PropsWithChildren) {
 }
 
 export default function RootLayout() {
-  // Dark mode follows the OS (app.json sets userInterfaceStyle: "automatic").
-  // NativeWind resolves `dark:` from the same signal, so screens using dark:
-  // variants stay in step with this chrome automatically.
-  const dark = useColorScheme() === 'dark';
+  // Dark mode follows the OS unless the sidebar's theme toggle has overridden
+  // it (see constants/theme-store.ts); NativeWind's dark: resolves the same way.
+  const dark = useIsDark();
+  const pathname = usePathname();
   return (
     <WebFrame>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: dark ? CANVAS.dark : CANVAS.light },
-        }}
-      >
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="module/[id]" />
-        <Stack.Screen name="assessment" />
-        <Stack.Screen name="opportunity/[id]" />
-        <Stack.Screen name="apply/[id]" />
-        <Stack.Screen name="application-confirmation" />
-        <Stack.Screen name="health" />
-        <Stack.Screen name="consent" />
-        <Stack.Screen name="notifications" />
-        <Stack.Screen name="mentor-connect" />
-        <Stack.Screen name="mentor/[id]" />
-        <Stack.Screen name="ask-question" />
-        <Stack.Screen name="edit-profile" />
-        <Stack.Screen name="portfolio" />
-        <Stack.Screen name="applications" />
-        <Stack.Screen name="schedule" />
-        <Stack.Screen name="shift-check-in" />
-        <Stack.Screen name="reflection" />
-        <Stack.Screen name="shift-complete" />
-        <Stack.Screen name="request-letter" />
-        <Stack.Screen name="admin" />
-      </Stack>
+      <SidebarProvider>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: dark ? CANVAS.dark : CANVAS.light },
+          }}
+        >
+          <Stack.Screen name="index" />
+          <Stack.Screen name="career/[id]" />
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="module/[id]" />
+          <Stack.Screen name="assessment" />
+          <Stack.Screen name="opportunity/[id]" />
+          <Stack.Screen name="apply/[id]" />
+          <Stack.Screen name="application-confirmation" />
+          <Stack.Screen name="health" />
+          <Stack.Screen name="consent" />
+          <Stack.Screen name="notifications" />
+          <Stack.Screen name="mentor-connect" />
+          <Stack.Screen name="mentor/[id]" />
+          <Stack.Screen name="ask-question" />
+          <Stack.Screen name="edit-profile" />
+          <Stack.Screen name="portfolio" />
+          <Stack.Screen name="applications" />
+          <Stack.Screen name="schedule" />
+          <Stack.Screen name="shift-check-in" />
+          <Stack.Screen name="reflection" />
+          <Stack.Screen name="shift-complete" />
+          <Stack.Screen name="request-letter" />
+          <Stack.Screen name="admin" />
+        </Stack>
+        <Sidebar active={pathname} />
+      </SidebarProvider>
     </WebFrame>
   );
 }

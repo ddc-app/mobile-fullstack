@@ -1,19 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CheckCircle } from 'lucide-react-native';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MENTORS, type MentorId } from '@/app/mentor/[id]';
-import { Av, BackHeader, Btn } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { Av, BackHeader, Btn } from '@/components/ui';
+import { MENTORS, type MentorId } from '@/constants/mentors';
 
 const MAX = 300;
 
@@ -27,156 +19,63 @@ export default function AskQuestionScreen() {
 
   if (sent) {
     return (
-      <View style={[styles.container, styles.sentContainer, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={styles.sentBadge}>
-          <CheckCircle size={52} color={C.green} />
+      <View
+        className="flex-1 items-center bg-white px-5 pt-24 dark:bg-slate-950"
+        style={{ paddingBottom: insets.bottom + 24 }}
+      >
+        <View className="mb-5 h-24 w-24 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40">
+          <CheckCircle size={52} color="#10b981" />
         </View>
-        <Text style={styles.sentTitle}>Question Sent!</Text>
-        <Text style={styles.sentSub}>
-          {mentor.name} usually replies within 2 days. You&apos;ll get a notification when they
-          answer.
+        <Text className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Question Sent!</Text>
+        <Text className="mt-2 text-center text-sm leading-relaxed text-gray-500 dark:text-slate-400">
+          {mentor.name} usually replies within 2 days. You&apos;ll get a notification when they answer.
         </Text>
-        <View style={styles.spacer} />
-        <Btn label="Done" onPress={() => router.back()} />
+        <View className="flex-1" />
+        <Btn label="Done" onPress={() => router.back()} className="w-full" />
       </View>
     );
   }
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { paddingTop: insets.top }]}
+      className="flex-1 bg-white dark:bg-slate-950"
+      style={{ paddingTop: insets.top }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <BackHeader title="Ask a Question" />
-      <View style={styles.body}>
-        <View style={styles.mentorRow}>
-          <Av size={44} initials={mentor.initials} color={mentor.color} />
+      <View className="flex-1 gap-4 px-5 py-4">
+        <View className="flex-row items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+          <Av size="md" initials={mentor.initials} color={mentor.solid} />
           <View>
-            <Text style={styles.mentorName}>{mentor.name}</Text>
-            <Text style={[styles.mentorRole, { color: mentor.color }]}>{mentor.role}</Text>
+            <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">{mentor.name}</Text>
+            <Text className={`text-xs font-semibold ${mentor.text}`}>{mentor.role}</Text>
           </View>
         </View>
-        <Text style={styles.prompt}>What would you like to ask?</Text>
-        <View style={styles.textareaWrap}>
+        <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">What would you like to ask?</Text>
+        <View className="flex-1">
           <TextInput
             value={text}
             onChangeText={(t) => setText(t.slice(0, MAX))}
             placeholder="e.g. What's a typical day like in your role?"
-            placeholderTextColor={C.gray400}
+            placeholderTextColor="#9ca3af"
             multiline
             textAlignVertical="top"
-            style={styles.textarea}
+            className="min-h-[160px] flex-1 rounded-2xl border-[1.5px] border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100"
           />
-          <Text style={styles.counter}>
+          <Text className="mt-1.5 text-right text-xs font-medium text-gray-400 dark:text-slate-500">
             {text.length}/{MAX}
           </Text>
         </View>
-        <Text style={styles.hint}>
+        <Text className="text-xs leading-relaxed text-gray-500 dark:text-slate-400">
           Keep it specific, mentors give the best answers to focused questions.
         </Text>
       </View>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+      <View
+        className="border-t border-gray-200 px-5 pt-3 dark:border-slate-700"
+        style={{ paddingBottom: insets.bottom + 16 }}
+      >
         <Btn label="Send Question" onPress={() => text.trim() && setSent(true)} />
       </View>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-  },
-  body: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 16,
-  },
-  mentorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderRadius: 16,
-    backgroundColor: C.gray50,
-    borderWidth: 1.5,
-    borderColor: C.gray100,
-  },
-  mentorName: {
-    fontWeight: '700',
-    fontSize: 14,
-    color: C.gray900,
-  },
-  mentorRole: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  prompt: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  textareaWrap: {
-    flex: 1,
-  },
-  textarea: {
-    flex: 1,
-    minHeight: 160,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 16,
-    fontSize: 14,
-    backgroundColor: C.gray50,
-    borderWidth: 1.5,
-    borderColor: C.gray200,
-    color: C.gray900,
-  },
-  counter: {
-    fontSize: 12,
-    color: C.gray400,
-    textAlign: 'right',
-    marginTop: 6,
-    fontWeight: '500',
-  },
-  hint: {
-    fontSize: 12,
-    color: C.gray500,
-    lineHeight: 18,
-  },
-  footer: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: C.gray200,
-  },
-  sentContainer: {
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 96,
-  },
-  sentBadge: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.greenLight,
-    marginBottom: 20,
-  },
-  sentTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  sentSub: {
-    fontSize: 14,
-    color: C.gray500,
-    marginTop: 8,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  spacer: {
-    flex: 1,
-  },
-});

@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { Clock, HeartPulse, MapPin } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader, Tag } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { MenuButton } from '@/components/sidebar';
+import { BackToHomeButton, Card, PageTitle, SectionLabel, Tag } from '@/components/ui';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '@/constants/health';
 import { liveShiftById, useApplications, type ShiftApplication } from '@/constants/program';
 import { timeBlockById } from '@/constants/shifts';
@@ -20,69 +20,66 @@ export default function ScheduleScreen() {
   const past = apps.filter((a) => a.completedAt);
 
   const healthDocs = useHealthDocs();
-  const healthMissing =
-    ALL_HEALTH_REQUIREMENTS.length -
-    ALL_HEALTH_REQUIREMENTS.filter((r) => healthDocs[r.id]).length;
+  const healthMissing = ALL_HEALTH_REQUIREMENTS.length - ALL_HEALTH_REQUIREMENTS.filter((r) => healthDocs[r.id]).length;
 
   const shiftCard = (a: ShiftApplication, opts: { canCheckIn?: boolean; done?: boolean }) => {
     const s = liveShiftById(a.shiftId);
     return (
-      <View key={a.id} style={styles.card}>
-        <View style={styles.dateCol}>
-          <Text style={styles.weekday}>{s.day.toUpperCase()}</Text>
-          <Text style={styles.day}>{dayNum(s.date)}</Text>
+      <Card key={a.id} className="flex-row gap-4">
+        <View className="w-10 items-center">
+          <Text className="text-xs font-bold tracking-wide text-gray-400 uppercase dark:text-slate-500">{s.day}</Text>
+          <Text className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">{dayNum(s.date)}</Text>
         </View>
-        <View style={styles.cardBody}>
-          <View style={styles.cardTop}>
-            <Text style={styles.cardTitle}>{s.title}</Text>
+        <View className="flex-1 gap-1">
+          <View className="mb-0.5 flex-row items-start justify-between gap-2">
+            <Text className="flex-1 font-bold text-gray-900 dark:text-slate-100">{s.title}</Text>
             {opts.done ? (
               <Tag
                 label={a.hoursVerified ? `${a.hours}h verified` : `${a.hours}h pending review`}
-                bg={a.hoursVerified ? C.greenLight : C.amberLight}
-                color={a.hoursVerified ? C.green : C.amber}
+                tone={a.hoursVerified ? 'green' : 'amber'}
               />
             ) : (
-              <Tag
-                label={a.status === 'approved' ? 'Confirmed' : 'Pending'}
-                bg={a.status === 'approved' ? C.greenLight : C.amberLight}
-                color={a.status === 'approved' ? C.green : C.amber}
-              />
+              <Tag label={a.status === 'approved' ? 'Confirmed' : 'Pending'} tone={a.status === 'approved' ? 'green' : 'amber'} />
             )}
           </View>
-          <View style={styles.metaItem}>
-            <MapPin size={11} color={C.gray400} />
-            <Text style={styles.metaText}>
+          <View className="flex-row items-center gap-1">
+            <MapPin size={11} color="#9ca3af" />
+            <Text className="flex-1 text-xs text-gray-400 dark:text-slate-500">
               {s.practice} · {s.location}
             </Text>
           </View>
-          <View style={styles.metaItem}>
-            <Clock size={11} color={C.gray400} />
-            <Text style={styles.metaText}>
+          <View className="flex-row items-center gap-1">
+            <Clock size={11} color="#9ca3af" />
+            <Text className="flex-1 text-xs text-gray-400 dark:text-slate-500">
               {s.date} · {timeBlockById(s.block).hours} · with {s.mentor}
             </Text>
           </View>
           {opts.canCheckIn && (
             <Pressable
-              style={styles.checkInBtn}
+              className="mt-2.5 self-start rounded-full bg-emerald-500 px-4 py-2 active:opacity-80"
               onPress={() => router.push({ pathname: '/shift-check-in', params: { app: a.id } })}
             >
-              <Text style={styles.checkInText}>Check In</Text>
+              <Text className="text-xs font-bold text-white">Check In</Text>
             </Pressable>
           )}
         </View>
-      </View>
+      </Card>
     );
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <BackHeader title="My Schedule" />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
+    <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
+      <ScrollView className="flex-1" contentContainerClassName="gap-6 px-5 py-4">
+        <PageTitle title="My Schedule" sub="Your upcoming shadowing shifts." left={<View className="flex-row items-center gap-2"><BackToHomeButton /><MenuButton /></View>} />
+
         {apps.length > 0 && healthMissing > 0 && (
-          <Pressable style={styles.healthBanner} onPress={() => router.push('/health')}>
-            <HeartPulse size={18} color="#D97706" />
-            <Text style={styles.healthText}>
-              <Text style={{ fontWeight: '700' }}>
+          <Pressable
+            className="flex-row items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5 dark:border-amber-900/60 dark:bg-amber-950/20"
+            onPress={() => router.push('/health')}
+          >
+            <HeartPulse size={18} color="#d97706" />
+            <Text className="flex-1 text-sm text-gray-700 dark:text-slate-300">
+              <Text className="font-bold">
                 {healthMissing} health document{healthMissing === 1 ? '' : 's'} still needed
               </Text>{' '}
               before your first shift. Tap to upload your physical, titers, and vaccine records.
@@ -91,16 +88,18 @@ export default function ScheduleScreen() {
         )}
 
         <View>
-          <Text style={styles.month}>UPCOMING</Text>
-          <View style={styles.cards}>
+          <SectionLabel>Upcoming</SectionLabel>
+          <View className="gap-3">
             {upcoming.length === 0 && (
-              <Pressable style={styles.emptyCard} onPress={() => router.push('/(tabs)/explore')}>
-                <Text style={styles.emptyText}>
+              <Card>
+                <Text className="text-sm text-gray-500 dark:text-slate-400">
                   Nothing scheduled yet.{' '}
-                  <Text style={{ fontWeight: '700', color: C.primary }}>Explore open shifts</Text>{' '}
+                  <Text className="font-bold text-blue-600 underline dark:text-blue-400" onPress={() => router.push('/(tabs)/explore')}>
+                    Explore open shifts
+                  </Text>{' '}
                   to apply.
                 </Text>
-              </Pressable>
+              </Card>
             )}
             {upcoming.map((a) => shiftCard(a, { canCheckIn: true }))}
           </View>
@@ -108,128 +107,18 @@ export default function ScheduleScreen() {
 
         {pending.length > 0 && (
           <View>
-            <Text style={styles.month}>AWAITING APPROVAL</Text>
-            <View style={styles.cards}>{pending.map((a) => shiftCard(a, {}))}</View>
+            <SectionLabel>Awaiting approval</SectionLabel>
+            <View className="gap-3">{pending.map((a) => shiftCard(a, {}))}</View>
           </View>
         )}
 
         {past.length > 0 && (
           <View>
-            <Text style={styles.month}>COMPLETED</Text>
-            <View style={styles.cards}>{past.map((a) => shiftCard(a, { done: true }))}</View>
+            <SectionLabel>Completed</SectionLabel>
+            <View className="gap-3">{past.map((a) => shiftCard(a, { done: true }))}</View>
           </View>
         )}
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.screenBg,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 20,
-  },
-  healthBanner: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'center',
-    backgroundColor: '#FFFBEB',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    borderRadius: 16,
-    padding: 14,
-  },
-  healthText: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-    color: C.gray700,
-  },
-  month: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: C.gray400,
-    letterSpacing: 2,
-    marginBottom: 10,
-  },
-  cards: {
-    gap: 12,
-  },
-  card: {
-    flexDirection: 'row',
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 16,
-    gap: 16,
-  },
-  emptyCard: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 16,
-  },
-  emptyText: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: C.gray500,
-  },
-  dateCol: {
-    alignItems: 'center',
-    width: 40,
-  },
-  weekday: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.gray400,
-    letterSpacing: 1,
-  },
-  day: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  cardBody: {
-    flex: 1,
-    gap: 4,
-  },
-  cardTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 2,
-  },
-  cardTitle: {
-    flex: 1,
-    fontWeight: '700',
-    fontSize: 14,
-    color: C.gray900,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  metaText: {
-    flex: 1,
-    fontSize: 12,
-    color: C.gray400,
-  },
-  checkInBtn: {
-    marginTop: 10,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: C.green,
-  },
-  checkInText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.white,
-  },
-});

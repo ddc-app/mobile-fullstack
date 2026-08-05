@@ -1,11 +1,10 @@
 import { useRouter } from 'expo-router';
 import { Mail } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader, Btn, Field } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { BackHeader, Btn, Field } from '@/components/ui';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -14,17 +13,19 @@ export default function ForgotPasswordScreen() {
 
   if (sent) {
     return (
-      <View style={[styles.container, styles.sentContainer, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={styles.sentBadge}>
-          <Mail size={44} color={C.primary} />
+      <View
+        className="flex-1 items-center bg-white px-5 pt-24 dark:bg-slate-950"
+        style={{ paddingBottom: insets.bottom + 24 }}
+      >
+        <View className="mb-5 h-24 w-24 items-center justify-center rounded-full bg-blue-50 dark:bg-blue-950/40">
+          <Mail size={44} color="#2563eb" />
         </View>
-        <Text style={styles.sentTitle}>Check your email</Text>
-        <Text style={styles.sentSub}>
-          We sent a password reset link to your email address. It may take a couple of minutes to
-          arrive.
+        <Text className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Check your email</Text>
+        <Text className="mt-2 text-center text-sm leading-relaxed text-gray-500 dark:text-slate-400">
+          We sent a password reset link to your email address. It may take a couple of minutes to arrive.
         </Text>
-        <View style={styles.spacer} />
-        <View style={styles.sentActions}>
+        <View className="flex-1" />
+        <View className="w-full gap-3">
           <Btn label="Back to Log In" onPress={() => router.back()} />
           <Btn label="Resend Email" variant="ghost" onPress={() => {}} />
         </View>
@@ -33,11 +34,11 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <BackHeader title="" />
-      <View style={styles.body}>
-        <Text style={styles.title}>Forgot Password</Text>
-        <Text style={styles.subtitle}>
+    <View className="flex-1 bg-white dark:bg-slate-950" style={{ paddingTop: insets.top }}>
+      <BackHeader onBack={() => router.back()} />
+      <View className="gap-4 px-5">
+        <Text className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Forgot Password</Text>
+        <Text className="-mt-2 text-sm leading-relaxed text-gray-500 dark:text-slate-400">
           Enter the email you signed up with and we&apos;ll send you a reset link.
         </Text>
         <Field label="Email" keyboardType="email-address" autoCapitalize="none" />
@@ -46,58 +47,3 @@ export default function ForgotPasswordScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-  },
-  body: {
-    paddingHorizontal: 20,
-    gap: 16,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: C.gray500,
-    lineHeight: 22,
-    marginTop: -8,
-  },
-  sentContainer: {
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 96,
-  },
-  sentActions: {
-    width: '100%',
-    gap: 12,
-  },
-  sentBadge: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.primaryLight,
-    marginBottom: 20,
-  },
-  sentTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  sentSub: {
-    fontSize: 14,
-    color: C.gray500,
-    marginTop: 8,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  spacer: {
-    flex: 1,
-  },
-});

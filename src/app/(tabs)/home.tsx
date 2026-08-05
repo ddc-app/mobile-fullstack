@@ -1,13 +1,15 @@
 import { useRouter } from 'expo-router';
 import { BadgeCheck, Bell, Calendar, ChevronRight, Clock, Users } from 'lucide-react-native';
-import { Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MenuButton } from '@/components/sidebar';
 import { Card, ProgressBar, SectionLabel, Tag } from '@/components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '@/constants/academy';
 import { useAssessmentResult } from '@/constants/assessment';
 import { STUDENT, liveShiftById, useApplications, useNotifications } from '@/constants/program';
 import { timeBlockById } from '@/constants/shifts';
+import { useIsDark } from '@/constants/theme-store';
 
 /** Icon tints, since lucide takes a color prop rather than a className. */
 const ICON = { light: '#9ca3af', dark: '#64748b' } as const;
@@ -15,7 +17,7 @@ const ICON = { light: '#9ca3af', dark: '#64748b' } as const;
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const dark = useColorScheme() === 'dark';
+  const dark = useIsDark();
   const muted = dark ? ICON.dark : ICON.light;
 
   const { progress } = useAcademyProgress();
@@ -45,6 +47,7 @@ export default function HomeScreen() {
         className="flex-row items-end gap-3 border-b border-gray-100 bg-white px-5 pb-5 dark:border-slate-800 dark:bg-slate-900"
         style={{ paddingTop: insets.top + 12 }}
       >
+        <MenuButton />
         <View className="flex-1">
           <Text className="text-sm text-gray-500 dark:text-slate-400">Good morning,</Text>
           <Text className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-slate-100">

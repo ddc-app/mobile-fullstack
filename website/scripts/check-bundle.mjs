@@ -13,8 +13,9 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const DIST = new URL('../dist/assets', import.meta.url).pathname;
+const DIST = fileURLToPath(new URL('../dist/assets', import.meta.url));
 const SENTINELS = [
   'ASSESSMENT_BANK',
   // First question of module 1 and a mid-bank prompt — stable bank content.
