@@ -31,6 +31,7 @@ import {
 } from './pages/Mentor';
 import { AskQuestion, MentorProfile, Mentors } from './pages/Mentors';
 import { MentorNotifications, StudentNotifications } from './pages/Notifications';
+import { ForgotPassword, ResetPassword, VerifyEmail } from './pages/EmailFlows';
 import { PublicNotFound, ShellNotFound } from './pages/NotFound';
 import { EditProfile, Portfolio, Profile } from './pages/Profile';
 import {
@@ -50,6 +51,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/signup" element={<SignUp />} />
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/account" element={<Account />} />

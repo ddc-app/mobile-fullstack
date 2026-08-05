@@ -159,6 +159,27 @@ export function login(email: string, password: string): Promise<TokenResponse> {
   return request<TokenResponse>('POST', '/auth/login', { email, password });
 }
 
+// --- Email verification & password reset ---
+
+/** Consume a verify-email link's token. */
+export function verifyEmail(token: string): Promise<{ detail: string }> {
+  return request('POST', '/auth/verify', { token });
+}
+
+/** Re-send the verification email for the logged-in account. */
+export function resendVerification(): Promise<{ detail: string }> {
+  return request('POST', '/auth/resend-verification');
+}
+
+/** Always resolves with the same message — never reveals whether the email exists. */
+export function forgotPassword(email: string): Promise<{ detail: string }> {
+  return request('POST', '/auth/forgot', { email });
+}
+
+export function resetPassword(token: string, newPassword: string): Promise<{ detail: string }> {
+  return request('POST', '/auth/reset', { token, new_password: newPassword });
+}
+
 // --- Me ---
 
 export interface Eligibility {

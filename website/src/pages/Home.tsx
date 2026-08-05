@@ -1,5 +1,8 @@
 import { BadgeCheck, Calendar, ChevronRight, Clock, Users } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+
+import { resendVerification } from '../lib/api';
 
 import { Card, ProgressBar, SectionLabel, Tag } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
@@ -9,6 +12,7 @@ import { timeBlockById, type TimeBlockId } from '../lib/shifts';
 import { useUser } from '../lib/user';
 
 export function Home() {
+  const [resent, setResent] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const user = useUser();
   const { progress } = useAcademyProgress();
   const modules = ACADEMY_MODULES.filter((m) => !m.assessment);
@@ -39,6 +43,25 @@ export function Home() {
             to {user.email} — learning and the assessment work without it, but shift applications
             need a verified address.
           </p>
+          <button
+            type="button"
+            onClick={() => {
+              setResent('sending');
+              resendVerification()
+                .then(() => setResent('sent'))
+                .catch(() => setResent('failed'));
+            }}
+            disabled={resent === 'sending' || resent === 'sent'}
+            className="mt-2 cursor-pointer text-sm font-bold text-blue-600 hover:underline disabled:cursor-default disabled:opacity-60 dark:text-blue-400"
+          >
+            {resent === 'sent'
+              ? 'Sent — check your inbox ✓'
+              : resent === 'sending'
+                ? 'Sending…'
+                : resent === 'failed'
+                  ? "Couldn't send — tap to retry"
+                  : 'Resend the email'}
+          </button>
         </div>
       )}
       <div className="grid gap-6 lg:grid-cols-3">

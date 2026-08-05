@@ -120,9 +120,12 @@ export function Login() {
       <div className="mt-4 flex flex-col gap-4">
         <Field label="Email" type="email" value={email} onChange={setEmail} />
         <Field label="Password" type="password" value={password} onChange={setPassword} />
-        <p className="-mt-1 cursor-pointer text-right text-sm font-semibold text-blue-600 dark:text-blue-400">
+        <Link
+          to="/forgot-password"
+          className="-mt-1 text-right text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
+        >
           Forgot password?
-        </p>
+        </Link>
         {error && <p className="text-sm font-semibold text-red-600 dark:text-red-400">{error}</p>}
         <Btn
           label={busy ? 'Logging in…' : `Log In as ${ROLES.find((r) => r.id === role)?.label}`}
