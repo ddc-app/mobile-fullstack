@@ -5,7 +5,6 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { DatePicker } from '../components/DatePicker';
 import { MyCalendar, ScheduleFab, useMyBookedDays } from '../components/MyCalendar';
 import { Btn, Card, PageTitle, SectionLabel } from '../components/ui';
-import { AGREEMENT_FORMS, useAgreementUploads } from '../lib/agreements';
 import {
   APPLICATION_STATUS_LABEL,
   formatPickedDate,
@@ -596,7 +595,9 @@ export function OpportunityDetail() {
             ))}
           </div>
           <p className="mt-3 text-xs text-gray-400 dark:text-slate-500">
-            You'll confirm the remaining items during your application.
+            Nothing to print or upload before applying — the agreements are
+            e-signed by email after your application is approved, and health
+            records are uploaded before your first shift.
           </p>
         </div>
 
@@ -684,23 +685,6 @@ export function OpportunityDetail() {
             </p>
             <Btn label="Back to Explore" variant="secondary" to="/app/explore" className="mt-3" />
           </div>
-        ) : reqs.eligible && reqs.missing_documents.length > 0 ? (
-          <div className="rounded-2xl bg-amber-50 p-4 text-center dark:bg-amber-950/30">
-            <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
-              One more step: your required documents
-            </p>
-            <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
-              Missing: {reqs.missing_documents.join(', ').replace(/_/g, ' ')}. Once they're in, you can apply.
-            </p>
-            <div className="mt-3 flex flex-col justify-center gap-2 sm:flex-row">
-              {(!reqs.hipaa_signed || (reqs.parent_consent_required && !reqs.parent_consent_signed)) && (
-                <Btn label="Sign Agreements" variant="secondary" to="/app/agreements" />
-              )}
-              {!reqs.vaccination_signed && (
-                <Btn label="Upload Health Records" variant="secondary" to="/app/health" />
-              )}
-            </div>
-          </div>
         ) : (
           <div className="rounded-2xl bg-gray-50 p-4 text-center dark:bg-slate-800/50">
             <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
@@ -728,9 +712,6 @@ export function OpportunityApplied() {
   const healthDone = ALL_HEALTH_REQUIREMENTS.filter((r) => healthDocs[r.id]).length;
   const healthTotal = ALL_HEALTH_REQUIREMENTS.length;
   const healthComplete = healthDone === healthTotal;
-  const agreementUploads = useAgreementUploads();
-  const agreementsDone = AGREEMENT_FORMS.filter((f) => agreementUploads[f.id]).length;
-  const agreementsComplete = agreementsDone === AGREEMENT_FORMS.length;
   const rows = [
     { label: 'Opportunity', value: state?.title ?? 'Shadowing shift' },
     { label: 'Location', value: state?.location ?? 'Partner practice' },
@@ -782,27 +763,18 @@ export function OpportunityApplied() {
           </p>
         </Link>
 
-        <Link
-          to="/app/agreements"
-          className={`mt-3 block w-full rounded-2xl border p-4 text-left transition-shadow hover:shadow-md ${
-            agreementsComplete
-              ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/20'
-              : 'border-amber-200 bg-amber-50/60 dark:border-amber-900/60 dark:bg-amber-950/20'
-          }`}
-        >
+        <div className="mt-3 block w-full rounded-2xl border border-blue-100 bg-blue-50/60 p-4 text-left dark:border-blue-900/60 dark:bg-blue-950/20">
           <p className="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-slate-100">
-            <FileSignature
-              size={16}
-              className={agreementsComplete ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}
-            />
-            {agreementsComplete ? 'Agreements signed and uploaded' : 'Sign your agreements'}
+            <FileSignature size={16} className="text-blue-600 dark:text-blue-400" />
+            Agreements are e-signed — nothing to print
           </p>
           <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-slate-400">
-            {agreementsComplete
-              ? 'Both signed forms are on file.'
-              : `${agreementsDone} of ${AGREEMENT_FORMS.length} uploaded. Download the consent & liability waiver and the HIPAA agreement, sign them with your parent or guardian, and upload them back.`}
+            Once the program approves this application, the consent &amp; HIPAA
+            packet goes out by email for electronic signature — to your parent
+            or guardian first if you're under 18, then you, then the practice.
+            Track it in My Requests.
           </p>
-        </Link>
+        </div>
 
         <div className="mt-6 flex w-full flex-col gap-3">
           <Btn label="Back to Explore" to="/app/explore" />
