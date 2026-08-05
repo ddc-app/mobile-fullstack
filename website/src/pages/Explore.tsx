@@ -398,6 +398,9 @@ export function Explore() {
           </div>
         </>
       )}
+      {/* The schedule toggle floats here too — the rail only appears once a
+          tier is open, but the calendar should be one tap away regardless. */}
+      <ScheduleFab bookings={booked} />
     </div>
   );
 }
