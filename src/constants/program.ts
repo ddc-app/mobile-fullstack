@@ -132,6 +132,11 @@ export interface LiveShift extends Shift {
   nextDate: string | null;
   bookingOpenThrough: string | null;
   isFull: boolean;
+  /** The whole-offering headcount cap — separate from and smaller than
+   *  per-day seats, and permanent for this offering once reached (unlike a
+   *  date filling up, which may reopen). */
+  studentsEnrolled: number;
+  studentsMax: number;
   /** Real ISO date for one-off shifts; `date` is display text. */
   shiftDate: string | null;
   recommended: boolean;
@@ -145,6 +150,8 @@ const NO_SERVER_EXTRAS = {
   nextDate: null,
   bookingOpenThrough: null,
   isFull: false,
+  studentsEnrolled: 0,
+  studentsMax: 0,
   shiftDate: null,
   recommended: false,
 } as const;
@@ -174,6 +181,8 @@ function toLiveShift(s: ApiShift): LiveShift {
     nextDate: s.next_available_date,
     bookingOpenThrough: s.booking_open_through,
     isFull: s.is_full,
+    studentsEnrolled: s.students_enrolled,
+    studentsMax: s.students_max,
     shiftDate: s.shift_date,
     recommended: s.recommended,
   };

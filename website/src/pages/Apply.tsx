@@ -15,9 +15,25 @@ import {
   type ApiShiftDetail,
 } from '../lib/api';
 import { APPLICATION_QUESTIONS } from '../lib/program';
-import { experienceById, timeBlockById, type ExperienceId, type TimeBlockId } from '../lib/shifts';
+import {
+  VISIT_BOUNDS,
+  experienceById,
+  timeBlockById,
+  type ExperienceId,
+  type TimeBlockId,
+} from '../lib/shifts';
 
 const ANSWER_MAX = 280;
+
+/** The server's whole-offering roster-cap message ("...maximum of 3
+ * students...") is the one apply-time rejection that isn't about the dates
+ * picked — no re-pick fixes it. There's no dedicated error code for it, but
+ * the message wording is stable and documented server-side, so matching on
+ * it is the cleanest signal available. */
+function isRosterCapError(message: string): boolean {
+  const m = message.toLowerCase();
+  return m.includes('maximum of') && m.includes('students');
+}
 
 const CONFIRMATIONS = [
   "I'll follow the dress code and wear closed-toe shoes",
@@ -47,6 +63,11 @@ export function ApplyForm() {
   const [showErrors, setShowErrors] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A roster-cap rejection ("...maximum of 3 students...") means this whole
+  // opportunity is closed, not that these particular dates went stale —
+  // retrying with different dates can't fix it, so resubmission is disabled
+  // instead of clearing picked dates for a fresh calendar re-pick.
+  const [rosterClosed, setRosterClosed] = useState(false);
 
   useEffect(() => {
     getShiftDetail(id ?? '')
@@ -65,8 +86,10 @@ export function ApplyForm() {
     (q) => q.required && !(answers[q.id] ?? '').trim(),
   );
   const allConfirmed = confirmed.every(Boolean);
-  // A site shift can't be submitted without dates — the server would 422.
-  const needsDate = detail?.site != null && pickedDates.length === 0;
+  // A site shift can't be submitted below its tier's minimum date count — the
+  // server would 422 (single-visit tiers: 1; longitudinal: 3-5).
+  const minVisitsNeeded = VISIT_BOUNDS[(detail?.experience ?? 'intro') as ExperienceId].min;
+  const needsDate = detail?.site != null && pickedDates.length < minVisitsNeeded;
   const needsParent =
     (detail?.requirements.parent_consent_required ?? false) &&
     (!parentName.trim() || !parentEmail.trim());
@@ -111,13 +134,17 @@ export function ApplyForm() {
         },
       });
     } catch (e) {
-      setServerError(
-        e instanceof ApiError ? e.message : 'Could not submit. Check your connection and try again.',
-      );
-      // 409/422 on a site shift means a date went stale (filled up, or the
-      // window moved). Clear them so the student re-picks from a fresh
-      // calendar instead of resubmitting the same dead days.
-      if (e instanceof ApiError && (e.status === 409 || e.status === 422) && detail.site) {
+      const message =
+        e instanceof ApiError ? e.message : 'Could not submit. Check your connection and try again.';
+      setServerError(message);
+      const rosterCap = e instanceof ApiError && isRosterCapError(message);
+      setRosterClosed(rosterCap);
+      // 409/422 on a site shift usually means a date went stale (filled up,
+      // or the window moved) — clear them so the student re-picks from a
+      // fresh calendar instead of resubmitting the same dead days. A
+      // roster-cap rejection is different: no date choice fixes it, so leave
+      // the picks alone (there's nothing to resubmit either way — see below).
+      if (e instanceof ApiError && (e.status === 409 || e.status === 422) && detail.site && !rosterCap) {
         setPickedDates([]);
       }
     } finally {
@@ -171,7 +198,9 @@ export function ApplyForm() {
     spots: detail.spots_remaining,
   };
   const site = detail.site;
-  const exp = experienceById((detail.experience ?? 'intro') as ExperienceId);
+  const experienceId = (detail.experience ?? 'intro') as ExperienceId;
+  const exp = experienceById(experienceId);
+  const bounds = VISIT_BOUNDS[experienceId];
   const block = timeBlockById((detail.block ?? 'morning') as TimeBlockId);
   const alreadyApplied = detail.already_applied;
 
@@ -219,7 +248,10 @@ export function ApplyForm() {
         {site && pickedDates.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-950/30">
             <p className="flex items-center gap-2 text-sm font-bold text-blue-800 dark:text-blue-200">
-              <Calendar size={15} /> {formatPickedDates(pickedDates)}
+              <Calendar size={15} />
+              {pickedDates.length > 1
+                ? `${pickedDates.length} visits: ${formatPickedDates(pickedDates)}`
+                : formatPickedDates(pickedDates)}
             </p>
             <button
               type="button"
@@ -233,7 +265,13 @@ export function ApplyForm() {
         {site && pickedDates.length === 0 && (
           <div className="mt-4">
             <SectionLabel>Pick your dates</SectionLabel>
-            <DatePicker slug={shift.id} value={pickedDates} onChange={setPickedDates} />
+            <DatePicker
+              slug={shift.id}
+              value={pickedDates}
+              onChange={setPickedDates}
+              minVisits={bounds.min}
+              maxVisits={bounds.max}
+            />
             <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
               Or go back to{' '}
               <Link
@@ -409,7 +447,9 @@ export function ApplyForm() {
           {showErrors && !ready && (
             <p className="mt-4 text-center text-sm font-semibold text-red-500">
               {needsDate
-                ? 'Pick at least one date to shadow.'
+                ? bounds.min > 1
+                  ? `Pick ${bounds.min} to ${bounds.max} dates to shadow.`
+                  : 'Pick at least one date to shadow.'
                 : missingAnswers.length > 0
                   ? 'Answer the required questions above, a sentence is enough.'
                   : 'Please confirm the items above to submit.'}
@@ -419,22 +459,34 @@ export function ApplyForm() {
             <p className="mt-4 text-center text-sm font-semibold text-red-500">{serverError}</p>
           )}
 
-          <button
-            type="button"
-            onClick={busy ? undefined : submit}
-            className={`mt-6 w-full cursor-pointer rounded-2xl px-5 py-3.5 text-sm font-bold text-white transition-all duration-200 ${
-              ready && !busy
-                ? 'bg-blue-600 hover:-translate-y-px hover:bg-blue-700 active:translate-y-0'
-                : 'bg-gray-300 dark:bg-slate-700'
-            }`}
-          >
-            {busy ? 'Submitting…' : 'Submit application'}
-          </button>
-          <p className="mt-3 text-center text-xs text-gray-400 dark:text-slate-500">
-            {shift.mentor
-              ? `Your answers go to the program admin and your mentor, ${shift.mentor}.`
-              : 'Your answers go to the program admin and the team hosting you.'}
-          </p>
+          {rosterClosed ? (
+            <>
+              <p className="mt-2 text-center text-xs text-gray-500 dark:text-slate-400">
+                Different dates won't change this — the opportunity's roster is
+                already full. Try another shift instead.
+              </p>
+              <Btn label="Back to Explore" to="/app/explore" className="mt-4" />
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={busy ? undefined : submit}
+                className={`mt-6 w-full cursor-pointer rounded-2xl px-5 py-3.5 text-sm font-bold text-white transition-all duration-200 ${
+                  ready && !busy
+                    ? 'bg-blue-600 hover:-translate-y-px hover:bg-blue-700 active:translate-y-0'
+                    : 'bg-gray-300 dark:bg-slate-700'
+                }`}
+              >
+                {busy ? 'Submitting…' : 'Submit application'}
+              </button>
+              <p className="mt-3 text-center text-xs text-gray-400 dark:text-slate-500">
+                {shift.mentor
+                  ? `Your answers go to the program admin and your mentor, ${shift.mentor}.`
+                  : 'Your answers go to the program admin and the team hosting you.'}
+              </p>
+            </>
+          )}
         </>
       )}
     </div>

@@ -406,6 +406,15 @@ export interface ApiShift {
   spots_remaining: number;
   spots_are_per_day: boolean;
   next_available_date: string | null;
+  // The whole-offering headcount cap — a SEPARATE, smaller ceiling from
+  // per-day seats: how many distinct students this offering will ever enroll
+  // across its entire run, regardless of which day they picked. is_full reads
+  // true when EITHER the per-day capacity is exhausted for the whole window OR
+  // this roster cap is hit, so a shift can show is_full: true with
+  // spots_remaining that would otherwise look nonzero — don't infer roster
+  // state from spots_remaining, the server already zeroes it out either way.
+  students_enrolled: number;
+  students_max: number;
   is_full: boolean;
   recommended: boolean;
 }

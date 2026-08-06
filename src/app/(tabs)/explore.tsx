@@ -114,10 +114,18 @@ function ShiftCard({ shift }: { shift: LiveShift }) {
             </Text>
           </View>
         </View>
-        {shift.spotsPerDay && (
-          <Text className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">
-            {shift.nextDate ? `Next open: ${formatPickedDate(shift.nextDate)}` : 'Fully booked'}
+        {shift.studentsEnrolled >= shift.studentsMax ? (
+          // The whole-offering roster cap — separate from per-day seats and
+          // permanent for this offering, unlike a date filling up.
+          <Text className="mt-2 text-xs font-bold text-gray-500 dark:text-slate-400">
+            Full — {shift.studentsMax} students already enrolled
           </Text>
+        ) : (
+          shift.spotsPerDay && (
+            <Text className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">
+              {shift.nextDate ? `Next open: ${formatPickedDate(shift.nextDate)}` : 'Fully booked'}
+            </Text>
+          )
         )}
       </Card>
     </Pressable>
@@ -132,10 +140,13 @@ export default function ExploreScreen() {
   // One tier open at a time; null = just the three boxes, nothing below.
   const [tier, setTier] = useState<ExperienceId | null>(null);
 
-  // Published shifts come from the backend (with live spots-remaining).
+  // Published shifts come from the backend (with live spots-remaining). Full
+  // shifts stay in the list — a card explains WHY (per-day full, might
+  // reopen tomorrow; or the roster cap, closed for good on this offering)
+  // rather than the shift silently vanishing.
   const load = useShiftsLoad();
-  const openShifts = useLiveShifts().filter((s) => s.status === 'open');
-  const shown = tier === null ? [] : openShifts.filter((s) => s.experience === tier);
+  const allShifts = useLiveShifts();
+  const shown = tier === null ? [] : allShifts.filter((s) => s.experience === tier);
   const tierName = tier ? (EXPERIENCES.find((e) => e.id === tier)?.name ?? tier) : '';
 
   return (

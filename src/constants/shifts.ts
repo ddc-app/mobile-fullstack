@@ -69,6 +69,23 @@ export function experienceById(id: ExperienceId): Experience {
   return EXPERIENCES.find((e) => e.id === id)!;
 }
 
+// ── Visit-count rules, by tier ───────────────────────────────────────────
+// Mirrors the backend's config.py (SINGLE_VISIT_TIERS_DATE_COUNT,
+// LONGITUDINAL_MIN_VISITS, LONGITUDINAL_MAX_VISITS) — the server enforces
+// these on POST /shifts/{slug}/applications; this is just so the calendar
+// and apply-button copy don't send the student toward a 422. Intro and
+// standard are single-visit sessions; longitudinal is a placement needing a
+// run of 3-5 visits.
+export const VISIT_BOUNDS: Record<ExperienceId, { min: number; max: number }> = {
+  intro: { min: 1, max: 1 },
+  standard: { min: 1, max: 1 },
+  longitudinal: { min: 3, max: 5 },
+};
+
+export function visitBoundsFor(id: ExperienceId): { min: number; max: number } {
+  return VISIT_BOUNDS[id] ?? VISIT_BOUNDS.intro;
+}
+
 // ── Shifts (placeholder data, edit freely) ─────────────────────────────────
 
 export interface Shift {

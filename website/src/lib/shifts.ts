@@ -76,6 +76,17 @@ export function experienceById(id: ExperienceId): Experience {
   return EXPERIENCES.find((e) => e.id === id)!;
 }
 
+// How many dates a single application must name, by tier — mirrors the
+// server's SINGLE_VISIT_TIERS_DATE_COUNT / LONGITUDINAL_MIN_VISITS /
+// LONGITUDINAL_MAX_VISITS (config.py), enforced server-side on apply. This is
+// the ONE place those numbers live on the frontend; the date picker and the
+// apply-button gating both read from here rather than hardcoding 1/3/5.
+export const VISIT_BOUNDS: Record<ExperienceId, { min: number; max: number }> = {
+  intro: { min: 1, max: 1 },
+  standard: { min: 1, max: 1 },
+  longitudinal: { min: 3, max: 5 },
+};
+
 // ── Shifts (placeholder data, edit freely) ─────────────────────────────────
 
 export interface Shift {

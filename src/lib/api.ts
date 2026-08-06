@@ -404,6 +404,11 @@ export interface ApiShift {
   spots_remaining: number;
   spots_are_per_day: boolean;
   next_available_date: string | null;
+  // The whole-offering headcount cap — a SEPARATE, smaller ceiling from
+  // spots_remaining/spots_total (which are per-day for site shifts): how many
+  // distinct students this offering will ever enroll across its entire run.
+  students_enrolled: number;
+  students_max: number;
   is_full: boolean;
   recommended: boolean;
 }

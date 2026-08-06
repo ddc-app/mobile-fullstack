@@ -46,12 +46,20 @@ export function DatePicker({
   slug,
   value,
   onChange,
+  minVisits,
+  maxVisits,
   className = '',
 }: {
   slug: string;
   /** Selected days, ISO, kept sorted. */
   value: string[];
   onChange: (dates: string[]) => void;
+  /** How many dates one application must name. Both undefined, or maxVisits
+   *  <= 1, means single-select (radio-button behavior: clicking a new day
+   *  REPLACES the current pick rather than toggling into an array). Above 1,
+   *  multi-select (today's toggle behavior), capped at maxVisits. */
+  minVisits?: number;
+  maxVisits?: number;
   className?: string;
 }) {
   const [month, setMonth] = useState<Date | null>(null);
@@ -171,8 +179,24 @@ export function DatePicker({
   })();
   const canGoForward = !bounds.end || firstOfMonth(addMonths(month, 1)) <= parseIso(bounds.end);
 
-  const toggle = (iso: string) =>
+  // Undefined/1 = radio-button behavior: one pick at a time, and clicking a
+  // new day replaces it. Above 1 = the original toggle-into-an-array behavior,
+  // capped at maxVisits below.
+  const singleSelect = !maxVisits || maxVisits <= 1;
+
+  const toggle = (iso: string) => {
+    if (singleSelect) {
+      onChange(value.includes(iso) ? [] : [iso]);
+      return;
+    }
     onChange(value.includes(iso) ? value.filter((v) => v !== iso) : [...value, iso].sort());
+  };
+
+  // In single-select mode the current pick is about to be REPLACED by
+  // whatever the student clicks next, so it must not count against its own
+  // week or the overall cap — otherwise the one day already selected blocks
+  // every other day from ever being clickable.
+  const consideredValue = singleSelect ? [] : value;
 
   const pagerBtn =
     'rounded-md p-1 text-gray-500 enabled:cursor-pointer enabled:hover:bg-gray-100 ' +
@@ -228,12 +252,18 @@ export function DatePicker({
             // The student's own limits: their filled weeks (counting existing
             // bookings AND the current selection) and the overall cap. A
             // selected day stays clickable so it can always be deselected.
-            const pickedThisWeek = value.filter((v) => mondayOf(v) === mondayOf(iso)).length;
+            const pickedThisWeek = consideredValue.filter((v) => mondayOf(v) === mondayOf(iso)).length;
             const weekBlocked =
               open && !selected && entry.week_remaining - pickedThisWeek <= 0;
             const capBlocked =
-              open && !selected && slotsRemaining !== null && value.length >= slotsRemaining;
-            const selectable = open && (selected || (!weekBlocked && !capBlocked));
+              open && !selected && slotsRemaining !== null && consideredValue.length >= slotsRemaining;
+            // Multi-select only: once the application's own visit cap is hit,
+            // stop offering more days (a selected day stays clickable so it
+            // can still be deselected).
+            const visitCapBlocked =
+              open && !selected && !singleSelect && !!maxVisits && value.length >= maxVisits;
+            const selectable =
+              open && (selected || (!weekBlocked && !capBlocked && !visitCapBlocked));
             const full = !outside && entry !== undefined && !entry.available;
             return (
               <button
@@ -248,9 +278,11 @@ export function DatePicker({
                       ? 'You can shadow at most 2 days per week'
                       : capBlocked
                         ? 'You can hold at most 10 upcoming shifts'
-                        : full
-                          ? 'Fully booked'
-                          : undefined
+                        : visitCapBlocked
+                          ? `You can pick at most ${maxVisits} dates for this application`
+                          : full
+                            ? 'Fully booked'
+                            : undefined
                 }
                 className="flex h-9 items-center justify-center"
               >
@@ -279,18 +311,27 @@ export function DatePicker({
           </p>
         )}
         {value.length > 0 && (
-          <div className="mt-1.5 flex items-center justify-between border-t border-gray-100 pt-2 text-xs dark:border-slate-800">
-            <span className="font-semibold text-blue-700 dark:text-blue-300">
-              {value.length} day{value.length > 1 ? 's' : ''} selected
-            </span>
-            <button
-              type="button"
-              onClick={() => onChange([])}
-              className="cursor-pointer font-semibold text-gray-500 underline dark:text-slate-400"
-            >
-              Clear
-            </button>
-          </div>
+          <>
+            <div className="mt-1.5 flex items-center justify-between border-t border-gray-100 pt-2 text-xs dark:border-slate-800">
+              <span className="font-semibold text-blue-700 dark:text-blue-300">
+                {!singleSelect && minVisits && maxVisits
+                  ? `${value.length} of ${minVisits}-${maxVisits} visits selected`
+                  : `${value.length} day${value.length > 1 ? 's' : ''} selected`}
+              </span>
+              <button
+                type="button"
+                onClick={() => onChange([])}
+                className="cursor-pointer font-semibold text-gray-500 underline dark:text-slate-400"
+              >
+                Clear
+              </button>
+            </div>
+            {!singleSelect && minVisits !== undefined && value.length < minVisits && (
+              <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                Pick at least {minVisits} to continue
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>

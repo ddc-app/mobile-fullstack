@@ -20,6 +20,7 @@ import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import {
   EXPERIENCES,
   STATIC_REQUIREMENTS,
+  VISIT_BOUNDS,
   experienceById,
   type DayCode,
   type ExperienceId,
@@ -52,6 +53,9 @@ function toShift(s: ApiShift): Shift & {
   spotsPerDay: boolean;
   nextDate: string | null;
   bookingOpenThrough: string | null;
+  isFull: boolean;
+  studentsEnrolled: number;
+  studentsMax: number;
 } {
   return {
     id: s.id,
@@ -73,6 +77,11 @@ function toShift(s: ApiShift): Shift & {
     spotsPerDay: s.spots_are_per_day,
     nextDate: s.next_available_date,
     bookingOpenThrough: s.booking_open_through,
+    // The whole-offering roster cap — separate from (and can be full even
+    // when) per-day capacity looks open. See ApiShift.students_enrolled.
+    isFull: s.is_full,
+    studentsEnrolled: s.students_enrolled,
+    studentsMax: s.students_max,
   };
 }
 
@@ -111,6 +120,13 @@ function ShiftCard({ shift }: { shift: UiShift }) {
   const window = shift.bookingOpenThrough
     ? `Booking open through ${formatPickedDate(shift.bookingOpenThrough, { noWeekday: true })}`
     : formatWindow(shift.availableFrom, shift.availableUntil);
+  // Full for two DIFFERENT reasons, and they read differently to a student:
+  // the roster cap is a small-cohort ceiling that never reopens for this
+  // offering; per-day capacity can free up tomorrow. Don't infer roster-full
+  // from spots_remaining/nextDate — the server already zeroes those out
+  // either way, so only students_enrolled vs students_max tells them apart.
+  const rosterFull = shift.isFull && shift.studentsEnrolled >= shift.studentsMax;
+  const dateFull = shift.isFull && !rosterFull;
   return (
     <Link to={`/app/opportunity/${shift.id}`} className="block h-full">
       <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
@@ -144,12 +160,18 @@ function ShiftCard({ shift }: { shift: UiShift }) {
             {shift.spotsPerDay ? ' per day' : ''}
           </span>
         </div>
-        {shift.spotsPerDay && (
-          <p className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">
-            {shift.nextDate
-              ? `Next open: ${formatPickedDate(shift.nextDate)}`
-              : 'Fully booked'}
+        {rosterFull ? (
+          <p className="mt-2 text-xs font-bold text-gray-500 dark:text-slate-400">
+            Full — {shift.studentsMax} students already enrolled
           </p>
+        ) : shift.spotsPerDay ? (
+          <p className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">
+            {dateFull ? 'Fully booked' : shift.nextDate ? `Next open: ${formatPickedDate(shift.nextDate)}` : null}
+          </p>
+        ) : (
+          dateFull && (
+            <p className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">This shift is full</p>
+          )
         )}
       </Card>
     </Link>
@@ -288,10 +310,13 @@ export function Explore() {
   // One tier open at a time; null = just the three boxes, nothing below.
   const [tier, setTier] = useState<ExperienceId | null>(null);
 
-  // Published shifts come from the backend (with live spots-remaining).
+  // Published shifts come from the backend (with live spots-remaining). Full
+  // shifts still show — the roster cap can be permanently closed for this
+  // offering, and a card explaining that is more useful than the shift just
+  // vanishing (per-day-full ones may open again tomorrow).
   useEffect(() => {
     getShifts()
-      .then((list) => setOpenShifts(list.filter((s) => !s.is_full).map(toShift)))
+      .then((list) => setOpenShifts(list.map(toShift)))
       .catch(() => {});
   }, []);
 
@@ -453,6 +478,12 @@ export function OpportunityDetail() {
     ? `Booking open through ${formatPickedDate(shift.bookingOpenThrough, { noWeekday: true })}`
     : formatWindow(shift.availableFrom, shift.availableUntil);
   const reqs = detail.requirements;
+  const bounds = VISIT_BOUNDS[shift.experience];
+  const isLongitudinal = shift.experience === 'longitudinal';
+  // A site shift can't be submitted until the application names at least
+  // `bounds.min` dates — below that the apply button would just eat a 422.
+  const needsMoreDates = site != null && pickedDates.length < bounds.min;
+  const rosterFull = detail.is_full && detail.students_enrolled >= detail.students_max;
 
   const autoRequirements = [
     { label: 'Completed Shadow360 modules', done: reqs.modules_complete, to: '/app/learn' },
@@ -544,7 +575,10 @@ export function OpportunityDetail() {
           <div>
             <SectionLabel>Pick your dates</SectionLabel>
             <p className="mb-3 text-sm text-gray-600 dark:text-slate-400">
-              Choose one or more days you'd like to shadow. {site.short_name} takes{' '}
+              {isLongitudinal
+                ? `This is a placement — pick ${bounds.min} to ${bounds.max} days you'll return for continuity of care. `
+                : "Choose the one day you'd like to shadow. "}
+              {site.short_name} takes{' '}
               {detail.spots_total} student{detail.spots_total > 1 ? 's' : ''} per day — greyed-out
               days are weekends, holidays, or already taken.
             </p>
@@ -557,7 +591,13 @@ export function OpportunityDetail() {
                 , and a new day opens every day after that.
               </p>
             )}
-            <DatePicker slug={shift.id} value={pickedDates} onChange={setPickedDates} />
+            <DatePicker
+              slug={shift.id}
+              value={pickedDates}
+              onChange={setPickedDates}
+              minVisits={bounds.min}
+              maxVisits={bounds.max}
+            />
             {pickedDates.length > 0 && (
               <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-300">
                 <Calendar size={15} /> {formatPickedDates(pickedDates)} · {site.opens_at}–
@@ -648,12 +688,14 @@ export function OpportunityDetail() {
             <Btn label="Go to My Requests" variant="secondary" to="/app/applications" className="mt-3" />
           </div>
         ) : detail.can_apply ? (
-          /* A site shift can't be applied to without dates — don't offer a
-             button that would 422 at the gate. */
-          site && pickedDates.length === 0 ? (
+          /* A site shift can't be applied to below its tier's minimum date
+             count — don't offer a button that would 422 at the gate. */
+          needsMoreDates ? (
             <div className="rounded-2xl bg-blue-50 p-4 text-center dark:bg-blue-950/30">
               <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">
-                Pick at least one date above to continue
+                {bounds.min > 1
+                  ? `Pick ${bounds.min} to ${bounds.max} dates to continue`
+                  : 'Pick at least one date above to continue'}
               </p>
               <p className="mt-1 text-xs text-blue-700/80 dark:text-blue-300/80">
                 You'll confirm them on the next screen — nothing is booked yet.
@@ -662,7 +704,7 @@ export function OpportunityDetail() {
           ) : (
             <Btn
               label={
-                pickedDates.length === 0
+                !site
                   ? 'Apply Now'
                   : pickedDates.length === 1
                     ? `Apply for ${formatPickedDate(pickedDates[0])}`
@@ -678,10 +720,16 @@ export function OpportunityDetail() {
         ) : detail.is_full ? (
           <div className="rounded-2xl bg-gray-50 p-4 text-center dark:bg-slate-800/50">
             <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
-              {site ? 'Every date on this shift is taken' : 'This shift is full'}
+              {rosterFull
+                ? `Full — ${detail.students_max} students already enrolled`
+                : site
+                  ? 'Every date on this shift is taken'
+                  : 'This shift is full'}
             </p>
             <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
-              New shifts open all the time — keep an eye on Explore.
+              {rosterFull
+                ? "This opportunity's roster is closed for good — check other shifts."
+                : 'New shifts open all the time — keep an eye on Explore.'}
             </p>
             <Btn label="Back to Explore" variant="secondary" to="/app/explore" className="mt-3" />
           </div>

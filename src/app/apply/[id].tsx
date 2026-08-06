@@ -8,7 +8,13 @@ import { DatePicker } from '@/components/date-picker';
 import { BackHeader, Btn, Card, PageTitle, SectionLabel } from '@/components/ui';
 import { formatPickedDates } from '@/constants/dates';
 import { APPLICATION_QUESTIONS, submitApplication } from '@/constants/program';
-import { experienceById, timeBlockById, type ExperienceId, type TimeBlockId } from '@/constants/shifts';
+import {
+  experienceById,
+  timeBlockById,
+  visitBoundsFor,
+  type ExperienceId,
+  type TimeBlockId,
+} from '@/constants/shifts';
 import { ApiError, getShiftDetail, shiftHasPassed, type ApiShiftDetail } from '@/lib/api';
 
 const ANSWER_MAX = 280;
@@ -35,6 +41,10 @@ export default function ApplyScreen() {
   const [confirmed, setConfirmed] = useState<boolean[]>(CONFIRMATIONS.map(() => false));
   const [showErrors, setShowErrors] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  // Set when the server rejects the submit for the whole-offering roster cap
+  // (message mentions "students" / "maximum of") rather than a stale date —
+  // that's not fixable by re-picking dates, the opportunity is just closed.
+  const [rosterClosed, setRosterClosed] = useState(false);
   // Submitting is a real network round-trip; without this a double-tap fires
   // submit twice and pushes the confirmation screen twice.
   const [busy, setBusy] = useState(false);
@@ -55,8 +65,14 @@ export default function ApplyScreen() {
 
   const missingAnswers = APPLICATION_QUESTIONS.filter((q) => q.required && !(answers[q.id] ?? '').trim());
   const allConfirmed = confirmed.every(Boolean);
-  // A site shift can't be submitted without dates — the server would 422.
-  const needsDate = detail?.site != null && pickedDates.length === 0;
+  // Visit-count rules per tier (server-enforced at apply — see VISIT_BOUNDS):
+  // intro/standard need exactly one date, longitudinal needs 3-5.
+  const { min: minVisits, max: maxVisits } = visitBoundsFor(
+    (detail?.experience ?? 'intro') as ExperienceId,
+  );
+  // A site shift can't be submitted without enough dates for its tier — the
+  // server would 422.
+  const needsDate = detail?.site != null && pickedDates.length < minVisits;
   const ready = missingAnswers.length === 0 && allConfirmed && !needsDate;
 
   const submit = async () => {
@@ -96,14 +112,23 @@ export default function ApplyScreen() {
         },
       });
     } catch (e) {
-      setServerError(
-        e instanceof ApiError ? e.message : 'Could not submit. Check your connection and try again.',
-      );
-      // 409/422 on a site shift means a date went stale (filled up, or the
-      // window moved). Clear them so the student re-picks from a fresh
-      // calendar instead of resubmitting the same dead days.
+      const message =
+        e instanceof ApiError ? e.message : 'Could not submit. Check your connection and try again.';
+      setServerError(message);
       if (e instanceof ApiError && (e.status === 409 || e.status === 422) && detail.site) {
-        setPickedDates([]);
+        // The roster cap (whole-offering headcount, distinct from per-day
+        // seats): the backend's message names it ("...maximum of N
+        // students..."). That's not a stale-calendar problem — the whole
+        // opportunity is closed, so don't invite a retry with different
+        // dates, just point the student back to Explore.
+        if (/\bstudents\b|\bmaximum of\b/i.test(message)) {
+          setRosterClosed(true);
+        } else {
+          // Otherwise a date itself went stale (filled up, or the window
+          // moved). Clear it so the student re-picks from a fresh calendar
+          // instead of resubmitting the same dead day.
+          setPickedDates([]);
+        }
       }
     } finally {
       setBusy(false);
@@ -229,8 +254,9 @@ export default function ApplyScreen() {
             )}
           </View>
 
-          {/* The chosen days, or the picker when we arrived without any. */}
-          {site && pickedDates.length > 0 && (
+          {/* The chosen days (once there are enough for this tier), or the
+              picker when we arrived without any / without enough yet. */}
+          {site && pickedDates.length >= minVisits && (
             <View className="mt-4 flex-row flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-950/30">
               <View className="flex-1 flex-row items-center gap-2">
                 <Calendar size={15} color="#1e40af" />
@@ -245,10 +271,16 @@ export default function ApplyScreen() {
               </Pressable>
             </View>
           )}
-          {site && pickedDates.length === 0 && !alreadyApplied && (
+          {site && pickedDates.length < minVisits && !alreadyApplied && (
             <View className="mt-4">
               <SectionLabel>Pick your dates</SectionLabel>
-              <DatePicker slug={detail.id} value={pickedDates} onChange={setPickedDates} />
+              <DatePicker
+                slug={detail.id}
+                value={pickedDates}
+                onChange={setPickedDates}
+                minVisits={minVisits}
+                maxVisits={maxVisits}
+              />
               <Text className="mt-2 text-xs text-gray-500 dark:text-slate-400">
                 Or go back to{' '}
                 <Text
@@ -330,33 +362,51 @@ export default function ApplyScreen() {
               })}
             </Card>
 
-            {showErrors && !ready && (
-              <Text className="text-center text-sm font-semibold text-red-500">
-                {needsDate
-                  ? 'Pick at least one date to shadow.'
-                  : missingAnswers.length > 0
-                    ? 'Answer the required questions above, a sentence is enough.'
-                    : 'Please confirm the items above to submit.'}
-              </Text>
-            )}
-            {serverError && (
-              <Text className="text-center text-sm font-semibold text-red-500">{serverError}</Text>
-            )}
+            {rosterClosed ? (
+              <Card className="items-center gap-1.5">
+                <Text className="text-center text-sm font-bold text-gray-700 dark:text-slate-300">
+                  {serverError}
+                </Text>
+                <Btn
+                  label="Back to Explore"
+                  variant="secondary"
+                  onPress={() => router.push('/(tabs)/explore')}
+                  className="mt-1 w-full"
+                />
+              </Card>
+            ) : (
+              <>
+                {showErrors && !ready && (
+                  <Text className="text-center text-sm font-semibold text-red-500">
+                    {needsDate
+                      ? maxVisits > 1
+                        ? `Pick ${minVisits} to ${maxVisits} dates to shadow.`
+                        : 'Pick a date to shadow.'
+                      : missingAnswers.length > 0
+                        ? 'Answer the required questions above, a sentence is enough.'
+                        : 'Please confirm the items above to submit.'}
+                  </Text>
+                )}
+                {serverError && (
+                  <Text className="text-center text-sm font-semibold text-red-500">{serverError}</Text>
+                )}
 
-            <Pressable
-              onPress={submit}
-              disabled={busy}
-              className={`items-center rounded-2xl py-3.5 ${ready && !busy ? 'bg-blue-600 active:opacity-90' : 'bg-gray-300 dark:bg-slate-700'}`}
-            >
-              <Text className="text-sm font-bold text-white">
-                {busy ? 'Submitting…' : 'Submit application'}
-              </Text>
-            </Pressable>
-            <Text className="text-center text-xs text-gray-400 dark:text-slate-500">
-              {detail.mentor
-                ? `Your answers go to the program admin and your mentor, ${detail.mentor}.`
-                : 'Your answers go to the program admin and the team hosting you.'}
-            </Text>
+                <Pressable
+                  onPress={submit}
+                  disabled={busy}
+                  className={`items-center rounded-2xl py-3.5 ${ready && !busy ? 'bg-blue-600 active:opacity-90' : 'bg-gray-300 dark:bg-slate-700'}`}
+                >
+                  <Text className="text-sm font-bold text-white">
+                    {busy ? 'Submitting…' : 'Submit application'}
+                  </Text>
+                </Pressable>
+                <Text className="text-center text-xs text-gray-400 dark:text-slate-500">
+                  {detail.mentor
+                    ? `Your answers go to the program admin and your mentor, ${detail.mentor}.`
+                    : 'Your answers go to the program admin and the team hosting you.'}
+                </Text>
+              </>
+            )}
           </>
         )}
       </ScrollView>

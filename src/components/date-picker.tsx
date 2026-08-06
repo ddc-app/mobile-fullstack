@@ -42,14 +42,25 @@ export function DatePicker({
   slug,
   value,
   onChange,
+  minVisits,
+  maxVisits,
   className = '',
 }: {
   slug: string;
   /** Selected days, ISO, kept sorted. */
   value: string[];
   onChange: (dates: string[]) => void;
+  /**
+   * How many dates one application on this shift must name. Both undefined
+   * (or maxVisits <= 1) mean single-select: tapping a day REPLACES the
+   * selection, radio-button style. maxVisits > 1 means multi-select capped
+   * at that many picks, with minVisits driving the "pick at least N" hint.
+   */
+  minVisits?: number;
+  maxVisits?: number;
   className?: string;
 }) {
+  const isMulti = (maxVisits ?? 1) > 1;
   const dark = useIsDark();
   const [month, setMonth] = useState<Date | null>(null);
   const [days, setDays] = useState<Record<string, ApiDayAvailability>>({});
@@ -200,12 +211,14 @@ export function DatePicker({
     if (value.includes(iso)) {
       setNotice(null);
       onChange(value.filter((v) => v !== iso));
-    } else {
-      setNotice(
-        `${entry.spots_remaining} of ${entry.spots_total} spot${entry.spots_total > 1 ? 's' : ''} left`,
-      );
-      onChange([...value, iso].sort());
+      return;
     }
+    setNotice(
+      `${entry.spots_remaining} of ${entry.spots_total} spot${entry.spots_total > 1 ? 's' : ''} left`,
+    );
+    // Single-select: a new tap REPLACES the pick rather than joining it —
+    // radio-button behavior, no toggling into an array.
+    onChange(isMulti ? [...value, iso].sort() : [iso]);
   };
 
   return (
@@ -261,15 +274,23 @@ export function DatePicker({
               open && !selected && entry != null && entry.week_remaining - pickedThisWeek <= 0;
             const capBlocked =
               open && !selected && slotsRemaining !== null && value.length >= slotsRemaining;
-            const selectable = open && (selected || (!weekBlocked && !capBlocked));
+            // Multi-select shifts (longitudinal) stop offering new days once
+            // this application has already named maxVisits — the picker
+            // never lets a single application over-name what the server
+            // would 422 on.
+            const tierCapBlocked =
+              open && !selected && isMulti && maxVisits !== undefined && value.length >= maxVisits;
+            const selectable = open && (selected || (!weekBlocked && !capBlocked && !tierCapBlocked));
 
             const reason = weekBlocked
               ? WEEK_CAP_MESSAGE
               : capBlocked
                 ? SHIFT_CAP_MESSAGE
-                : full
-                  ? FULL_MESSAGE
-                  : null;
+                : tierCapBlocked
+                  ? `You can pick at most ${maxVisits} visits for this shift`
+                  : full
+                    ? FULL_MESSAGE
+                    : null;
 
             return (
               <Pressable
@@ -326,22 +347,35 @@ export function DatePicker({
           </Text>
         )}
 
-        {value.length > 0 && (
-          <View className="mt-1.5 flex-row items-center justify-between border-t border-gray-100 pt-2 dark:border-slate-800">
-            <Text className="text-xs font-semibold text-blue-700 dark:text-blue-300">
-              {value.length} day{value.length > 1 ? 's' : ''} selected
-            </Text>
-            <Pressable
-              onPress={() => {
-                setNotice(null);
-                onChange([]);
-              }}
-              className="active:opacity-70"
-            >
-              <Text className="text-xs font-semibold text-gray-500 underline dark:text-slate-400">
-                Clear
+        {(value.length > 0 || (minVisits !== undefined && value.length < minVisits)) && (
+          <View className="mt-1.5 border-t border-gray-100 pt-2 dark:border-slate-800">
+            {value.length > 0 && (
+              <View className="flex-row items-center justify-between">
+                <Text className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+                  {minVisits !== undefined && maxVisits !== undefined
+                    ? `${value.length} of ${minVisits}-${maxVisits} visits selected`
+                    : `${value.length} day${value.length > 1 ? 's' : ''} selected`}
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    setNotice(null);
+                    onChange([]);
+                  }}
+                  className="active:opacity-70"
+                >
+                  <Text className="text-xs font-semibold text-gray-500 underline dark:text-slate-400">
+                    Clear
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+            {minVisits !== undefined && value.length < minVisits && (
+              <Text
+                className={`text-xs font-semibold text-amber-700 dark:text-amber-400 ${value.length > 0 ? 'mt-1' : ''}`}
+              >
+                Pick at least {minVisits} to continue
               </Text>
-            </Pressable>
+            )}
           </View>
         )}
       </View>
