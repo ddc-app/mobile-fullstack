@@ -1,10 +1,11 @@
-import { CheckCircle, Download, Share2, Star } from 'lucide-react';
+import { CheckCircle, Download, FileSignature, HeartPulse, Share2, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { Av, Btn, Card, PageTitle, ProgressBar, SectionLabel, Tag } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { TRACKS } from '../lib/data';
+import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import { loadResult } from '../lib/assessment';
 import {
   ApiError,
@@ -115,9 +116,55 @@ export function Profile() {
             </div>
             <ProgressBar pct={trackPct} />
           </Card>
+          <BeforeYourFirstShift />
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * The durable way into health records and agreements.
+ *
+ * Both pages used to be reachable ONLY from the Schedule nudge (which hides
+ * until you've applied to a shift) and the post-apply screen — so a student
+ * who hadn't applied yet had no route to them at all, and no way back to a
+ * record they'd already started. The app has always had these buttons on
+ * Profile; the website should match.
+ */
+function BeforeYourFirstShift() {
+  const accepted = Object.keys(useHealthDocs()).length;
+  const total = ALL_HEALTH_REQUIREMENTS.length;
+  return (
+    <Card>
+      <SectionLabel>Before your first shift</SectionLabel>
+      <div className="flex flex-col gap-3">
+        <Link
+          to="/app/health"
+          className="flex items-center gap-3 rounded-2xl bg-gray-50 p-3 transition-shadow hover:shadow-md dark:bg-slate-800/50"
+        >
+          <HeartPulse size={17} className="shrink-0 text-blue-600 dark:text-blue-400" />
+          <div className="flex-1">
+            <p className="text-sm font-bold text-gray-900 dark:text-slate-100">Health records</p>
+            <p className="text-xs text-gray-500 dark:text-slate-400">
+              Physical, titers, and vaccine records — {accepted} of {total} accepted.
+            </p>
+          </div>
+        </Link>
+        <Link
+          to="/app/agreements"
+          className="flex items-center gap-3 rounded-2xl bg-gray-50 p-3 transition-shadow hover:shadow-md dark:bg-slate-800/50"
+        >
+          <FileSignature size={17} className="shrink-0 text-blue-600 dark:text-blue-400" />
+          <div className="flex-1">
+            <p className="text-sm font-bold text-gray-900 dark:text-slate-100">Agreements</p>
+            <p className="text-xs text-gray-500 dark:text-slate-400">
+              Consent and HIPAA — e-signed by email after a shift is approved.
+            </p>
+          </div>
+        </Link>
+      </div>
+    </Card>
   );
 }
 
