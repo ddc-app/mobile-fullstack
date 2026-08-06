@@ -691,3 +691,20 @@ export function askQuestion(mentorSlug: string, text: string): Promise<Question>
 export function getMyQuestions(): Promise<Question[]> {
   return request<Question[]>('GET', '/me/questions');
 }
+
+// ── AI Advisor ──────────────────────────────────────────────────────────────
+// Stateless: the server holds no conversation memory, so every call resends
+// the transcript so far as `history`. The server trims to its own last-N
+// turns regardless of what's sent — don't pre-trim client-side.
+
+export interface AdvisorTurn {
+  role: 'user' | 'model';
+  text: string;
+}
+
+export function sendAdvisorMessage(
+  message: string,
+  history: AdvisorTurn[],
+): Promise<{ reply: string }> {
+  return request('POST', '/me/advisor/chat', { message, history });
+}

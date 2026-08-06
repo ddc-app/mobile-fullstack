@@ -980,3 +980,20 @@ export function adminDeleteShiftDay(
 ): Promise<{ slug: string; date: string; canceled_bookings: number }> {
   return request('DELETE', `/shifts/${slug}/days/${isoDate}`);
 }
+
+// --- AI Advisor ---
+// Stateless: the server has no conversation memory, so every call resends the
+// transcript so far as `history`. The server itself trims to the last 20
+// turns; send the whole thing you have, don't pre-trim client-side.
+
+export interface AdvisorTurn {
+  role: 'user' | 'model';
+  text: string;
+}
+
+export function sendAdvisorMessage(
+  message: string,
+  history: AdvisorTurn[],
+): Promise<{ reply: string }> {
+  return request('POST', '/me/advisor/chat', { message, history });
+}

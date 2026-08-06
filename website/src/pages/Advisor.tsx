@@ -1,6 +1,7 @@
 import { Send, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { ApiError, sendAdvisorMessage, type AdvisorTurn } from '../lib/api';
 import { currentUser } from '../lib/user';
 
 type Msg = { from: 'ai' | 'user'; text: string };
@@ -12,37 +13,40 @@ const INITIAL_MESSAGES = (): Msg[] => [
     from: 'ai',
     text: `Hi ${firstName()}! I'm your AI Advisor. I'm here to help you navigate your healthcare career journey. What's on your mind?`,
   },
-  { from: 'user', text: "I'm not sure if I should focus on emergency medicine or pediatrics." },
-  {
-    from: 'ai',
-    text: "Both are incredibly rewarding! Based on your interest profile, you've bookmarked both. Have you had a chance to shadow in either specialty yet?",
-  },
 ];
 
 const CHIPS = ['What careers fit me?', 'How do I prepare?', 'Tell me about pediatrics'];
 
+/** Local `Msg` -> API `AdvisorTurn` shape for the resent transcript. */
+const toHistory = (msgs: Msg[]): AdvisorTurn[] =>
+  msgs.map((m) => ({ role: m.from === 'user' ? 'user' : 'model', text: m.text }));
+
 export function Advisor() {
   const [msgs, setMsgs] = useState<Msg[]>(() => INITIAL_MESSAGES());
   const [input, setInput] = useState('');
+  const [thinking, setThinking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [msgs]);
+  }, [msgs, thinking]);
 
-  const send = (text: string) => {
-    if (!text.trim()) return;
+  const send = async (text: string) => {
+    if (!text.trim() || thinking) return;
+    const history = toHistory(msgs);
     setMsgs((m) => [...m, { from: 'user', text }]);
     setInput('');
-    setTimeout(() => {
-      setMsgs((m) => [
-        ...m,
-        {
-          from: 'ai',
-          text: 'Great question! Let me help you think through that. Based on your profile, here are some things to consider...',
-        },
-      ]);
-    }, 600);
+    setThinking(true);
+    try {
+      const { reply } = await sendAdvisorMessage(text, history);
+      setMsgs((m) => [...m, { from: 'ai', text: reply }]);
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : 'Something went wrong reaching the advisor. Try again.';
+      setMsgs((m) => [...m, { from: 'ai', text: message }]);
+    } finally {
+      setThinking(false);
+    }
   };
 
   return (
@@ -71,6 +75,15 @@ export function Advisor() {
               </div>
             </div>
           ))}
+          {thinking && (
+            <div className="flex justify-start">
+              <div className="flex items-center gap-1 rounded-[18px_18px_18px_4px] bg-gray-100 dark:bg-slate-800 px-4 py-3">
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 dark:bg-slate-500 [animation-delay:-0.3s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 dark:bg-slate-500 [animation-delay:-0.15s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 dark:bg-slate-500" />
+              </div>
+            </div>
+          )}
           <div ref={endRef} />
         </div>
       </div>
@@ -80,7 +93,8 @@ export function Advisor() {
             key={c}
             type="button"
             onClick={() => send(c)}
-            className="cursor-pointer rounded-full bg-blue-50 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40"
+            disabled={thinking}
+            className="cursor-pointer rounded-full bg-blue-50 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {c}
           </button>
@@ -91,13 +105,15 @@ export function Advisor() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && send(input)}
-          placeholder="Ask anything..."
-          className="flex-1 rounded-full bg-gray-100 dark:bg-slate-800 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder={thinking ? 'Waiting for a reply…' : 'Ask anything...'}
+          disabled={thinking}
+          className="flex-1 rounded-full bg-gray-100 dark:bg-slate-800 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
         />
         <button
           type="button"
           onClick={() => send(input)}
-          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700"
+          disabled={thinking}
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send size={15} className="text-white" />
         </button>
