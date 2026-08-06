@@ -2,11 +2,13 @@
  * Health / immunization requirements students must upload before their first
  * shift. Item list adapted from the practice's requirements checklist (RSOM).
  *
- * Demo note: the browser can't durably store PDFs, so we persist checklist
- * state (file name, size, date) only. Real file storage arrives with the
- * backend (S3 or similar) and maps to the DOCUMENT table in the schema plan.
+ * The SERVER owns the list of what is required (`health_requirements.py`) and
+ * the state of each record. This module owns only the display grouping and the
+ * long descriptions, which the API does not send.
  */
-import { createStore } from './store';
+import { useEffect, useState } from 'react';
+
+import { getHealthStatus } from './api';
 
 export interface HealthRequirement {
   id: string;
@@ -72,33 +74,61 @@ export const HEALTH_GROUPS: HealthGroup[] = [
 
 export const ALL_HEALTH_REQUIREMENTS = HEALTH_GROUPS.flatMap((g) => g.items);
 
-export interface HealthUpload {
+// ── Cleared requirements, server-backed ─────────────────────────────────────
+// Other screens ask one question of this module: which requirements are DONE?
+// "Done" means a reviewer accepted the record — an upload sitting in review
+// still blocks the first shift, so it must not count here.
+
+export interface AcceptedHealthDoc {
   fileName: string;
-  sizeKb: number;
-  uploadedAt: string;
+  /** ISO timestamp of the review that accepted it, when the server has one. */
+  acceptedAt: string | null;
 }
 
-const healthStore = createStore<Record<string, HealthUpload>>('shadow360-health-docs', () => ({}));
+export type AcceptedHealthDocs = Record<string, AcceptedHealthDoc>;
 
-export const useHealthDocs = healthStore.use;
+const CHANGED = 'shadow360-health-docs-change';
 
-export function recordHealthUpload(requirementId: string, file: File) {
-  healthStore.set((docs) => ({
-    ...docs,
-    [requirementId]: {
-      fileName: file.name,
-      sizeKb: Math.max(1, Math.round(file.size / 1024)),
-      uploadedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-    },
-  }));
+let cache: AcceptedHealthDocs = {};
+let inFlight: Promise<void> | null = null;
+let loadedOnce = false;
+
+/** Re-read the checklist from the server and notify every mounted consumer.
+ * Call after any upload/delete so other screens stop showing stale counts. */
+export function refreshHealthDocs(): Promise<void> {
+  inFlight ??= getHealthStatus()
+    .then((status) => {
+      const next: AcceptedHealthDocs = {};
+      for (const req of status.requirements) {
+        if (req.upload?.status === 'accepted') {
+          next[req.id] = { fileName: req.upload.file_name, acceptedAt: req.upload.reviewed_at };
+        }
+      }
+      cache = next;
+    })
+    .catch(() => {
+      // Logged out, offline, or a non-student account: keep the last known
+      // map rather than inventing a cleared/uncleared answer.
+    })
+    .finally(() => {
+      inFlight = null;
+      loadedOnce = true;
+      window.dispatchEvent(new Event(CHANGED));
+    });
+  return inFlight;
 }
 
-export function removeHealthUpload(requirementId: string) {
-  healthStore.set((docs) => {
-    const next = { ...docs };
-    delete next[requirementId];
-    return next;
-  });
+/** Requirements accepted by the program, keyed by requirement id. */
+export function useHealthDocs(): AcceptedHealthDocs {
+  const [docs, setDocs] = useState<AcceptedHealthDocs>(cache);
+  useEffect(() => {
+    const sync = () => setDocs(cache);
+    window.addEventListener(CHANGED, sync);
+    if (!loadedOnce) refreshHealthDocs();
+    else sync();
+    return () => window.removeEventListener(CHANGED, sync);
+  }, []);
+  return docs;
 }
 
 //add meningitis booster - Booster Dose: Given at 16 years of age for ongoing protection.

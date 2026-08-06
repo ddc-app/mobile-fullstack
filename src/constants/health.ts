@@ -2,9 +2,14 @@
  * Health / immunization requirements students must upload before their first
  * shift. Item list adapted from the practice's requirements checklist (RSOM).
  *
- * Demo note: the browser can't durably store PDFs, so we persist checklist
- * state (file name, size, date) only. Real file storage arrives with the
- * backend (S3 or similar) and maps to the DOCUMENT table in the schema plan.
+ * The SERVER owns which requirements exist and where each record stands
+ * (`GET /me/health`). What lives here is what the server does not send: the
+ * display grouping, the group notes, and the long per-item descriptions.
+ * Item ids must stay identical to the backend's `health_requirements.py`.
+ *
+ * The store below is now only a MIRROR of accepted records, kept so screens
+ * that just need a count (schedule, application-confirmation) don't each
+ * refetch. `syncHealthDocs()` is the only thing that should write it.
  */
 import { createStore } from '@/constants/store';
 
@@ -82,23 +87,29 @@ const healthStore = createStore<Record<string, HealthUpload>>('shadow360-health-
 
 export const useHealthDocs = healthStore.use;
 
-export function recordHealthUpload(requirementId: string, file: { name: string; size?: number }) {
-  healthStore.set((docs) => ({
-    ...docs,
-    [requirementId]: {
-      fileName: file.name,
-      sizeKb: Math.max(1, Math.round((file.size ?? 1024) / 1024)),
-      uploadedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-    },
-  }));
-}
-
-export function removeHealthUpload(requirementId: string) {
-  healthStore.set((docs) => {
-    const next = { ...docs };
-    delete next[requirementId];
-    return next;
-  });
+/**
+ * Replace the mirror with the server's ACCEPTED records only.
+ *
+ * Accepted-only is the honest reading: a record sitting in review has not
+ * cleared the student, so the screens counting "documents remaining" must
+ * still count it as remaining.
+ */
+export function syncHealthDocs(
+  records: { requirement_id: string; file_name: string; size_bytes: number; status: string; uploaded_at: string }[],
+) {
+  const next: Record<string, HealthUpload> = {};
+  for (const r of records) {
+    if (r.status !== 'accepted') continue;
+    const when = new Date(r.uploaded_at);
+    next[r.requirement_id] = {
+      fileName: r.file_name,
+      sizeKb: Math.max(1, Math.round(r.size_bytes / 1024)),
+      uploadedAt: Number.isNaN(when.getTime())
+        ? ''
+        : when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    };
+  }
+  healthStore.set(() => next);
 }
 
 //add meningitis booster - Booster Dose: Given at 16 years of age for ongoing protection.

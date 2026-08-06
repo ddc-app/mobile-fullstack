@@ -604,6 +604,145 @@ export function signDocument(kind: DocumentKind): Promise<MyDocuments> {
   return request<MyDocuments>('POST', '/me/documents', { kind });
 }
 
+// --- Health records ---
+// Three steps, and the middle one deliberately does NOT go through request():
+// the file bytes travel browser -> Google Drive, never through our API. Sending
+// them via request() would attach our Authorization header to Google and
+// prepend our base URL.
+
+export type HealthUploadStatus = 'pending' | 'accepted' | 'rejected';
+
+export interface HealthUploadRecord {
+  requirement_id: string;
+  file_name: string;
+  size_bytes: number;
+  mime_type: string;
+  status: HealthUploadStatus;
+  /** Why it was rejected. The student has to see this to know what to redo. */
+  review_note: string | null;
+  uploaded_at: string;
+  reviewed_at: string | null;
+  /** Admin payloads only — students never receive the Drive link. */
+  view_url: string | null;
+}
+
+export interface HealthRequirementStatus {
+  id: string;
+  name: string;
+  /** Server-side grouping label; the UI owns the long descriptions. */
+  group: string;
+  upload: HealthUploadRecord | null;
+}
+
+export interface HealthStatus {
+  requirements: HealthRequirementStatus[];
+  /** Accepted by a reviewer — uploading alone never counts. */
+  accepted_count: number;
+  total_count: number;
+  all_accepted: boolean;
+  max_bytes: number;
+  accepted_types: string[];
+}
+
+export function getHealthStatus(): Promise<HealthStatus> {
+  return request<HealthStatus>('GET', '/me/health');
+}
+
+export interface UploadTicket {
+  /** Short-lived Google resumable-upload session URI. Not our origin. */
+  upload_url: string;
+  folder_id: string;
+}
+
+/** Step 1: ask the server for a URL the browser may PUT the file to. Nothing
+ * is recorded yet — an abandoned ticket leaves no row behind. */
+export function createHealthUploadTicket(
+  requirementId: string,
+  fileName: string,
+  mimeType: string,
+): Promise<UploadTicket> {
+  return request<UploadTicket>('POST', `/me/health/${requirementId}/upload-ticket`, {
+    file_name: fileName,
+    mime_type: mimeType,
+  });
+}
+
+/**
+ * Step 2: the bytes go straight to Google. A bare fetch on purpose — no base
+ * URL, no Authorization header, no refresh logic. Resolves with the Drive file
+ * id from Google's response body.
+ */
+export async function uploadFileToDrive(uploadUrl: string, file: File): Promise<string> {
+  let resp: Response;
+  try {
+    resp = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      body: file,
+    });
+  } catch {
+    // A CORS rejection and a dead network look identical here by design.
+    throw new ApiError(0, 'The file could not be sent to Google Drive. Check your connection and try again.');
+  }
+  const text = await resp.text();
+  if (!resp.ok) {
+    throw new ApiError(resp.status, `Google Drive refused the upload (${resp.status}). Try again.`);
+  }
+  let fileId: unknown;
+  try {
+    fileId = (JSON.parse(text) as { id?: unknown }).id;
+  } catch {
+    fileId = undefined;
+  }
+  if (typeof fileId !== 'string' || !fileId) {
+    throw new ApiError(resp.status, 'Drive accepted the file but returned no file id — nothing was recorded.');
+  }
+  return fileId;
+}
+
+/** Step 3: hand the Drive file id back. The server re-checks it really landed
+ * in this student's folder before writing a row. Lands as `pending`. */
+export function confirmHealthUpload(
+  requirementId: string,
+  fileId: string,
+): Promise<HealthUploadRecord> {
+  return request<HealthUploadRecord>('POST', `/me/health/${requirementId}/confirm`, {
+    file_id: fileId,
+  });
+}
+
+/** Remove the record (and the Drive file). 404 when nothing was uploaded. */
+export function deleteHealthUpload(requirementId: string): Promise<void> {
+  return request<void>('DELETE', `/me/health/${requirementId}`);
+}
+
+export interface AdminHealthUpload extends HealthUploadRecord {
+  id: number;
+  student_id: number;
+  student_name: string;
+  requirement_name: string;
+  /** Always present for admins: a Drive link the reviewer opens under their
+   * own Workspace login. We never proxy the file. */
+  view_url: string;
+}
+
+export function getAdminHealthQueue(pendingOnly = true): Promise<AdminHealthUpload[]> {
+  return request<AdminHealthUpload[]>('GET', `/admin/health?pending_only=${pendingOnly}`);
+}
+
+/** Accept or reject one record. A rejection without a note is a 422 — the
+ * caller must collect one first. */
+export function reviewHealthUpload(
+  uploadId: number,
+  accept: boolean,
+  note?: string,
+): Promise<AdminHealthUpload> {
+  return request<AdminHealthUpload>('POST', `/admin/health/${uploadId}/review`, {
+    accept,
+    note: note ?? null,
+  });
+}
+
 // --- Admin (requires an admin account) ---
 
 export interface AdminApplication {

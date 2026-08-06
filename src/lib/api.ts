@@ -527,9 +527,131 @@ export function getMyDocuments(): Promise<MyDocuments> {
   return request<MyDocuments>('GET', '/me/documents');
 }
 
-/** Record a compliance flag (the health-records upload sets 'vaccination'). */
+/**
+ * Record a compliance flag. NOTE: 'vaccination' is derived server-side from
+ * the health records below — accepted records write it, a rejection or a
+ * deletion removes it again. Don't sign it from the client.
+ */
 export function signDocument(kind: DocumentKind): Promise<MyDocuments> {
   return request<MyDocuments>('POST', '/me/documents', { kind });
+}
+
+// ── Health records ──────────────────────────────────────────────────────────
+// The file bytes never pass through our API: we ask it for a short-lived
+// upload URL, PUT the file straight to Google Drive, then hand the resulting
+// file id back for the server to verify. Uploading is not clearing — every
+// record lands `pending` until an admin reviews it.
+
+export type HealthUploadStatus = 'pending' | 'accepted' | 'rejected';
+
+export interface HealthUploadRecord {
+  requirement_id: string;
+  file_name: string;
+  size_bytes: number;
+  mime_type: string;
+  status: HealthUploadStatus;
+  /** Why it was rejected — the student has to see this to fix it. */
+  review_note: string | null;
+  uploaded_at: string;
+  reviewed_at: string | null;
+}
+
+export interface HealthRequirementStatus {
+  id: string;
+  name: string;
+  group: string;
+  upload: HealthUploadRecord | null;
+}
+
+export interface HealthStatus {
+  requirements: HealthRequirementStatus[];
+  accepted_count: number;
+  total_count: number;
+  all_accepted: boolean;
+  max_bytes: number;
+  /** MIME types the server will accept — don't hardcode a list next to this. */
+  accepted_types: string[];
+}
+
+export interface HealthUploadTicket {
+  upload_url: string;
+  folder_id: string;
+}
+
+/** The whole checklist: what's required, and where each record stands. */
+export function getHealthStatus(): Promise<HealthStatus> {
+  return request<HealthStatus>('GET', '/me/health');
+}
+
+/** Step 1: a short-lived URL the client (not this server) sends the bytes to. */
+export function createHealthUploadTicket(
+  requirementId: string,
+  fileName: string,
+  mimeType: string,
+): Promise<HealthUploadTicket> {
+  return request<HealthUploadTicket>(
+    'POST',
+    `/me/health/${encodeURIComponent(requirementId)}/upload-ticket`,
+    { file_name: fileName, mime_type: mimeType },
+  );
+}
+
+/**
+ * Step 2: PUT the bytes straight to Google and return the new file's id.
+ *
+ * Deliberately a bare `fetch`, NOT `request()`: this URL is Google's, so it
+ * must not get our base URL or our Authorization header. The picker hands
+ * back a local file uri, and fetching that uri is how React Native turns it
+ * into a Blob we can send.
+ */
+export async function uploadFileToDrive(
+  uploadUrl: string,
+  file: { uri: string; mimeType: string },
+): Promise<string> {
+  let blob: Blob;
+  try {
+    const local = await fetch(file.uri);
+    blob = await local.blob();
+  } catch {
+    throw new ApiError(0, "Couldn't read that file from your device.");
+  }
+
+  const resp = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': file.mimeType },
+    body: blob,
+  });
+  const text = await resp.text();
+  if (!resp.ok) {
+    throw new ApiError(resp.status, `The upload didn't finish (${resp.status}). Try again.`);
+  }
+  let fileId: string | undefined;
+  try {
+    fileId = (JSON.parse(text) as { id?: string })?.id;
+  } catch {
+    // Not JSON — fall through to the same error as a missing id.
+  }
+  if (!fileId) {
+    throw new ApiError(resp.status, 'The upload finished but no file id came back. Try again.');
+  }
+  return fileId;
+}
+
+/** Step 3: hand the file id back; the server verifies it before recording. */
+export function confirmHealthUpload(
+  requirementId: string,
+  fileId: string,
+): Promise<HealthUploadRecord> {
+  return request<HealthUploadRecord>(
+    'POST',
+    `/me/health/${encodeURIComponent(requirementId)}/confirm`,
+    { file_id: fileId },
+  );
+}
+
+/** Remove a record entirely (the file is deleted from Drive too). */
+export function deleteHealthUpload(requirementId: string): Promise<void> {
+  return request<void>('DELETE', `/me/health/${encodeURIComponent(requirementId)}`);
 }
 
 // ── Mentors & questions ─────────────────────────────────────────────────────

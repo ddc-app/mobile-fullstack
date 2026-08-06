@@ -1,9 +1,9 @@
 /**
  * Admin surfaces backed by the API: the student applications desk (with the
- * consent-gaps panel). The change-request approvals inbox is a placeholder
- * until that feature gets a backend.
+ * consent-gaps panel and the health-record review queue). The change-request
+ * approvals inbox is a placeholder until that feature gets a backend.
  */
-import { Calendar, Check, X } from 'lucide-react';
+import { Calendar, Check, ExternalLink, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Av, Card, PageTitle, SectionLabel, Tag, type TagTone } from '../components/ui';
@@ -15,9 +15,12 @@ import {
   adminSendPacket,
   formatPickedDates,
   getAdminApplications,
+  getAdminHealthQueue,
   getConsentGaps,
   reviewApplication,
+  reviewHealthUpload,
   type AdminApplication,
+  type AdminHealthUpload,
   type ConsentGap,
 } from '../lib/api';
 
@@ -318,10 +321,180 @@ export function AdminApplications() {
           )}
         </>
       )}
+      <AdminHealthQueue />
     </div>
   );
 }
 
+
+// ─── Health record review queue ─────────────────────────────────────────────
+// The file itself is never proxied through our API: the reviewer opens it in
+// Google Drive under their own Workspace login. Accepting is a judgement about
+// a document a human has actually read.
+
+export function AdminHealthQueue() {
+  const [rows, setRows] = useState<AdminHealthUpload[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  // The record being rejected, and the reason. The server 422s on an empty
+  // note, so the button stays disabled until there is one.
+  const [rejectingId, setRejectingId] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+
+  const refresh = () =>
+    getAdminHealthQueue(true)
+      .then((list) => {
+        setRows(list);
+        setError(null);
+      })
+      .catch((e) => {
+        setRows(null);
+        setError(
+          e instanceof ApiError && e.status === 403
+            ? 'Log in with the admin account to review health records.'
+            : e instanceof ApiError
+              ? e.message
+              : 'Could not reach the backend.',
+        );
+      });
+
+  useEffect(() => {
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const decide = async (row: AdminHealthUpload, accept: boolean, reason?: string) => {
+    setBusyId(row.id);
+    setError(null);
+    try {
+      await reviewHealthUpload(row.id, accept, reason);
+      setRejectingId(null);
+      setNote('');
+      await refresh();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'The review could not be saved.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const fmtWhen = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const fmtSize = (bytes: number) =>
+    bytes >= 1024 * 1024
+      ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+  return (
+    <>
+      <div className="mt-8">
+        <SectionLabel>Health records awaiting review{rows ? ` (${rows.length})` : ''}</SectionLabel>
+      </div>
+      <p className="mb-3 text-xs leading-relaxed text-gray-500 dark:text-slate-400">
+        Open each document in Google Drive — you sign in with your own Workspace account and the
+        file never passes through this site. A student is only cleared once every record here is
+        accepted.
+      </p>
+      {error && (
+        <Card className="mb-3 text-sm font-semibold text-red-600 dark:text-red-400">{error}</Card>
+      )}
+      {rows && rows.length === 0 && (
+        <Card className="text-sm text-gray-500 dark:text-slate-400">
+          Nothing waiting — every uploaded record has been reviewed.
+        </Card>
+      )}
+      <div className="flex flex-col gap-2">
+        {(rows ?? []).map((r) => (
+          <Card key={r.id} className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-4">
+              <Av initials={initialsOf(r.student_name || '?')} color="bg-teal-600" size="sm" />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-gray-900 dark:text-slate-100">
+                  {r.student_name || `Student #${r.student_id}`}
+                  <span className="ml-2 text-sm font-normal text-gray-500 dark:text-slate-400">
+                    {r.requirement_name}
+                  </span>
+                </p>
+                <p className="text-xs text-gray-400 dark:text-slate-500">
+                  {r.file_name} · {fmtSize(r.size_bytes)} · uploaded {fmtWhen(r.uploaded_at)}
+                </p>
+              </div>
+              <a
+                href={r.view_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 rounded-xl bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-600 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:hover:bg-blue-950/60"
+              >
+                <ExternalLink size={13} /> Open in Google Drive
+              </a>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={busyId === r.id}
+                  onClick={() => decide(r, true)}
+                  className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
+                >
+                  <Check size={14} strokeWidth={3} /> Accept
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === r.id}
+                  onClick={() => {
+                    setRejectingId(rejectingId === r.id ? null : r.id);
+                    setNote('');
+                  }}
+                  className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gray-100 px-3.5 py-2 text-sm font-bold text-gray-600 hover:bg-gray-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                >
+                  <X size={14} strokeWidth={3} /> Reject
+                </button>
+              </div>
+            </div>
+            {rejectingId === r.id && (
+              <div className="rounded-xl bg-gray-50 p-3 dark:bg-slate-800/50">
+                <label
+                  htmlFor={`reject-note-${r.id}`}
+                  className="text-xs font-bold text-gray-700 dark:text-slate-300"
+                >
+                  Why is it rejected? The student sees this, and it's the only thing telling them
+                  what to redo.
+                </label>
+                <textarea
+                  id={`reject-note-${r.id}`}
+                  rows={2}
+                  maxLength={1000}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="e.g. The titer is qualitative — we need numerical values."
+                  className="mt-2 w-full rounded-xl border border-gray-200 bg-white p-2.5 text-sm text-gray-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === r.id || !note.trim()}
+                    onClick={() => decide(r, false, note.trim())}
+                    className="cursor-pointer rounded-xl bg-red-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {busyId === r.id ? 'Saving…' : 'Send rejection'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRejectingId(null);
+                      setNote('');
+                    }}
+                    className="cursor-pointer rounded-xl bg-gray-100 px-3.5 py-2 text-xs font-bold text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+}
 
 // ─── Admin schedule: every student's booked days, on one calendar ────────────
 
