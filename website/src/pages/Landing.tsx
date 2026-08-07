@@ -18,6 +18,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import heroStudent from '../assets/hero-student.png';
 import { PublicFooter, PublicHeader, useSessionTarget } from '../components/PublicNav';
 import { Reveal } from '../components/Reveal';
 import { CAREER_PATHS } from '../lib/careerPaths';
@@ -386,20 +387,20 @@ export function Landing() {
 
           {/* The student, with the journey stepping away from her: a ring node
               per step, joined by a hand-drawn navy line, cards to the right. */}
-          <div className="relative hidden aspect-[6/5] lg:block">
+          <div className="relative hidden aspect-[7/6] lg:block">
             {/* Light-blue halo, sitting behind her shoulders. */}
             <span
               aria-hidden
-              className="absolute top-[18%] left-[8%] aspect-square w-[46%] rounded-full bg-blue-100/70 dark:bg-blue-900/25"
+              className="absolute top-[14%] left-[6%] aspect-square w-[52%] rounded-full bg-blue-100/70 dark:bg-blue-900/25"
             />
 
             {/* She occupies the left; the cards cascade clear of her on the
                 right. object-top pins her head so any overflow is taken off
                 the bottom, never her face, as the column resizes. */}
             <img
-              src="/hero-student.png"
+              src={heroStudent}
               alt="A student in scrubs holding a tablet, looking ahead"
-              className="absolute top-0 bottom-0 left-0 w-[62%] object-cover object-top"
+              className="absolute top-0 bottom-0 left-0 w-[66%] object-cover object-top"
             />
 
             {/* The dotted rail, threading node to node. Percentage viewBox so
@@ -411,7 +412,7 @@ export function Landing() {
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
               <path
-                d="M59 13 C 68 20, 63 30, 71 38 C 78 46, 60 52, 63 61 C 66 71, 56 76, 55 84"
+                d="M58 13 C 66 20, 61 31, 68 38 C 75 46, 59 52, 62 61 C 65 71, 55 77, 54 84"
                 fill="none"
                 stroke="#1E293B"
                 strokeWidth="0.55"
@@ -424,16 +425,16 @@ export function Landing() {
               {HERO_STEPS.map((s, i) => {
                 // Nodes ride the rail; each card sits just to its right.
                 const node = [
-                  'top-[13%] left-[59%]',
-                  'top-[38%] left-[71%]',
-                  'top-[61%] left-[63%]',
-                  'top-[84%] left-[55%]',
+                  'top-[13%] left-[58%]',
+                  'top-[38%] left-[68%]',
+                  'top-[61%] left-[62%]',
+                  'top-[84%] left-[54%]',
                 ][i];
                 const card = [
-                  'top-[3%] left-[62%] w-[36%]',
-                  'top-[28%] left-[74%] w-[36%]',
-                  'top-[51%] left-[66%] w-[36%]',
-                  'top-[74%] left-[58%] w-[36%]',
+                  'top-[2%] left-[61%] w-[28%]',
+                  'top-[27%] left-[71%] w-[28%]',
+                  'top-[50%] left-[65%] w-[28%]',
+                  'top-[73%] left-[57%] w-[28%]',
                 ][i];
                 return (
                   <div key={s.n} className="contents">
@@ -442,7 +443,7 @@ export function Landing() {
                       style={{ animationDelay: `${320 + i * 110}ms` }}
                     />
                     <div
-                      className={`animate-enter absolute ${card} rounded-2xl border border-gray-100 bg-white p-4 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900`}
+                      className={`animate-enter absolute ${card} rounded-2xl border border-gray-100 bg-white p-3.5 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900`}
                       style={{ animationDelay: `${340 + i * 110}ms` }}
                     >
                       <div className="flex items-center gap-1.5">
