@@ -386,20 +386,24 @@ export function Landing() {
 
           {/* The student, with the journey stepping away from her: a ring node
               per step, joined by a hand-drawn navy line, cards to the right. */}
-          <div className="relative hidden aspect-[4/5] lg:block">
-            {/* Sized to start at the first node and run to the floor. The box
-                is deliberately wider than the photo's 2:3, so object-cover
-                fills the width and takes the overflow off the BOTTOM (object-
-                top pins her head) — she reads larger without the crop touching
-                her face. */}
+          <div className="relative hidden aspect-[6/5] lg:block">
+            {/* Light-blue halo, sitting behind her shoulders. */}
+            <span
+              aria-hidden
+              className="absolute top-[18%] left-[8%] aspect-square w-[46%] rounded-full bg-blue-100/70 dark:bg-blue-900/25"
+            />
+
+            {/* She occupies the left; the cards cascade clear of her on the
+                right. object-top pins her head so any overflow is taken off
+                the bottom, never her face, as the column resizes. */}
             <img
               src="/hero-student.png"
               alt="A student in scrubs holding a tablet, looking ahead"
-              className="absolute top-[13%] bottom-0 left-0 w-[76%] object-cover object-top"
+              className="absolute top-0 bottom-0 left-0 w-[62%] object-cover object-top"
             />
 
-            {/* The connector. Percentage viewBox so the curve holds its shape
-                at any column width; drawn under the cards and nodes. */}
+            {/* The dotted rail, threading node to node. Percentage viewBox so
+                the curve keeps its shape at any column width. */}
             <svg
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
@@ -407,46 +411,48 @@ export function Landing() {
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
               <path
-                d="M34 21 C 41 27, 37 31, 46 35 M54 42 C 59 49, 45 53, 43 59 M40 66 C 37 73, 33 77, 32 82"
+                d="M59 13 C 68 20, 63 30, 71 38 C 78 46, 60 52, 63 61 C 66 71, 56 76, 55 84"
                 fill="none"
-                stroke="#0B1220"
-                strokeWidth="0.45"
+                stroke="#1E293B"
+                strokeWidth="0.55"
+                strokeDasharray="1.6 2"
                 strokeLinecap="round"
               />
             </svg>
 
             <div className="absolute inset-0">
               {HERO_STEPS.map((s, i) => {
-                // Zig-zag down the right: the ring node sits left of its card,
-                // and the connector threads node to node.
+                // Nodes ride the rail; each card sits just to its right.
                 const node = [
-                  'top-[15%] left-[29%]',
-                  'top-[36%] left-[49%]',
-                  'top-[60%] left-[35%]',
-                  'top-[81%] left-[27%]',
+                  'top-[13%] left-[59%]',
+                  'top-[38%] left-[71%]',
+                  'top-[61%] left-[63%]',
+                  'top-[84%] left-[55%]',
                 ][i];
                 const card = [
-                  'top-[11%] left-[39%] w-[58%]',
-                  'top-[32%] left-[59%] w-[56%]',
-                  'top-[56%] left-[45%] w-[56%]',
-                  'top-[77%] left-[37%] w-[56%]',
+                  'top-[3%] left-[62%] w-[36%]',
+                  'top-[28%] left-[74%] w-[36%]',
+                  'top-[51%] left-[66%] w-[36%]',
+                  'top-[74%] left-[58%] w-[36%]',
                 ][i];
                 return (
                   <div key={s.n} className="contents">
-                    {/* Ring node — the blue donut from the sketch. */}
                     <span
-                      className={`animate-enter absolute ${node} z-10 h-7 w-7 rounded-full border-[6px] border-[#0EA5FF] bg-white dark:bg-slate-950`}
+                      className={`animate-enter absolute ${node} z-10 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-[#2E7DF6] bg-white dark:bg-slate-950`}
                       style={{ animationDelay: `${320 + i * 110}ms` }}
                     />
                     <div
-                      className={`animate-enter absolute ${card} rounded-2xl border border-gray-100 bg-white p-4 shadow-lg shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900`}
+                      className={`animate-enter absolute ${card} rounded-2xl border border-gray-100 bg-white p-4 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900`}
                       style={{ animationDelay: `${340 + i * 110}ms` }}
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <span className="font-display text-xs font-extrabold text-blue-600 dark:text-blue-400">
                           {s.n}
                         </span>
-                        <s.icon size={14} className="text-gray-400 dark:text-slate-500" />
+                        <span className="text-gray-200 dark:text-slate-700">|</span>
+                      </div>
+                      <div className="mt-1 flex items-center gap-2">
+                        <s.icon size={15} className="shrink-0 text-gray-700 dark:text-slate-300" />
                         <p className="font-display text-sm font-bold text-gray-900 dark:text-white">
                           {s.title}
                         </p>
