@@ -11,7 +11,7 @@ import { Logo } from './ui';
 const NAV_LINKS = [
   { href: '/#how', label: 'How It Works' },
   { href: '/#opportunities', label: 'Opportunities' },
-  { href: '/#shadowready', label: 'ShadowReady' },
+  { href: '/#academy', label: 'Readiness Academy' },
   { href: '/#stories', label: 'Success Stories' },
   { href: '/#faq', label: 'FAQ' },
   { href: '/#about', label: 'About' },
@@ -28,24 +28,28 @@ export function useSessionTarget(): string | null {
 export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
   const sessionTarget = useSessionTarget();
   return (
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1220]/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/85 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        <Logo dark />
+        <Logo />
         {!minimal && (
-          <nav className="hidden items-center gap-6 text-sm font-semibold text-slate-300 lg:flex">
+          <nav className="hidden items-center gap-6 text-sm font-semibold text-gray-600 lg:flex dark:text-slate-400">
             {NAV_LINKS.map(({ href, label }) => (
-              <a key={href} href={href} className="transition-colors hover:text-white">
+              <a
+                key={href}
+                href={href}
+                className="transition-colors hover:text-gray-900 dark:hover:text-white"
+              >
                 {label}
               </a>
             ))}
           </nav>
         )}
         <div className="flex items-center gap-3">
-          <ThemeToggle onDark />
+          <ThemeToggle />
           {sessionTarget ? (
             <Link
               to={sessionTarget}
-              className="flex items-center gap-1 rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-900 shadow-glow transition-all hover:-translate-y-0.5 hover:bg-blue-50"
+              className="flex items-center gap-1 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700"
             >
               Open App <ChevronRight size={14} />
             </Link>
@@ -53,13 +57,13 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
             <>
               <Link
                 to="/login"
-                className="text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+                className="text-sm font-semibold text-gray-600 transition-colors hover:text-gray-900 dark:text-slate-400 dark:hover:text-white"
               >
-                Log in
+                Sign In
               </Link>
               <Link
                 to="/signup"
-                className="rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-900 shadow-glow transition-all hover:-translate-y-0.5 hover:bg-blue-50"
+                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700"
               >
                 Get Started
               </Link>
@@ -100,8 +104,8 @@ export function PublicFooter() {
                 </a>
               </li>
               <li>
-                <a href="/#shadowready" className="transition-colors hover:text-gray-900 dark:hover:text-white">
-                  ShadowReady
+                <a href="/#academy" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  Readiness Academy
                 </a>
               </li>
               <li>

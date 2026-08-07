@@ -2,17 +2,16 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpen,
-  Calendar,
+  Building2,
   ChevronDown,
-  HeartPulse,
+  Clock,
+  GraduationCap,
+  Heart,
   MapPin,
-  MessageCircle,
-  Play,
+  Microscope,
   Search,
   Send,
   ShieldCheck,
-  Sparkles,
-  Star,
   Stethoscope,
   Users,
 } from 'lucide-react';
@@ -66,61 +65,59 @@ const TRACK_BORDERS: Record<string, string> = {
   healthit: 'hover:border-violet-300 hover:shadow-violet-500/15 dark:hover:border-violet-700',
 };
 
-const FEATURES = [
-  {
-    icon: BookOpen,
-    title: 'Learn the fundamentals',
-    text: 'Bite-sized modules checked by real clinicians. No 40-page PDFs, we promise.',
-    chip: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
-  },
-  {
-    icon: Stethoscope,
-    title: 'Shadow real professionals',
-    text: 'In-person shifts in real clinical settings. Check in on-site, log hours, collect stories.',
-    chip: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
-  },
-  {
-    icon: Users,
-    title: 'Ask actual humans',
-    text: 'Mentors who do the job answer the questions Google can’t.',
-    chip: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
-  },
-  {
-    icon: MessageCircle,
-    title: 'AI Career Advisor',
-    text: 'A 24/7 advisor that knows your progress and never judges a 2am question.',
-    chip: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400',
-  },
-];
-
 // Discover -> Prepare -> Apply -> Shadow. The order is the product thesis:
-// students come for the opportunity, and ShadowReady exists to prepare them
-// for it — not the other way round.
+// students come for the opportunity, and the Readiness Academy exists to
+// prepare them for it — not the other way round.
 const STEPS = [
   {
     n: '1',
     icon: Search,
     title: 'Discover',
     text: 'Browse real, in-person shadowing opportunities at partner clinics.',
+    chip: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
   },
   {
     n: '2',
     icon: ShieldCheck,
     title: 'Prepare',
-    text: 'Complete the short ShadowReady readiness program and earn your badge.',
+    text: 'Complete the short Readiness Academy and earn your certificate.',
+    chip: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
   },
   {
     n: '3',
     icon: Send,
     title: 'Apply',
     text: 'Apply for the experiences that match your interests and schedule.',
+    chip: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400',
   },
   {
     n: '4',
     icon: Stethoscope,
     title: 'Shadow',
     text: 'Attend in person and gain real clinical exposure alongside working professionals.',
+    chip: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
   },
+];
+
+/** The hero's step flow — the student journey, at a glance. */
+const HERO_STEPS = [
+  { n: 1, title: 'Learn', text: 'Short modules covering the essentials of clinical settings.' },
+  { n: 2, title: 'Get certified', text: 'Pass the readiness assessment and earn your certificate.' },
+  { n: 3, title: 'Find opportunities', text: 'Explore and apply to shadowing that matches your interests.' },
+  { n: 4, title: 'Gain experience', text: 'Shadow in person and take the next step in your journey.' },
+];
+
+// The nine Readiness Academy modules, as students meet them.
+const ACADEMY_TOPICS = [
+  { label: 'HIPAA & Privacy', icon: ShieldCheck },
+  { label: 'Professionalism', icon: Users },
+  { label: 'Patient Interaction', icon: Heart },
+  { label: 'Clinical Safety', icon: BadgeCheck },
+  { label: 'Medical Ethics', icon: BookOpen },
+  { label: 'Infection Prevention', icon: Microscope },
+  { label: 'Healthcare Environment', icon: Building2 },
+  { label: 'Shadowing Expectations', icon: Stethoscope },
+  { label: 'Career Exploration', icon: GraduationCap },
 ];
 
 /** A sample of live partner offerings, drawn from the real site list —
@@ -128,6 +125,7 @@ const STEPS = [
 const SAMPLE_OPPORTUNITIES = [
   {
     specialty: 'Gastroenterology',
+    icon: Stethoscope,
     title: 'Full day at DDC Mineola',
     location: 'Mineola, NY · Outpatient practice',
     length: 'Full clinic day',
@@ -135,6 +133,7 @@ const SAMPLE_OPPORTUNITIES = [
   },
   {
     specialty: 'Endoscopy',
+    icon: Heart,
     title: 'Half day at Northeast Endoscopy',
     location: 'East Setauket, NY · Procedure suite',
     length: 'Half day',
@@ -142,6 +141,7 @@ const SAMPLE_OPPORTUNITIES = [
   },
   {
     specialty: 'Pathology',
+    icon: Microscope,
     title: 'Longitudinal at Pathology Lab',
     location: 'East Setauket, NY · Diagnostic lab',
     length: '3–5 visits',
@@ -149,33 +149,18 @@ const SAMPLE_OPPORTUNITIES = [
   },
 ];
 
-/** The ShadowReady mark — a badge students earn, not a gate they pass. */
-function ShadowReadyBadge({ className = '' }: { className?: string }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2 text-sm font-extrabold text-white shadow-glow ${className}`}
-    >
-      <ShieldCheck size={16} /> ShadowReady
-    </span>
-  );
-}
-
-// The nine ShadowReady modules, as students meet them.
-const READY_TOPICS = [
-  'HIPAA & Patient Privacy',
-  'Professionalism',
-  'Patient Interaction',
-  'Clinical Safety',
-  'Medical Ethics',
-  'Infection Prevention',
-  'Healthcare Environment',
-  'Shadowing Expectations',
-  'Career Exploration',
+/** Real counts, checked against the database — a section headed "built for
+ *  trust" cannot lead with invented numbers. */
+const TRUST_STATS = [
+  { icon: Building2, value: 8, suffix: '', label: 'Partner locations' },
+  { icon: Stethoscope, value: 24, suffix: '', label: 'Open opportunities' },
+  { icon: BookOpen, value: 9, suffix: '', label: 'Readiness modules' },
+  { icon: Users, value: 41, suffix: '', label: 'Clinicians hosting' },
 ];
 
 /** Every answer here is checked against what the platform actually does.
- *  Nothing promises a placement — ShadowReady is a prerequisite, not a
- *  guarantee, and the copy has to keep saying so. */
+ *  Nothing promises a placement — the Readiness Academy is a prerequisite,
+ *  not a guarantee, and the copy has to keep saying so. */
 const FAQS: { q: string; a: string }[] = [
   {
     q: 'Who can participate?',
@@ -194,20 +179,20 @@ const FAQS: { q: string; a: string }[] = [
     a: 'Yes — high school students are exactly who Shadow360 was built for.',
   },
   {
-    q: 'What is ShadowReady?',
-    a: 'ShadowReady is our short readiness program: nine modules covering privacy, professionalism, safety, ethics, and what to expect in a clinical setting, followed by a readiness assessment. Passing it earns you ShadowReady status.',
+    q: 'What is the Readiness Academy?',
+    a: 'A short preparation program: nine modules covering privacy, professionalism, safety, ethics, and what to expect in a clinical setting, followed by a readiness assessment. Passing it earns your Readiness Certificate and unlocks applying.',
   },
   {
-    q: 'How long does ShadowReady take?',
+    q: 'How long does the Readiness Academy take?',
     a: 'Most students finish the modules in a few sittings and take the assessment in under an hour. You can stop and pick it back up whenever.',
   },
   {
-    q: 'Does completing ShadowReady guarantee an opportunity?',
-    a: 'No. ShadowReady makes you eligible to apply — it does not reserve or guarantee a placement. Opportunities are limited by how many students each site can host.',
+    q: 'Does completing the Readiness Academy guarantee an opportunity?',
+    a: 'No. It makes you eligible to apply — it does not reserve or guarantee a placement. Opportunities are limited by how many students each site can host.',
   },
   {
     q: 'How do I apply?',
-    a: 'Once you are ShadowReady, browse opportunities, pick the dates that work for you on the calendar, answer a few short questions, and submit. Nothing is booked until the program confirms it.',
+    a: 'Once you are certified, browse opportunities, pick the dates that work for you on the calendar, answer a few short questions, and submit. Nothing is booked until the program confirms it.',
   },
   {
     q: 'How are students selected?',
@@ -266,43 +251,43 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 
 export function Landing() {
   const sessionTarget = useSessionTarget();
+  const exploreHref = sessionTarget ? `${sessionTarget}/explore` : '/signup';
+  const academyHref = sessionTarget ? `${sessionTarget}/learn` : '/signup';
+
   return (
-    <div>
+    <div className="bg-white dark:bg-slate-950">
       <PublicHeader />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-[#0B1220] text-white">
+      {/* Hero — light, roomy, the opportunity front and centre. */}
+      <section className="relative overflow-hidden bg-white dark:bg-slate-950">
         <div className="pointer-events-none absolute inset-0">
-          <div className="animate-blob absolute -top-32 -left-24 h-[480px] w-[480px] rounded-full bg-blue-600/35 blur-[120px]" />
-          <div className="animate-blob absolute top-24 right-0 h-[420px] w-[420px] rounded-full bg-violet-600/25 blur-[120px] [animation-delay:-6s]" />
-          <div className="animate-blob absolute -bottom-40 left-1/3 h-[380px] w-[380px] rounded-full bg-pink-500/15 blur-[120px] [animation-delay:-12s]" />
+          <div className="absolute -top-40 -right-32 h-[520px] w-[520px] rounded-full bg-blue-100/60 blur-[120px] dark:bg-blue-900/20" />
+          <div className="absolute top-40 -left-40 h-[420px] w-[420px] rounded-full bg-violet-100/50 blur-[120px] dark:bg-violet-900/15" />
         </div>
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 pt-20 pb-24 md:grid-cols-2 md:pt-24 md:pb-32">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-6 pt-16 pb-20 md:grid-cols-2 md:pt-24 md:pb-28">
           <div>
-            <p
-              className="animate-enter mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-bold tracking-wide text-slate-200 backdrop-blur"
-            >
-              <Sparkles size={13} className="text-blue-400" />
-              Free for students. Real, in-person experiences.
+            <p className="animate-enter mb-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-1.5 text-xs font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
+              <BadgeCheck size={14} />
+              Free for students · Real, in-person experiences
             </p>
 
             <h1
-              className="font-display animate-enter text-5xl leading-[1.08] font-extrabold tracking-tight md:text-6xl"
+              className="font-display animate-enter text-4xl leading-[1.1] font-extrabold tracking-tight text-gray-900 md:text-5xl lg:text-[3.4rem] dark:text-white"
               style={{ animationDelay: '80ms' }}
             >
               Clinical shadowing shouldn&apos;t depend on{' '}
-              <span className="text-gradient">who you know.</span>
+              <span className="text-blue-600 dark:text-blue-400">who you know.</span>
             </h1>
+
             <p
-              className="animate-enter mt-6 max-w-lg text-lg leading-relaxed text-slate-300"
+              className="animate-enter mt-6 max-w-lg text-lg leading-relaxed text-gray-600 dark:text-slate-400"
               style={{ animationDelay: '160ms' }}
             >
               Shadow360 connects students with real healthcare shadowing opportunities and prepares
               them with a short readiness course before their first experience.
             </p>
 
-            {/* The three benefits, immediately under the hero copy. */}
             <ul
               className="animate-enter mt-7 flex flex-wrap gap-x-6 gap-y-3"
               style={{ animationDelay: '200ms' }}
@@ -312,8 +297,11 @@ export function Landing() {
                 { icon: MapPin, text: 'Real, in-person opportunities' },
                 { icon: ShieldCheck, text: 'Prepare before you shadow' },
               ].map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-2 text-sm font-semibold text-slate-200">
-                  <Icon size={16} className="shrink-0 text-blue-400" />
+                <li
+                  key={text}
+                  className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-slate-300"
+                >
+                  <Icon size={16} className="shrink-0 text-blue-600 dark:text-blue-400" />
                   {text}
                 </li>
               ))}
@@ -323,80 +311,51 @@ export function Landing() {
               className="animate-enter mt-9 flex flex-wrap items-center gap-4"
               style={{ animationDelay: '240ms' }}
             >
-              {/* Primary CTA, deliberately the largest thing on the screen —
-                  the opportunity is the product. */}
               <Link
-                to={sessionTarget ?? '/signup'}
-                className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-8 py-4 text-base font-bold text-white shadow-glow transition-all hover:-translate-y-0.5 hover:bg-blue-500 active:translate-y-0"
+                to={exploreHref}
+                className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:-translate-y-0.5 hover:bg-blue-700"
               >
                 <Search size={18} /> Find Shadowing Opportunities
               </Link>
               <a
                 href="#how"
-                className="inline-flex items-center gap-2 rounded-2xl border border-white/20 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition-all hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/5 active:translate-y-0"
+                className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-bold text-gray-800 transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
               >
                 How It Works
               </a>
             </div>
           </div>
 
-          {/* Floating app cards */}
-          <div className="relative hidden justify-center md:flex">
-            <div className="animate-float-slow w-full max-w-sm rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl">
-              <div className="rounded-2xl bg-white p-5 text-gray-900 shadow-2xl">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-bold">Shadow Shift</p>
-                    <p className="text-xs text-gray-500">DDC New Hyde Park</p>
+          {/* The student journey, as a connected flow. */}
+          <div className="relative hidden md:block">
+            <div className="absolute top-6 bottom-6 left-[1.35rem] w-px border-l-2 border-dashed border-blue-200 dark:border-blue-900/60" />
+            <div className="flex flex-col gap-4">
+              {HERO_STEPS.map((s, i) => (
+                <div
+                  key={s.n}
+                  className="animate-enter relative flex items-start gap-4"
+                  style={{ animationDelay: `${300 + i * 90}ms` }}
+                >
+                  <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/25">
+                    {s.n}
+                  </span>
+                  <div className="flex-1 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <p className="font-display text-sm font-bold text-gray-900 dark:text-white">
+                      {s.title}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">
+                      {s.text}
+                    </p>
                   </div>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-600">
-                    Confirmed
-                  </span>
                 </div>
-                <div className="mt-3 flex gap-4 text-xs text-gray-400">
-                  <span className="flex items-center gap-1">
-                    <Calendar size={11} /> Jul 15
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <HeartPulse size={11} /> Primary Care
-                  </span>
-                </div>
-              </div>
-              <div className="mt-4 rounded-2xl bg-white p-5 text-gray-900 shadow-2xl">
-                <p className="text-xs font-bold text-blue-600">🏆 Achievement Unlocked</p>
-                <p className="mt-1 text-sm font-semibold">ShadowReady, Module 1 Complete</p>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100">
-                  <div className="h-2 w-[72%] rounded-full bg-gradient-to-r from-blue-600 to-violet-500" />
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Stats */}
-      <section className="bg-white dark:bg-slate-950">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-6 py-14 md:grid-cols-4">
-          {[
-            { value: 1200, suffix: '+', label: 'Students' },
-            { value: 85, suffix: '', label: 'Partner sites' },
-            { value: 9400, suffix: '', label: 'Hours shadowed' },
-            { value: 96, suffix: '%', label: 'Would recommend' },
-          ].map((s, i) => (
-            <Reveal key={s.label} delay={i * 90} className="text-center">
-              <p className="font-display text-gradient-brand text-4xl font-extrabold">
-                <CountUp value={s.value} suffix={s.suffix} />
-              </p>
-              <p className="mt-1 text-sm font-medium text-gray-500 dark:text-slate-400">
-                {s.label}
-              </p>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
       {/* Mission / the problem — sits high on purpose. */}
-      <section id="about" className="bg-white py-24 dark:bg-slate-950">
+      <section id="about" className="bg-canvas py-24 dark:bg-slate-900/50">
         <div className="mx-auto max-w-3xl px-6 text-center">
           <Reveal>
             <h2 className="font-display text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -421,7 +380,7 @@ export function Landing() {
       </section>
 
       {/* How Shadow360 Works — Discover, Prepare, Apply, Shadow. */}
-      <section id="how" className="bg-canvas py-24 dark:bg-slate-900/50">
+      <section id="how" className="bg-white py-24 dark:bg-slate-950">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -436,10 +395,12 @@ export function Landing() {
                 <>
                   <div className="flex-1 rounded-3xl border border-gray-100 bg-white p-7 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+                      <span
+                        className={`flex h-11 w-11 items-center justify-center rounded-2xl ${s.chip}`}
+                      >
                         <s.icon size={20} />
                       </span>
-                      <span className="font-display text-sm font-extrabold text-blue-600 dark:text-blue-400">
+                      <span className="font-display text-sm font-extrabold text-gray-400 dark:text-slate-500">
                         {s.n}
                       </span>
                     </div>
@@ -464,100 +425,120 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Opportunities — ABOVE ShadowReady, deliberately: students come for
-          the opportunity; the readiness course exists to serve it. */}
-      <section id="opportunities" className="bg-white py-24 dark:bg-slate-950">
-        <div className="mx-auto max-w-6xl px-6">
+      {/* Academy + Opportunities, side by side — opportunities on the right,
+          where the eye lands last and the CTA lives. */}
+      <section id="opportunities" className="bg-canvas py-24 dark:bg-slate-900/50">
+        <div className="mx-auto grid max-w-6xl gap-6 px-6 lg:grid-cols-2">
+          {/* Readiness Academy */}
           <Reveal>
-            <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
-              Real opportunities, in real clinical settings
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-center text-gray-500 dark:text-slate-400">
-              In-person shadowing at partner practices across Long Island — not videos, not
-              simulations. Here is a sample of what students apply to.
-            </p>
-          </Reveal>
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {SAMPLE_OPPORTUNITIES.map((o, i) => (
-              <Reveal key={o.title} delay={i * 80}>
-                <div className="h-full rounded-3xl border border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${o.chip}`}
+            <div id="academy" className="h-full rounded-3xl border border-gray-100 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                The Readiness Academy
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+                Nine short modules and a readiness assessment get you genuinely prepared — what to
+                expect, how to conduct yourself, and how to protect patient privacy. Finish it and
+                you earn your Readiness Certificate.
+              </p>
+              <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {ACADEMY_TOPICS.map(({ label, icon: Icon }) => (
+                  <div
+                    key={label}
+                    className="rounded-2xl border border-gray-100 bg-white p-3 text-center dark:border-slate-800 dark:bg-slate-950/40"
                   >
-                    {o.specialty}
-                  </span>
-                  <h3 className="font-display mt-4 font-bold text-gray-900 dark:text-white">
-                    {o.title}
-                  </h3>
-                  <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-slate-400">
-                    <MapPin size={12} className="shrink-0" /> {o.location}
-                  </p>
-                  <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-gray-400 dark:text-slate-500">
-                    <Calendar size={12} className="shrink-0" /> {o.length}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-          <Reveal delay={200}>
-            <div className="mt-12 text-center">
+                    <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+                      <Icon size={16} />
+                    </span>
+                    <p className="mt-2 text-[11px] leading-snug font-bold text-gray-700 dark:text-slate-300">
+                      {label}
+                    </p>
+                  </div>
+                ))}
+              </div>
               <Link
-                to={sessionTarget ? `${sessionTarget}/explore` : '/signup'}
-                className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-8 py-4 text-base font-bold text-white shadow-glow transition-all hover:-translate-y-0.5 hover:bg-blue-500"
+                to={academyHref}
+                className="mt-7 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400"
               >
-                View All Opportunities <ArrowRight size={18} />
+                Explore the Academy <ArrowRight size={15} />
               </Link>
-              <p className="mt-4 text-xs font-medium text-gray-400 dark:text-slate-500">
-                Free for students. Applications are reviewed by the program — completing ShadowReady
-                does not guarantee a placement.
+            </div>
+          </Reveal>
+
+          {/* Opportunities */}
+          <Reveal delay={120}>
+            <div className="h-full rounded-3xl border border-gray-100 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                Explore opportunities
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+                In-person shadowing at partner practices across Long Island — real clinical settings,
+                not videos or simulations.
+              </p>
+              <div className="mt-7 flex flex-col gap-3">
+                {SAMPLE_OPPORTUNITIES.map((o) => (
+                  <Link
+                    key={o.title}
+                    to={exploreHref}
+                    className="group flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-950/40"
+                  >
+                    <span
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${o.chip}`}
+                    >
+                      <o.icon size={19} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display truncate text-sm font-bold text-gray-900 dark:text-white">
+                        {o.title}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-slate-400">
+                        {o.location}
+                      </p>
+                      <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-gray-400 dark:text-slate-500">
+                        <Clock size={11} /> {o.length}
+                      </p>
+                    </div>
+                    <ArrowRight
+                      size={16}
+                      className="shrink-0 text-gray-300 transition-transform group-hover:translate-x-0.5 dark:text-slate-600"
+                    />
+                  </Link>
+                ))}
+              </div>
+              <p className="mt-6 text-xs leading-relaxed font-medium text-gray-400 dark:text-slate-500">
+                Free for students. Applications are reviewed by the program — completing the
+                Readiness Academy does not guarantee a placement.
               </p>
             </div>
           </Reveal>
         </div>
       </section>
 
-      {/* ShadowReady — the branded readiness program, AFTER opportunities. */}
-      <section id="shadowready" className="bg-canvas py-24 dark:bg-slate-900/50">
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 md:grid-cols-2">
+      {/* Trust — real counts only. */}
+      <section className="bg-white py-20 dark:bg-slate-950">
+        <div className="mx-auto max-w-6xl px-6">
           <Reveal>
-            <ShadowReadyBadge />
-            <h2 className="font-display mt-7 text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
-              Earn your ShadowReady badge
+            <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
+              Built for trust. Designed for impact.
             </h2>
-            <p className="mt-5 leading-relaxed text-gray-600 dark:text-slate-400">
-              Before your first experience, a short readiness program gets you genuinely prepared —
-              what to expect, how to conduct yourself, and how to protect patient privacy. Finish the
-              modules, pass the assessment, and you are ShadowReady.
-            </p>
-            <p className="mt-4 leading-relaxed text-gray-600 dark:text-slate-400">
-              It is something you earn, and clinicians know it means you will walk in ready.
-            </p>
-            <Link
-              to={sessionTarget ? `${sessionTarget}/learn` : '/signup'}
-              className="mt-7 inline-flex items-center gap-2 rounded-2xl border-2 border-blue-600 px-6 py-3 text-sm font-bold text-blue-600 transition-all hover:-translate-y-0.5 hover:bg-blue-50 dark:hover:bg-blue-950/40"
-            >
-              Start ShadowReady <ArrowRight size={16} />
-            </Link>
           </Reveal>
-          <Reveal delay={120}>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {READY_TOPICS.map((t) => (
-                <div
-                  key={t}
-                  className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <p className="text-xs leading-snug font-bold text-gray-700 dark:text-slate-300">
-                    {t}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </Reveal>
+          <div className="mt-14 grid grid-cols-2 gap-8 md:grid-cols-4">
+            {TRUST_STATS.map(({ icon: Icon, value, suffix, label }, i) => (
+              <Reveal key={label} delay={i * 90} className="text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+                  <Icon size={22} />
+                </span>
+                <p className="font-display mt-4 text-3xl font-extrabold text-gray-900 dark:text-white">
+                  <CountUp value={value} suffix={suffix} />
+                </p>
+                <p className="mt-1 text-sm font-medium text-gray-500 dark:text-slate-400">{label}</p>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Paths */}
-      <section id="paths" className="bg-white py-24 dark:bg-slate-950">
+      <section id="paths" className="bg-canvas py-24 dark:bg-slate-900/50">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -590,7 +571,7 @@ export function Landing() {
                       <p
                         className={`mt-4 text-xs font-bold opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${p.text}`}
                       >
-                        See what it's like
+                        See what it&apos;s like
                       </p>
                     </div>
                   </Link>
@@ -601,85 +582,49 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Features */}
-      <section className="py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <Reveal>
-            <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
-              Everything around the shift
-            </h2>
-          </Reveal>
-          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map(({ icon: Icon, title, text, chip }, i) => (
-              <Reveal key={title} delay={i * 90}>
-                <div className="group h-full rounded-3xl border border-gray-100 bg-white p-7 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900">
-                  <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${chip}`}>
-                    <Icon size={22} />
-                  </span>
-                  <h3 className="font-display mt-5 font-bold text-gray-900 dark:text-white">
-                    {title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-gray-500 dark:text-slate-400">
-                    {text}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonial */}
-      <section id="stories" className="bg-canvas py-24 dark:bg-slate-900/50">
+      {/* Student voice */}
+      <section id="stories" className="bg-white py-24 dark:bg-slate-950">
         <div className="mx-auto max-w-3xl px-6 text-center">
           <Reveal>
-            <div className="flex justify-center gap-1">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} size={20} className="fill-amber-400 text-amber-400" />
-              ))}
-            </div>
-            <blockquote className="font-display mt-7 text-2xl leading-snug font-bold tracking-tight text-gray-900 md:text-3xl dark:text-white">
-              This was the most eye-opening experience of my high school career. I knew I wanted to
-              be an ER physician after this shift.
-            </blockquote>
-            <p className="mt-5 text-sm font-bold text-gray-400 dark:text-slate-500">
-              Maya T., Class of 2024
-            </p>
-          </Reveal>
-
-          <Reveal delay={100}>
-            <div className="mt-14 flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-md">
-                <Play size={22} className="ml-0.5" fill="currentColor" />
+            <h2 className="font-display text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
+              What students say
+            </h2>
+            <div className="mt-10 rounded-3xl border border-gray-100 bg-white p-10 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <span className="font-display text-4xl leading-none font-extrabold text-blue-200 dark:text-blue-900">
+                &ldquo;
               </span>
-              <p className="text-sm font-bold text-gray-700 dark:text-slate-300">
-                Why I chose shadow360: a student's story
+              <blockquote className="font-display mt-2 text-xl leading-snug font-bold tracking-tight text-gray-900 md:text-2xl dark:text-white">
+                This was the most eye-opening experience of my high school career. I knew I wanted to
+                be an ER physician after this shift.
+              </blockquote>
+              <p className="mt-6 text-sm font-bold text-gray-400 dark:text-slate-500">
+                Maya T., Class of 2024
               </p>
-              <p className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</p>
             </div>
             <Link
               to="/testimonials"
-              className="mt-4 inline-block text-sm font-semibold text-blue-600 underline decoration-blue-200 decoration-2 underline-offset-4 transition-colors hover:text-blue-700 dark:text-blue-400 dark:decoration-blue-900"
+              className="mt-8 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400"
             >
-              Check out student testimonials
+              Read more student stories <ArrowRight size={15} />
             </Link>
           </Reveal>
         </div>
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="bg-white py-24 dark:bg-slate-950">
+      <section id="faq" className="bg-canvas py-24 dark:bg-slate-900/50">
         <div className="mx-auto max-w-3xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
               Questions students ask
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-center text-gray-500 dark:text-slate-400">
-              Everything about eligibility, ShadowReady, applying, and what happens on the day.
+              Everything about eligibility, the Readiness Academy, applying, and what happens on the
+              day.
             </p>
           </Reveal>
           <Reveal delay={100}>
-            <div className="mt-12">
+            <div className="mt-12 rounded-3xl border border-gray-100 bg-white px-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               {FAQS.map((f) => (
                 <FaqItem key={f.q} q={f.q} a={f.a} />
               ))}
@@ -688,27 +633,28 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Closing CTA */}
-      <section className="bg-canvas pb-24 dark:bg-slate-900/50">
+      {/* Closing CTA — the one dark band on the page. */}
+      <section className="bg-white pb-24 dark:bg-slate-950">
         <div className="mx-auto max-w-6xl px-6 pt-24">
           <Reveal>
-            <div className="relative overflow-hidden rounded-[2.5rem] bg-[#0B1220] p-10 text-center text-white md:p-16">
+            <div className="relative overflow-hidden rounded-[2rem] bg-[#0B1220] px-8 py-10 md:px-14">
               <div className="pointer-events-none absolute inset-0">
-                <div className="animate-blob absolute -top-24 right-0 h-[360px] w-[360px] rounded-full bg-blue-600/30 blur-[100px]" />
-                <div className="animate-blob absolute -bottom-24 left-1/4 h-[300px] w-[300px] rounded-full bg-violet-600/25 blur-[100px] [animation-delay:-8s]" />
+                <div className="absolute -top-24 right-0 h-[320px] w-[320px] rounded-full bg-blue-600/25 blur-[100px]" />
               </div>
-              <div className="relative">
-                <h2 className="font-display mx-auto max-w-2xl text-3xl font-extrabold tracking-tight md:text-4xl">
-                  Your future in healthcare starts with a single opportunity.
-                </h2>
-                <p className="mt-5 text-slate-300">
-                  Free for students. Real, in-person experiences.
-                </p>
+              <div className="relative flex flex-col items-center gap-7 text-center md:flex-row md:justify-between md:text-left">
+                <div>
+                  <h2 className="font-display max-w-xl text-2xl font-extrabold tracking-tight text-white md:text-3xl">
+                    Your future in healthcare starts with a single opportunity.
+                  </h2>
+                  <p className="mt-3 text-sm text-slate-300">
+                    Free for students. Real, in-person experiences.
+                  </p>
+                </div>
                 <Link
-                  to={sessionTarget ?? '/signup'}
-                  className="mt-9 inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-8 py-4 text-base font-bold text-white shadow-glow transition-all hover:-translate-y-0.5 hover:bg-blue-500"
+                  to={exploreHref}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-white px-7 py-3.5 text-sm font-bold text-slate-900 transition-all hover:-translate-y-0.5 hover:bg-blue-50"
                 >
-                  <Search size={18} /> Find Opportunities
+                  Find Opportunities <ArrowRight size={16} />
                 </Link>
               </div>
             </div>
