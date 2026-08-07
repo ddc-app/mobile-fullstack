@@ -13,6 +13,42 @@
      brand so it reads as chosen, and deep enough that white cards lift off it. */
   --color-canvas: #eceff5;
 
+  /* Dark surfaces sit on a warm violet-charcoal, NOT navy. Redefining the
+     palette means all 42 `dark:bg-slate-900` cards and all 64
+     `dark:border-slate-800` borders follow without touching a component. Navy surfaces plus
+     blue brand accents plus blue glows left the whole UI reading as one hue;
+     a near-neutral base with a faint violet cast lets coloured light land on
+     it and actually be seen as colour. */
+  /* Dark mode needs RANGE, not uniform dimming. The page stays genuinely dark
+     so it can act as the dark end; cards sit well above it; text and accents
+     go bright. A palette where everything is mid-dark reads as murky no
+     matter how carefully the mid-tones are chosen. */
+  --color-slate-950: #14121d; /* page — the dark end          */
+  --color-slate-900: #2b2740; /* card surface, well above it  */
+  --color-slate-800: #3b3557; /* borders, chips               */
+  --color-slate-700: #574f7d; /* hover borders                */
+
+  /* Text goes bright, not grey. All uses of these are `dark:`-prefixed (116,
+     238 and 79 respectively, checked), so lifting them only touches dark
+     mode. slate-300 is deliberately NOT overridden — it has 6 light-mode
+     uses that a change here would wreck. */
+  --color-slate-100: #f1eefb; /* headings, near-white */
+  --color-slate-400: #c4bfd6; /* card body text       */
+  --color-slate-500: #a09ab5; /* dimmest labels       */
+
+  /* Accent chip backgrounds. Every icon tile and pill on the site is
+     `dark:bg-{hue}-950/50` — Tailwind's stock 950s are near-black, so all 96
+     of them read as holes punched in the card rather than coloured tiles.
+     These are lifted to vivid mid-darks; at the /50 alpha they carry, they
+     glow against the surface. All 96 uses are dark-mode only (checked), so
+     light mode is untouched. */
+  --color-blue-950: #2a3f9e;
+  --color-emerald-950: #12664c;
+  --color-violet-950: #422a8c;
+  --color-cyan-950: #105e73;
+  --color-rose-950: #7a1742;
+  --color-amber-950: #764a0a;
+
   --animate-float: float 9s ease-in-out infinite;
   --animate-float-slow: float 14s ease-in-out infinite;
   --animate-blob: blob 18s ease-in-out infinite;
@@ -55,6 +91,41 @@
   75% {
     transform: rotate(9deg);
   }
+}
+
+/* Aurora backdrop — ONE layer spanning the whole page, not a wash per section.
+   Per-section gradients are anchored to their own box, so every section
+   boundary becomes a seam where one gradient ends and the next restarts;
+   that is what made the divisions look hard. A single element sized to the
+   full document has no internal edges, so colour drifts continuously as you
+   scroll and the sections themselves can be fully transparent.
+
+   Radii are in px, not %: this element is ~9000px tall, and percentage radii
+   would stretch each glow into a page-length smear. Positions stay in % so
+   the glows redistribute down whatever height the page ends up being. */
+.aurora-page {
+  background-image:
+    radial-gradient(900px 700px at 12% 3%, rgb(139 92 246 / 0.13), transparent 70%),
+    radial-gradient(820px 620px at 88% 13%, rgb(244 63 94 / 0.10), transparent 70%),
+    radial-gradient(900px 700px at 6% 31%, rgb(245 158 11 / 0.11), transparent 70%),
+    radial-gradient(860px 660px at 94% 48%, rgb(20 184 166 / 0.12), transparent 70%),
+    radial-gradient(900px 700px at 10% 66%, rgb(99 102 241 / 0.12), transparent 70%),
+    radial-gradient(840px 640px at 90% 84%, rgb(217 70 239 / 0.10), transparent 70%),
+    radial-gradient(880px 680px at 20% 97%, rgb(56 189 248 / 0.11), transparent 70%);
+}
+
+/* Dark mode carries more alpha: the same tint over a dark base reads far
+   weaker than over off-white, so matching the light values would show almost
+   nothing. */
+.dark .aurora-page {
+  background-image:
+    radial-gradient(900px 700px at 12% 3%, rgb(167 139 250 / 0.20), transparent 70%),
+    radial-gradient(820px 620px at 88% 13%, rgb(251 113 133 / 0.16), transparent 70%),
+    radial-gradient(900px 700px at 6% 31%, rgb(251 191 36 / 0.14), transparent 70%),
+    radial-gradient(860px 660px at 94% 48%, rgb(45 212 191 / 0.17), transparent 70%),
+    radial-gradient(900px 700px at 10% 66%, rgb(129 140 248 / 0.18), transparent 70%),
+    radial-gradient(840px 640px at 90% 84%, rgb(232 121 249 / 0.15), transparent 70%),
+    radial-gradient(880px 680px at 20% 97%, rgb(56 189 248 / 0.16), transparent 70%);
 }
 
 /* Subtle dot-grid section texture */
@@ -126,7 +197,7 @@
 
 /* Soft glow shadow for primary CTAs */
 @utility shadow-glow {
-  box-shadow: 0 8px 32px -8px rgb(37 99 235 / 0.45);
+  box-shadow: 0 8px 32px -8px rgb(109 76 231 / 0.42);
 }
 
 html {
@@ -142,9 +213,9 @@ body {
 }
 
 ::selection {
-  background: rgb(37 99 235 / 0.18);
+  background: rgb(139 92 246 / 0.20);
 }
 
 .dark ::selection {
-  background: rgb(96 165 250 / 0.3);
+  background: rgb(167 139 250 / 0.32);
 }

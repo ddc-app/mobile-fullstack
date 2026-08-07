@@ -28,7 +28,7 @@ export function useSessionTarget(): string | null {
 export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
   const sessionTarget = useSessionTarget();
   return (
-    <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/85 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85">
+    <header className="sticky top-0 z-30 border-b border-gray-100/70 bg-white/80 backdrop-blur-xl dark:border-white/8 dark:bg-slate-950/80">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <Logo />
         {!minimal && (
@@ -78,7 +78,7 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
 export function PublicFooter() {
   const sessionTarget = useSessionTarget();
   return (
-    <footer className="border-t border-gray-100 bg-white dark:border-slate-800 dark:bg-slate-950">
+    <footer className="border-t border-gray-100/70 dark:border-white/8">
       <div className="mx-auto max-w-6xl px-6 py-14">
         <div className="grid gap-10 md:grid-cols-4">
           <div>
@@ -177,7 +177,7 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <p className="mt-12 border-t border-gray-100 pt-6 text-xs text-gray-400 dark:border-slate-800 dark:text-slate-600">
+        <p className="mt-12 border-t border-gray-100/70 pt-6 text-xs text-gray-400 dark:border-white/8 dark:text-slate-500">
           © 2026 shadow360 · Expanding access to healthcare shadowing opportunities.
         </p>
       </div>

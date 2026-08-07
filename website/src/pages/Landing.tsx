@@ -306,17 +306,23 @@ export function Landing() {
   const academyHref = sessionTarget ? `${sessionTarget}/learn` : '/signup';
 
   return (
-    <div className="bg-white dark:bg-slate-950">
+    <div className="relative isolate bg-white dark:bg-slate-950">
+      {/* One continuous colour field for the whole page — see .aurora-page. */}
+      <div aria-hidden className="aurora-page pointer-events-none absolute inset-0 -z-10" />
+
       <PublicHeader />
 
       {/* Hero — light, roomy, the opportunity front and centre. */}
-      <section className="relative overflow-hidden bg-white dark:bg-slate-950">
+      <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -top-40 -right-32 h-[520px] w-[520px] rounded-full bg-blue-100/60 blur-[120px] dark:bg-blue-900/20" />
           <div className="absolute top-40 -left-40 h-[420px] w-[420px] rounded-full bg-violet-100/50 blur-[120px] dark:bg-violet-900/15" />
         </div>
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-6 pt-16 pb-20 md:grid-cols-2 md:pt-24 md:pb-28">
+        {/* The visual column takes the larger share: four stacked step cards
+            make a tall frame, and an even split would squeeze the student into
+            a narrow vertical strip once object-cover crops her to fit. */}
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pt-16 pb-20 md:grid-cols-[0.88fr_1.12fr] md:pt-24 md:pb-28">
           <div>
             <p className="animate-enter mb-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-1.5 text-xs font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
               <BadgeCheck size={14} />
@@ -386,25 +392,30 @@ export function Landing() {
           </div>
 
           {/* The student, with the journey stepping away from her: a ring node
-              per step, joined by a hand-drawn navy line, cards to the right. */}
-          <div className="relative hidden aspect-[7/6] lg:block">
-            {/* Light-blue halo, sitting behind her shoulders. */}
+              per step, joined by a hand-drawn navy line, cards to the right.
+
+              The card stack is in NORMAL FLOW and sets this block's height;
+              she is absolutely positioned to span exactly that. So she always
+              runs from step 1 to step 4 no matter how the copy wraps, and the
+              cards cannot collide the way hand-tuned percentages let them. */}
+          <div className="relative hidden lg:block">
+            {/* Light-blue halo, sitting behind her head and shoulders. */}
             <span
               aria-hidden
-              className="absolute top-[14%] left-[6%] aspect-square w-[52%] rounded-full bg-blue-100/70 dark:bg-blue-900/25"
+              className="absolute top-[10%] left-[7%] aspect-square w-[74%] rounded-full bg-blue-100/70 dark:bg-blue-400/70"
             />
 
-            {/* She occupies the left; the cards cascade clear of her on the
-                right. object-top pins her head so any overflow is taken off
-                the bottom, never her face, as the column resizes. */}
+            {/* object-top pins her head, so the frame taking a portrait to a
+                tall narrow column crops her sides and hem, never her face. */}
             <img
               src={heroStudent}
               alt="A student in scrubs holding a tablet, looking ahead"
-              className="absolute top-0 bottom-0 left-0 w-[66%] object-cover object-top"
+              className="absolute inset-y-0 left-0 w-[80%] object-cover object-top"
             />
 
             {/* The dotted rail, threading node to node. Percentage viewBox so
-                the curve keeps its shape at any column width. */}
+                the curve keeps its shape at any column width; the four node
+                centres land at ~11/37/63/89% for any card height (see below). */}
             <svg
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
@@ -412,59 +423,66 @@ export function Landing() {
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
               <path
-                d="M58 13 C 66 20, 61 31, 68 38 C 75 46, 59 52, 62 61 C 65 71, 55 77, 54 84"
+              //dotted linw path
+                d="M69.2 11 C 72.5 15.3, 78 19.7, 79 24 C 80 28.3, 77.7 32.7, 75.4 37 C 73.1 41.3, 65.7 45.7, 65 50 C 64.3 54.3, 69.5 58.7, 71.2 63 C 72.9 67.3, 75.8 71.7, 75 76 C 74.2 80.3, 69.2 84.7, 66.25 89
+"
+
                 fill="none"
-                stroke="#1E293B"
+                stroke="#f700ff"
                 strokeWidth="0.55"
                 strokeDasharray="1.6 2"
                 strokeLinecap="round"
               />
             </svg>
 
-            <div className="absolute inset-0">
-              {HERO_STEPS.map((s, i) => {
-                // Nodes ride the rail; each card sits just to its right.
-                const node = [
-                  'top-[13%] left-[58%]',
-                  'top-[38%] left-[68%]',
-                  'top-[61%] left-[62%]',
-                  'top-[84%] left-[54%]',
-                ][i];
-                const card = [
-                  'top-[2%] left-[61%] w-[28%]',
-                  'top-[27%] left-[71%] w-[28%]',
-                  'top-[50%] left-[65%] w-[28%]',
-                  'top-[73%] left-[57%] w-[28%]',
-                ][i];
-                return (
-                  <div key={s.n} className="contents">
-                    <span
-                      className={`animate-enter absolute ${node} z-10 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-[#2E7DF6] bg-white dark:bg-slate-950`}
-                      style={{ animationDelay: `${320 + i * 110}ms` }}
-                    />
-                    <div
-                      className={`animate-enter absolute ${card} rounded-2xl border border-gray-100 bg-white p-3.5 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900`}
-                      style={{ animationDelay: `${340 + i * 110}ms` }}
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-display text-xs font-extrabold text-blue-600 dark:text-blue-400">
-                          {s.n}
-                        </span>
-                        <span className="text-gray-200 dark:text-slate-700">|</span>
-                      </div>
-                      <div className="mt-1 flex items-center gap-2">
-                        <s.icon size={15} className="shrink-0 text-gray-700 dark:text-slate-300" />
-                        <p className="font-display text-sm font-bold text-gray-900 dark:text-white">
-                          {s.title}
-                        </p>
-                      </div>
-                      <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500 dark:text-slate-400">
-                        {s.text}
+            {/* Four EQUAL rows: every row is 1fr, so the node centres stay
+                evenly spaced and the rail meets all four whatever the copy
+                length. Each card carries its own left AND width — width is not
+                derived from the offset, so pushing a card right no longer
+                narrows it and the right edges stay ragged. */}
+            <div className="grid grid-rows-4 gap-4">
+              {HERO_STEPS.map((s, i) => (
+                <div
+                  key={s.n}
+                  className="relative self-center"
+                  // Left edge = the zigzag (the blue dot rides 5% off it);
+                  // width is sized to each card's own copy.
+                  style={
+                    [
+                      { marginLeft: '74%', width: '46%' },
+                      { marginLeft: '80%', width: '46%' },
+                      { marginLeft: '76%', width: '46%' },
+                      { marginLeft: '71%', width: '46%' },
+                    ][i]
+                  }
+                >
+                  <span
+                  //the blue dots bullet points ratio
+                    className="animate-enter absolute top-1/2 left-[-10%] z-10 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-[#2E7DF6] bg-white dark:bg-slate-950"
+                    style={{ animationDelay: `${320 + i * 110}ms` }}
+                  />
+                  <div
+                    className="animate-enter rounded-2xl border border-gray-100 bg-white p-4 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900"
+                    style={{ animationDelay: `${340 + i * 110}ms` }}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-display text-xs font-extrabold text-blue-600 dark:text-blue-400">
+                        {s.n}
+                      </span>
+                      <span className="text-gray-200 dark:text-slate-700">|</span>
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <s.icon size={16} className="shrink-0 text-gray-700 dark:text-slate-300" />
+                      <p className="font-display text-[15px] font-bold text-gray-900 dark:text-white">
+                        {s.title}
                       </p>
                     </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-slate-400">
+                      {s.text}
+                    </p>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </div>
 
@@ -496,7 +514,7 @@ export function Landing() {
       </section>
 
       {/* Mission / the problem — sits high on purpose. */}
-      <section id="about" className="bg-canvas py-24 dark:bg-slate-900/50">
+      <section id="about" className="py-24">
         <div className="mx-auto max-w-3xl px-6 text-center">
           <Reveal>
             <h2 className="font-display text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -521,7 +539,7 @@ export function Landing() {
       </section>
 
       {/* How Shadow360 Works — Discover, Prepare, Apply, Shadow. */}
-      <section id="how" className="bg-white py-24 dark:bg-slate-950">
+      <section id="how" className="py-24">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -568,7 +586,7 @@ export function Landing() {
 
       {/* Academy + Opportunities, side by side — opportunities on the right,
           where the eye lands last and the CTA lives. */}
-      <section id="opportunities" className="bg-canvas py-24 dark:bg-slate-900/50">
+      <section id="opportunities" className="py-24">
         <div className="mx-auto grid max-w-6xl gap-6 px-6 lg:grid-cols-2">
           {/* Readiness Academy */}
           <Reveal>
@@ -655,7 +673,7 @@ export function Landing() {
       </section>
 
       {/* Trust — real counts only. */}
-      <section className="bg-white py-20 dark:bg-slate-950">
+      <section className="py-20">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -679,7 +697,7 @@ export function Landing() {
       </section>
 
       {/* Paths */}
-      <section id="paths" className="bg-canvas py-24 dark:bg-slate-900/50">
+      <section id="paths" className="py-24">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -724,7 +742,7 @@ export function Landing() {
       </section>
 
       {/* Student voice */}
-      <section id="stories" className="bg-white py-24 dark:bg-slate-950">
+      <section id="stories" className="py-24">
         <div className="mx-auto max-w-3xl px-6 text-center">
           <Reveal>
             <h2 className="font-display text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -753,7 +771,7 @@ export function Landing() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="bg-canvas py-24 dark:bg-slate-900/50">
+      <section id="faq" className="py-24">
         <div className="mx-auto max-w-3xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -775,10 +793,10 @@ export function Landing() {
       </section>
 
       {/* Closing CTA — the one dark band on the page. */}
-      <section className="bg-white pb-24 dark:bg-slate-950">
+      <section className="pb-24">
         <div className="mx-auto max-w-6xl px-6 pt-24">
           <Reveal>
-            <div className="relative overflow-hidden rounded-[2rem] bg-[#0B1220] px-8 py-10 md:px-14">
+            <div className="relative overflow-hidden rounded-[2rem] bg-[#1b1828] px-8 py-10 md:px-14">
               <div className="pointer-events-none absolute inset-0">
                 <div className="absolute -top-24 right-0 h-[320px] w-[320px] rounded-full bg-blue-600/25 blur-[100px]" />
               </div>
