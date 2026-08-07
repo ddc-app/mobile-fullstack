@@ -1,10 +1,21 @@
-import { ChevronRight, Download, GraduationCap } from 'lucide-react';
+import { ChevronRight, GraduationCap, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { getToken } from '../lib/api';
 import { useUser } from '../lib/user';
 import { ThemeToggle } from './ThemeToggle';
 import { Logo } from './ui';
+
+/** The public nav. Student-facing only — there is deliberately no provider
+ *  entry: this site is not marketed to healthcare providers. */
+const NAV_LINKS = [
+  { href: '/#how', label: 'How It Works' },
+  { href: '/#opportunities', label: 'Opportunities' },
+  { href: '/#shadowready', label: 'ShadowReady' },
+  { href: '/#stories', label: 'Success Stories' },
+  { href: '/#faq', label: 'FAQ' },
+  { href: '/#about', label: 'About' },
+];
 
 /** Where a logged-in visitor's "Open App" should land. */
 export function useSessionTarget(): string | null {
@@ -21,16 +32,12 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <Logo dark />
         {!minimal && (
-          <nav className="hidden items-center gap-8 text-sm font-semibold text-slate-300 md:flex">
-            <a href="/#paths" className="transition-colors hover:text-white">
-              Paths
-            </a>
-            <a href="/#how" className="transition-colors hover:text-white">
-              How it works
-            </a>
-            <a href="/#download" className="transition-colors hover:text-white">
-              Get the app
-            </a>
+          <nav className="hidden items-center gap-6 text-sm font-semibold text-slate-300 lg:flex">
+            {NAV_LINKS.map(({ href, label }) => (
+              <a key={href} href={href} className="transition-colors hover:text-white">
+                {label}
+              </a>
+            ))}
           </nav>
         )}
         <div className="flex items-center gap-3">
@@ -68,37 +75,106 @@ export function PublicFooter() {
   const sessionTarget = useSessionTarget();
   return (
     <footer className="border-t border-gray-100 bg-white dark:border-slate-800 dark:bg-slate-950">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 py-10 md:flex-row">
-        <Logo />
-        <div className="flex items-center gap-8 text-sm font-semibold text-gray-500 dark:text-slate-400">
-          <Link
-            to={sessionTarget ?? '/login'}
-            className="flex items-center gap-1 transition-colors hover:text-gray-900 dark:hover:text-white"
-          >
-            <GraduationCap size={15} /> {sessionTarget ? 'Open app' : 'Log in'}
-          </Link>
-          <a
-            href="/#download"
-            className="flex items-center gap-1 transition-colors hover:text-gray-900 dark:hover:text-white"
-          >
-            <Download size={15} /> Get the app
-          </a>
-          <Link
-            to="/signup"
-            className="flex items-center gap-1 transition-colors hover:text-gray-900 dark:hover:text-white"
-          >
-            Get started <ChevronRight size={14} />
-          </Link>
+      <div className="mx-auto max-w-6xl px-6 py-14">
+        <div className="grid gap-10 md:grid-cols-4">
+          <div>
+            <Logo />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-gray-500 dark:text-slate-400">
+              Creating equal access to clinical shadowing opportunities for every curious student.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs font-bold tracking-widest text-gray-400 uppercase dark:text-slate-500">
+              Students
+            </p>
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold text-gray-500 dark:text-slate-400">
+              <li>
+                <a href="/#how" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a href="/#opportunities" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  Opportunities
+                </a>
+              </li>
+              <li>
+                <a href="/#shadowready" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  ShadowReady
+                </a>
+              </li>
+              <li>
+                <a href="/#faq" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  FAQ
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="text-xs font-bold tracking-widest text-gray-400 uppercase dark:text-slate-500">
+              Legal
+            </p>
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold text-gray-500 dark:text-slate-400">
+              <li>
+                <Link to="/privacy" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  Terms of Use
+                </Link>
+              </li>
+              <li>
+                <Link to="/forms/consent" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  Consent &amp; Participation
+                </Link>
+              </li>
+              <li>
+                <Link to="/forms/hipaa" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  HIPAA Agreement
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="text-xs font-bold tracking-widest text-gray-400 uppercase dark:text-slate-500">
+              Get started
+            </p>
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold text-gray-500 dark:text-slate-400">
+              <li>
+                <Link
+                  to={sessionTarget ?? '/login'}
+                  className="flex items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white"
+                >
+                  <GraduationCap size={15} /> {sessionTarget ? 'Open app' : 'Sign in'}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/signup"
+                  className="flex items-center gap-1 transition-colors hover:text-gray-900 dark:hover:text-white"
+                >
+                  Create an account <ChevronRight size={14} />
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="mailto:info@shadow360.app"
+                  className="flex items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white"
+                >
+                  <Mail size={15} /> Contact us
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
-        <p className="text-xs text-gray-400 dark:text-slate-600">
-          © 2026 shadow360 · Made for future healthcare heroes ·{' '}
-          <Link to="/terms" className="hover:text-gray-600 dark:hover:text-slate-400">
-            Terms
-          </Link>{' '}
-          ·{' '}
-          <Link to="/privacy" className="hover:text-gray-600 dark:hover:text-slate-400">
-            Privacy
-          </Link>
+
+        <p className="mt-12 border-t border-gray-100 pt-6 text-xs text-gray-400 dark:border-slate-800 dark:text-slate-600">
+          © 2026 shadow360 · Expanding access to healthcare shadowing opportunities.
         </p>
       </div>
     </footer>
