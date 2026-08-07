@@ -18,7 +18,6 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { StudentIllustration } from '../components/HeroIllustration';
 import { PublicFooter, PublicHeader, useSessionTarget } from '../components/PublicNav';
 import { Reveal } from '../components/Reveal';
 import { CAREER_PATHS } from '../lib/careerPaths';
@@ -385,13 +384,17 @@ export function Landing() {
             </div>
           </div>
 
-          {/* The student, and the journey stepping away from her — the cards
-              cascade down-right along a dashed path, as in the reference. */}
-          <div className="relative hidden lg:block">
-            <StudentIllustration className="w-[62%] drop-shadow-xl" />
+          {/* The student, with the journey stepping away from her: a ring node
+              per step, joined by a hand-drawn navy line, cards to the right. */}
+          <div className="relative hidden aspect-[4/5] lg:block">
+            <img
+              src="/hero-student.png"
+              alt="A student in scrubs holding a tablet, looking ahead"
+              className="absolute bottom-0 left-0 h-full w-[60%] object-contain object-bottom"
+            />
 
-            {/* The dashed rail. Drawn behind the cards, sized to the box so the
-                curve keeps its shape at any column width. */}
+            {/* The connector. Percentage viewBox so the curve holds its shape
+                at any column width; drawn under the cards and nodes. */}
             <svg
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
@@ -399,44 +402,54 @@ export function Landing() {
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
               <path
-                d="M18 12 C 52 14, 44 30, 62 34 C 82 39, 50 56, 58 62 C 68 70, 46 84, 40 90"
+                d="M34 21 C 41 27, 37 31, 46 35 M54 42 C 59 49, 45 53, 43 59 M40 66 C 37 73, 33 77, 32 82"
                 fill="none"
-                stroke="#93C5FD"
-                strokeWidth="0.7"
-                strokeDasharray="2.4 2.4"
+                stroke="#0B1220"
+                strokeWidth="0.45"
                 strokeLinecap="round"
               />
             </svg>
 
             <div className="absolute inset-0">
               {HERO_STEPS.map((s, i) => {
-                // Staggered right-hand cascade; each card's dot sits on the rail.
-                const pos = [
-                  'top-[2%] right-0 w-[62%]',
-                  'top-[27%] right-[-4%] w-[64%]',
-                  'top-[52%] right-[2%] w-[62%]',
-                  'top-[77%] right-[10%] w-[60%]',
+                // Zig-zag down the right: the ring node sits left of its card,
+                // and the connector threads node to node.
+                const node = [
+                  'top-[15%] left-[29%]',
+                  'top-[36%] left-[49%]',
+                  'top-[60%] left-[35%]',
+                  'top-[81%] left-[27%]',
+                ][i];
+                const card = [
+                  'top-[11%] left-[39%] w-[58%]',
+                  'top-[32%] left-[59%] w-[56%]',
+                  'top-[56%] left-[45%] w-[56%]',
+                  'top-[77%] left-[37%] w-[56%]',
                 ][i];
                 return (
-                  <div
-                    key={s.n}
-                    className={`animate-enter absolute ${pos} rounded-2xl border border-gray-100 bg-white p-4 shadow-lg shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900`}
-                    style={{ animationDelay: `${320 + i * 110}ms` }}
-                  >
-                    {/* The node where this card meets the dashed rail. */}
-                    <span className="absolute top-1/2 -left-[7px] h-3.5 w-3.5 -translate-y-1/2 rounded-full border-[3px] border-blue-500 bg-white dark:bg-slate-900" />
-                    <div className="flex items-center gap-2">
-                      <span className="font-display text-xs font-extrabold text-blue-600 dark:text-blue-400">
-                        {s.n}
-                      </span>
-                      <s.icon size={14} className="text-gray-400 dark:text-slate-500" />
-                      <p className="font-display text-sm font-bold text-gray-900 dark:text-white">
-                        {s.title}
+                  <div key={s.n} className="contents">
+                    {/* Ring node — the blue donut from the sketch. */}
+                    <span
+                      className={`animate-enter absolute ${node} z-10 h-7 w-7 rounded-full border-[6px] border-[#0EA5FF] bg-white dark:bg-slate-950`}
+                      style={{ animationDelay: `${320 + i * 110}ms` }}
+                    />
+                    <div
+                      className={`animate-enter absolute ${card} rounded-2xl border border-gray-100 bg-white p-4 shadow-lg shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900`}
+                      style={{ animationDelay: `${340 + i * 110}ms` }}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="font-display text-xs font-extrabold text-blue-600 dark:text-blue-400">
+                          {s.n}
+                        </span>
+                        <s.icon size={14} className="text-gray-400 dark:text-slate-500" />
+                        <p className="font-display text-sm font-bold text-gray-900 dark:text-white">
+                          {s.title}
+                        </p>
+                      </div>
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500 dark:text-slate-400">
+                        {s.text}
                       </p>
                     </div>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500 dark:text-slate-400">
-                      {s.text}
-                    </p>
                   </div>
                 );
               })}
