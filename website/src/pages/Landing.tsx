@@ -387,10 +387,15 @@ export function Landing() {
           {/* The student, with the journey stepping away from her: a ring node
               per step, joined by a hand-drawn navy line, cards to the right. */}
           <div className="relative hidden aspect-[4/5] lg:block">
+            {/* Sized to start at the first node and run to the floor. The box
+                is deliberately wider than the photo's 2:3, so object-cover
+                fills the width and takes the overflow off the BOTTOM (object-
+                top pins her head) — she reads larger without the crop touching
+                her face. */}
             <img
               src="/hero-student.png"
               alt="A student in scrubs holding a tablet, looking ahead"
-              className="absolute bottom-0 left-0 h-full w-[60%] object-contain object-bottom"
+              className="absolute top-[13%] bottom-0 left-0 w-[76%] object-cover object-top"
             />
 
             {/* The connector. Percentage viewBox so the curve holds its shape
