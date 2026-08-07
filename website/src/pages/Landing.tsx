@@ -18,6 +18,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { StudentIllustration } from '../components/HeroIllustration';
 import { PublicFooter, PublicHeader, useSessionTarget } from '../components/PublicNav';
 import { Reveal } from '../components/Reveal';
 import { CAREER_PATHS } from '../lib/careerPaths';
@@ -50,6 +51,36 @@ function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
     <span ref={ref}>
       {n.toLocaleString()}
       {suffix}
+    </span>
+  );
+}
+
+const WORDS = ['doctor', 'nurse', 'surgeon', 'paramedic', 'health techie', 'data scientist'];
+
+function CyclingWord() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setI((v) => (v + 1) % WORDS.length), 2200);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    // Every word is stacked in the same grid cell so the box always reserves
+    // room for the widest one, swapping the active word never reflows the page.
+    // The gradient lives on each word (not the parent): background-clip:text
+    // builds its mask from all descendant glyphs, so a parent gradient would
+    // clip to every word at once regardless of opacity.
+    <span className="relative inline-grid align-bottom text-left" aria-label={WORDS[i]}>
+      {WORDS.map((w, idx) => (
+        <span
+          key={w}
+          aria-hidden
+          className={`text-gradient col-start-1 row-start-1 transition-opacity duration-500 ${
+            idx === i ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}
+        >
+          {w}
+        </span>
+      ))}
     </span>
   );
 }
@@ -101,10 +132,30 @@ const STEPS = [
 
 /** The hero's step flow — the student journey, at a glance. */
 const HERO_STEPS = [
-  { n: 1, title: 'Learn', text: 'Short modules covering the essentials of clinical settings.' },
-  { n: 2, title: 'Get certified', text: 'Pass the readiness assessment and earn your certificate.' },
-  { n: 3, title: 'Find opportunities', text: 'Explore and apply to shadowing that matches your interests.' },
-  { n: 4, title: 'Gain experience', text: 'Shadow in person and take the next step in your journey.' },
+  {
+    n: 1,
+    icon: BookOpen,
+    title: 'Learn',
+    text: 'Complete short modules covering essential healthcare topics.',
+  },
+  {
+    n: 2,
+    icon: ShieldCheck,
+    title: 'Get Certified',
+    text: 'Complete the readiness assessment and earn your certificate.',
+  },
+  {
+    n: 3,
+    icon: Search,
+    title: 'Find Opportunities',
+    text: 'Explore and apply to shadowing opportunities that match your interests.',
+  },
+  {
+    n: 4,
+    icon: Stethoscope,
+    title: 'Gain Experience',
+    text: 'Shadow, learn, and take the next step in your healthcare journey.',
+  },
 ];
 
 // The nine Readiness Academy modules, as students meet them.
@@ -273,16 +324,24 @@ export function Landing() {
             </p>
 
             <h1
-              className="font-display animate-enter text-4xl leading-[1.1] font-extrabold tracking-tight text-gray-900 md:text-5xl lg:text-[3.4rem] dark:text-white"
+              className="font-display animate-enter text-5xl leading-[1.08] font-extrabold tracking-tight text-gray-900 md:text-6xl dark:text-white"
               style={{ animationDelay: '80ms' }}
             >
-              Clinical shadowing shouldn&apos;t depend on{' '}
-              <span className="text-blue-600 dark:text-blue-400">who you know.</span>
+              Future <CyclingWord />?<br />
+              Start here.
             </h1>
 
             <p
-              className="animate-enter mt-6 max-w-lg text-lg leading-relaxed text-gray-600 dark:text-slate-400"
-              style={{ animationDelay: '160ms' }}
+              className="font-display animate-enter mt-6 max-w-lg text-xl leading-snug font-bold tracking-tight text-gray-900 md:text-2xl dark:text-white"
+              style={{ animationDelay: '140ms' }}
+            >
+              Clinical shadowing shouldn&apos;t depend on{' '}
+              <span className="text-blue-600 dark:text-blue-400">who you know.</span>
+            </p>
+
+            <p
+              className="animate-enter mt-4 max-w-lg text-base leading-relaxed text-gray-600 dark:text-slate-400"
+              style={{ animationDelay: '180ms' }}
             >
               Shadow360 connects students with real healthcare shadowing opportunities and prepares
               them with a short readiness course before their first experience.
@@ -326,20 +385,77 @@ export function Landing() {
             </div>
           </div>
 
-          {/* The student journey, as a connected flow. */}
-          <div className="relative hidden md:block">
-            <div className="absolute top-6 bottom-6 left-[1.35rem] w-px border-l-2 border-dashed border-blue-200 dark:border-blue-900/60" />
-            <div className="flex flex-col gap-4">
-              {HERO_STEPS.map((s, i) => (
+          {/* The student, and the journey stepping away from her — the cards
+              cascade down-right along a dashed path, as in the reference. */}
+          <div className="relative hidden lg:block">
+            <StudentIllustration className="w-[62%] drop-shadow-xl" />
+
+            {/* The dashed rail. Drawn behind the cards, sized to the box so the
+                curve keeps its shape at any column width. */}
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            >
+              <path
+                d="M18 12 C 52 14, 44 30, 62 34 C 82 39, 50 56, 58 62 C 68 70, 46 84, 40 90"
+                fill="none"
+                stroke="#93C5FD"
+                strokeWidth="0.7"
+                strokeDasharray="2.4 2.4"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <div className="absolute inset-0">
+              {HERO_STEPS.map((s, i) => {
+                // Staggered right-hand cascade; each card's dot sits on the rail.
+                const pos = [
+                  'top-[2%] right-0 w-[62%]',
+                  'top-[27%] right-[-4%] w-[64%]',
+                  'top-[52%] right-[2%] w-[62%]',
+                  'top-[77%] right-[10%] w-[60%]',
+                ][i];
+                return (
+                  <div
+                    key={s.n}
+                    className={`animate-enter absolute ${pos} rounded-2xl border border-gray-100 bg-white p-4 shadow-lg shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900`}
+                    style={{ animationDelay: `${320 + i * 110}ms` }}
+                  >
+                    {/* The node where this card meets the dashed rail. */}
+                    <span className="absolute top-1/2 -left-[7px] h-3.5 w-3.5 -translate-y-1/2 rounded-full border-[3px] border-blue-500 bg-white dark:bg-slate-900" />
+                    <div className="flex items-center gap-2">
+                      <span className="font-display text-xs font-extrabold text-blue-600 dark:text-blue-400">
+                        {s.n}
+                      </span>
+                      <s.icon size={14} className="text-gray-400 dark:text-slate-500" />
+                      <p className="font-display text-sm font-bold text-gray-900 dark:text-white">
+                        {s.title}
+                      </p>
+                    </div>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500 dark:text-slate-400">
+                      {s.text}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Tablet and below: the illustration alone would crowd, so the
+              journey stacks plainly under the copy. */}
+          <div className="md:block lg:hidden">
+            <div className="flex flex-col gap-3">
+              {HERO_STEPS.map((s) => (
                 <div
                   key={s.n}
-                  className="animate-enter relative flex items-start gap-4"
-                  style={{ animationDelay: `${300 + i * 90}ms` }}
+                  className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                 >
-                  <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white shadow-lg shadow-blue-600/25">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-extrabold text-white">
                     {s.n}
                   </span>
-                  <div className="flex-1 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                  <div>
                     <p className="font-display text-sm font-bold text-gray-900 dark:text-white">
                       {s.title}
                     </p>
