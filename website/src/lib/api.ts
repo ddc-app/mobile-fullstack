@@ -874,6 +874,54 @@ export function reviewApplication(
   return request<AdminApplication>('PATCH', `/applications/${id}`, { action });
 }
 
+/** One student, whole: age, documents on file, and the envelope per placement.
+ *  Answers "why has this student no packet?" without a database session —
+ *  no other endpoint carries age and documents together. */
+export interface AdminStudentDocument {
+  kind: string;
+  opportunity_id: number | null;
+  valid_until: string | null;
+  signed_at: string;
+}
+
+export interface AdminStudentEnvelope {
+  booking_id: number;
+  status: string;
+  /** Set = the parent it was addressed to; null marks an adult packet. */
+  signer_email: string | null;
+  sent_at: string;
+  completed_at: string | null;
+}
+
+export interface AdminStudentPlacement {
+  id: number;
+  status: string;
+  shift_title: string;
+  shift_slug: string;
+  requested_dates: string[];
+  envelope: AdminStudentEnvelope | null;
+}
+
+export interface AdminStudentDetail {
+  id: number;
+  name: string;
+  email: string;
+  school: string | null;
+  dob: string | null;
+  age: number | null;
+  is_minor: boolean;
+  parent_name: string | null;
+  parent_email: string | null;
+  certified: boolean;
+  modules_completed: number;
+  documents: AdminStudentDocument[];
+  placements: AdminStudentPlacement[];
+}
+
+export function getAdminStudent(id: number): Promise<AdminStudentDetail> {
+  return request<AdminStudentDetail>('GET', `/admin/students/${id}`);
+}
+
 /** Send (or resend) the parent consent packet for a parked placement. */
 export function adminSendPacket(id: number): Promise<AdminApplication> {
   return request<AdminApplication>('POST', `/applications/${id}/send-packet`);

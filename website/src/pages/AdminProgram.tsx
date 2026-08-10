@@ -14,6 +14,7 @@ import {
   ApiError,
   adminSendPacket,
   formatPickedDates,
+  getAdminStudent,
   getAdminApplications,
   getAdminHealthQueue,
   getConsentGaps,
@@ -21,6 +22,7 @@ import {
   reviewHealthUpload,
   type AdminApplication,
   type AdminHealthUpload,
+  type AdminStudentDetail,
   type ConsentGap,
 } from '../lib/api';
 
@@ -73,6 +75,140 @@ function shiftDayPassed(a: AdminApplication): boolean {
   return dates[dates.length - 1] < new Date().toLocaleDateString('en-CA');
 }
 
+/** The student record behind a row: age, what they've already signed, and the
+ *  packet state of every placement. This is the set of facts that decides
+ *  whether a missing packet is a problem or correct — an adult with HIPAA on
+ *  file owes nothing, a minor without a parent email cannot be sent one — and
+ *  none of it appears on the application row itself. */
+function StudentDetailPanel({ studentId, onClose }: { studentId: number; onClose: () => void }) {
+  const [data, setData] = useState<AdminStudentDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setData(null);
+    setError(null);
+    getAdminStudent(studentId)
+      .then(setData)
+      .catch(() => setError('Could not load this student.'));
+  }, [studentId]);
+
+  const hasHipaa = !!data?.documents.some((d) => d.kind === 'hipaa');
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl dark:bg-slate-900"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <p className="font-display text-lg font-bold text-gray-900 dark:text-slate-100">
+              {data?.name ?? 'Loading…'}
+            </p>
+            {data && (
+              <p className="text-xs text-gray-500 dark:text-slate-400">
+                {data.email}
+                {data.school ? ` · ${data.school}` : ''}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="cursor-pointer rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {error && <Card className="text-sm text-red-600">{error}</Card>}
+
+        {data && (
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-wrap gap-2">
+              <Tag
+                label={data.is_minor ? `Minor — age ${data.age ?? '?'}` : `Adult — age ${data.age ?? '?'}`}
+                tone={data.is_minor ? 'amber' : 'blue'}
+              />
+              <Tag label={data.certified ? 'Certified' : 'Not certified'} tone={data.certified ? 'green' : 'gray'} />
+              <Tag label={hasHipaa ? 'HIPAA on file' : 'No HIPAA'} tone={hasHipaa ? 'green' : 'gray'} />
+            </div>
+
+            {/* Why a packet can't be sent, when that's the reason. */}
+            {data.is_minor && !data.parent_email && (
+              <Card className="border-amber-300 text-sm text-amber-700 dark:text-amber-400">
+                No parent contact on file — a consent packet cannot be sent until the student
+                adds one.
+              </Card>
+            )}
+            {data.is_minor && data.parent_email && (
+              <div>
+                <SectionLabel>Parent / guardian</SectionLabel>
+                <p className="mt-1 text-sm text-gray-700 dark:text-slate-300">
+                  {data.parent_name} · {data.parent_email}
+                </p>
+              </div>
+            )}
+
+            <div>
+              <SectionLabel>Documents ({data.documents.length})</SectionLabel>
+              <div className="mt-2 flex flex-col gap-1.5">
+                {data.documents.length === 0 && (
+                  <p className="text-sm text-gray-500 dark:text-slate-400">Nothing signed yet.</p>
+                )}
+                {data.documents.map((d, i) => (
+                  <p key={i} className="text-sm text-gray-700 dark:text-slate-300">
+                    <span className="font-semibold">{d.kind.replace('_', ' ')}</span>
+                    {d.opportunity_id ? ' · this placement only' : ' · program-wide'}
+                    {d.valid_until ? ` · expires ${d.valid_until}` : ''}
+                  </p>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <SectionLabel>Placements ({data.placements.length})</SectionLabel>
+              <div className="mt-2 flex flex-col gap-2">
+                {data.placements.map((pl) => (
+                  <Card key={pl.id} className="!p-3">
+                    <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">
+                      {pl.shift_title}
+                    </p>
+                    <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
+                      {pl.requested_dates.length
+                        ? formatPickedDates(pl.requested_dates)
+                        : 'no dates'}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <Tag
+                        label={STATUS_TAG[pl.status]?.label ?? pl.status}
+                        tone={STATUS_TAG[pl.status]?.tone ?? 'gray'}
+                      />
+                      {pl.envelope ? (
+                        <Tag
+                          label={`Packet: ${pl.envelope.status.replace('_', ' ')}${
+                            pl.envelope.signer_email ? ' (parent)' : ''
+                          }`}
+                          tone={pl.envelope.status === 'completed' ? 'green' : 'blue'}
+                        />
+                      ) : (
+                        <Tag label="No packet" tone="gray" />
+                      )}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function AdminApplications() {
   const [serverApps, setServerApps] = useState<AdminApplication[]>([]);
   // null = not loaded (auth error or old backend) — hides the panel rather
@@ -80,6 +216,8 @@ export function AdminApplications() {
   const [gaps, setGaps] = useState<ConsentGap[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [search, setSearch] = useState('');
+  const [openStudent, setOpenStudent] = useState<number | null>(null);
 
   const refresh = () =>
     Promise.all([
@@ -101,6 +239,22 @@ export function AdminApplications() {
   }, []);
 
   const decide = async (app: AdminApplication, action: 'approve' | 'decline' | 'missed') => {
+    // Declining a placement that already holds a seat is destructive and easy
+    // to misclick on a long list — name the student and the shift, so the
+    // confirmation is about THIS row rather than a generic "are you sure".
+    if (action === 'decline' && app.status !== 'pending') {
+      const when = app.shift.requested_dates.length
+        ? ` on ${formatPickedDates(app.shift.requested_dates)}`
+        : '';
+      if (
+        !window.confirm(
+          `Decline ${app.student.name}'s placement — ${app.shift.title}${when}?\n\n` +
+            'This frees the seat. They can apply again, but the dates may be taken by then.',
+        )
+      ) {
+        return;
+      }
+    }
     setBusyId(app.id);
     setError(null);
     try {
@@ -129,9 +283,20 @@ export function AdminApplications() {
   const fmtDate = (iso: string) =>
     new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-  const pending = serverApps.filter((a) => a.status === 'pending');
-  const awaiting = serverApps.filter((a) => a.status === 'awaiting_consent');
-  const decided = serverApps.filter(
+  // One search across every group. Finding a named student was the last thing
+  // that still needed the API — the desk groups by status, so a student whose
+  // row sits under "decided" is otherwise a scroll-and-squint job.
+  const needle = search.trim().toLowerCase();
+  const matches = (a: AdminApplication) =>
+    !needle ||
+    a.student.name.toLowerCase().includes(needle) ||
+    a.student.email.toLowerCase().includes(needle) ||
+    a.shift.title.toLowerCase().includes(needle);
+
+  const visible = serverApps.filter(matches);
+  const pending = visible.filter((a) => a.status === 'pending');
+  const awaiting = visible.filter((a) => a.status === 'awaiting_consent');
+  const decided = visible.filter(
     (a) => a.status !== 'pending' && a.status !== 'awaiting_consent',
   );
 
@@ -141,7 +306,13 @@ export function AdminApplications() {
         <Av initials={initialsOf(a.student.name)} color="bg-blue-600" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="font-bold text-gray-900 dark:text-slate-100">{a.student.name}</p>
+            <button
+              type="button"
+              onClick={() => setOpenStudent(a.student.id)}
+              className="cursor-pointer font-bold text-gray-900 hover:text-blue-600 hover:underline dark:text-slate-100 dark:hover:text-blue-400"
+            >
+              {a.student.name}
+            </button>
             {/* The server gate only accepts certified students, so this is guaranteed. */}
             <Tag label="Certified" tone="green" />
           </div>
@@ -181,24 +352,36 @@ export function AdminApplications() {
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            {a.status === 'awaiting_consent' && (
+            {/* Packet state belongs on APPROVED rows too, not just parked ones.
+                `awaiting_consent` is a minors-only status — an adult's packet
+                (student + practice, HIPAA) rides alongside a normal approval,
+                so gating this on awaiting_consent hid both the status and the
+                send button for every adult, leaving no way to send theirs
+                without the API. */}
+            {(a.status === 'awaiting_consent' || a.status === 'approved') && (
               <>
-                <Tag
-                  label={
-                    a.consent_packet
-                      ? `Packet: ${a.consent_packet.replace('_', ' ')}`
-                      : 'Packet not sent'
-                  }
-                  tone={
-                    a.consent_packet === 'completed'
-                      ? 'green'
-                      : a.consent_packet === 'declined' || a.consent_packet === 'expired'
-                        ? 'red'
-                        : a.consent_packet
-                          ? 'blue'
-                          : 'amber'
-                  }
-                />
+                {/* "Not sent" is only alarming for a parked minor, where the
+                    packet is definitely owed. An approved adult who already has
+                    HIPAA on file owes nothing, and the row can't tell the
+                    difference — so it stays quiet rather than crying wolf. */}
+                {(a.consent_packet || a.status === 'awaiting_consent') && (
+                  <Tag
+                    label={
+                      a.consent_packet
+                        ? `Packet: ${a.consent_packet.replace('_', ' ')}`
+                        : 'Packet not sent'
+                    }
+                    tone={
+                      a.consent_packet === 'completed'
+                        ? 'green'
+                        : a.consent_packet === 'declined' || a.consent_packet === 'expired'
+                          ? 'red'
+                          : a.consent_packet
+                            ? 'blue'
+                            : 'amber'
+                    }
+                  />
+                )}
                 {(!a.consent_packet ||
                   ['declined', 'voided', 'expired'].includes(a.consent_packet)) && (
                   <button
@@ -211,6 +394,20 @@ export function AdminApplications() {
                   </button>
                 )}
               </>
+            )}
+            {/* A held seat can still be given up: consent fell through, the
+                student withdrew, a date clashed. The endpoint frees the seat
+                from any non-declined state, so the only rows without this are
+                the ones already terminal. */}
+            {(a.status === 'approved' || a.status === 'awaiting_consent') && (
+              <button
+                type="button"
+                disabled={busyId === a.id}
+                onClick={() => decide(a, 'decline')}
+                className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gray-100 px-3.5 py-2 text-xs font-bold text-gray-600 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+              >
+                <X size={13} strokeWidth={3} /> Decline
+              </button>
             )}
             {/* No-show, recordable only once the day has passed. */}
             {(a.status === 'approved' || a.status === 'awaiting_consent') &&
@@ -258,6 +455,22 @@ export function AdminApplications() {
       {error && (
         <Card className="mb-4 text-sm font-semibold text-red-600 dark:text-red-400">{error}</Card>
       )}
+      {openStudent !== null && (
+        <StudentDetailPanel studentId={openStudent} onClose={() => setOpenStudent(null)} />
+      )}
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search by student name, email, or shift…"
+        className="mb-4 w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+      />
+      {needle && visible.length === 0 && (
+        <Card className="mb-4 text-sm text-gray-500 dark:text-slate-400">
+          No applications match &ldquo;{search}&rdquo;.
+        </Card>
+      )}
+
       <SectionLabel>Pending ({pending.length})</SectionLabel>
       <div className="flex flex-col gap-3">
         {pending.length === 0 && (
