@@ -363,15 +363,6 @@ function HowItWorksRoad() {
 
 // ─── Content ─────────────────────────────────────────────────────────────────
 
-const TRACK_BORDERS: Record<string, string> = {
-  doctor: 'hover:border-blue-300 hover:shadow-blue-500/15 dark:hover:border-blue-700',
-  nurse: 'hover:border-emerald-300 hover:shadow-emerald-500/15 dark:hover:border-emerald-700',
-  pa: 'hover:border-cyan-300 hover:shadow-cyan-500/15 dark:hover:border-cyan-700',
-  ma: 'hover:border-rose-300 hover:shadow-rose-500/15 dark:hover:border-rose-700',
-  technician: 'hover:border-amber-300 hover:shadow-amber-500/15 dark:hover:border-amber-700',
-  healthit: 'hover:border-violet-300 hover:shadow-violet-500/15 dark:hover:border-violet-700',
-};
-
 // Discover -> Prepare -> Apply -> Shadow. The order is the product thesis:
 // students come for the opportunity, and the Readiness Academy exists to
 // prepare them for it — not the other way round.
@@ -883,32 +874,60 @@ export function Landing() {
               Explore a career. Watch real professionals. Find shadowing opportunities.
             </p>
           </Reveal>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {/* A zig-zag rather than a card grid. Six identical tiles said
+              nothing about the roles; alternating sides with the role name set
+              huge gives each career its own moment, and stops this section
+              looking like the one above it. */}
+          <div className="mx-auto mt-12 flex max-w-4xl flex-col gap-14">
             {CAREER_PATHS.map((p, i) => {
               const Icon = p.icon;
+              const right = i % 2 === 1;
               return (
-                <Reveal key={p.id} delay={i * 80}>
-                  <Link to={`/careers/${p.id}`} className="block h-full">
-                    <div
-                      className={`group h-full rounded-3xl border-2 border-gray-100 bg-white px-5 py-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-white/12 ${TRACK_BORDERS[p.id]}`}
+                <Reveal key={p.id} delay={(i % 2) * 80}>
+                  <Link
+                    to={`/careers/${p.id}`}
+                    className={`group relative flex flex-col transition-transform duration-500 hover:scale-[1.03] ${
+                      right ? 'items-end text-right' : 'items-start'
+                    }`}
+                  >
+                    {/* The tinted shape sits BEHIND the name and turns further
+                        on hover — the one bit of play in an otherwise sober
+                        page. Offsets stay non-negative until sm so it can
+                        never push a horizontal scrollbar on a phone. */}
+                    <span
+                      aria-hidden
+                      className={`absolute -top-6 z-0 flex h-24 w-24 rotate-12 items-center justify-center rounded-[2rem] transition-transform duration-500 group-hover:rotate-45 group-hover:scale-110 lg:h-28 lg:w-28 ${p.bg} ${
+                        right ? 'left-0 sm:-left-4 lg:-left-10' : 'right-0 sm:-right-4 lg:-right-10'
+                      }`}
                     >
-                      <span
-                        className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white ${p.solid}`}
-                      >
-                        <Icon size={24} />
-                      </span>
-                      <h3 className="font-display mt-4 text-lg font-bold text-gray-900 dark:text-white">
-                        {p.shortName}
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed font-medium text-gray-500 dark:text-slate-400">
+                      <Icon className={p.text} size={44} />
+                    </span>
+
+                    <h3
+                      className={`font-display relative z-10 text-4xl leading-[0.9] font-extrabold tracking-tight uppercase sm:text-5xl lg:text-6xl ${p.text}`}
+                    >
+                      {p.shortName}
+                    </h3>
+
+                    {/* The accent is a bar rather than a border so it can use
+                        the same solid colour token the icon tiles use, and it
+                        flips to the outer edge on the right-aligned rows. */}
+                    <div
+                      className={`relative z-10 mt-5 flex max-w-md overflow-hidden rounded-2xl bg-white/85 shadow-lg backdrop-blur-sm dark:bg-slate-900/85 ${
+                        right ? 'flex-row-reverse' : ''
+                      }`}
+                    >
+                      <span className={`w-1.5 shrink-0 ${p.solid}`} />
+                      <p className="px-4 py-3.5 text-base leading-relaxed font-semibold text-gray-700 dark:text-slate-300">
                         {p.tagline}
                       </p>
-                      <p
-                        className={`mt-4 text-sm font-bold opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${p.text}`}
-                      >
-                        See what it&apos;s like
-                      </p>
                     </div>
+
+                    <span
+                      className={`relative z-10 mt-3 text-sm font-bold opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${p.text}`}
+                    >
+                      See what it&apos;s like →
+                    </span>
                   </Link>
                 </Reveal>
               );
