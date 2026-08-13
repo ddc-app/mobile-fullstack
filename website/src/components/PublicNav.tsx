@@ -32,7 +32,7 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
         <Logo size="lg" />
         {!minimal && (
-          <nav className="hidden items-center gap-4 text-[15px] font-semibold text-gray-600 lg:flex xl:gap-6 xl:text-base dark:text-slate-400">
+          <nav className="mx-4 hidden items-center gap-3.5 text-sm font-semibold whitespace-nowrap text-gray-600 lg:flex xl:mx-10 xl:gap-7 xl:text-base dark:text-slate-400">
             {NAV_LINKS.map(({ href, label }) => (
               <a
                 key={href}
@@ -44,14 +44,14 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
             ))}
           </nav>
         )}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <ThemeToggle />
           {sessionTarget ? (
             <Link
               to={sessionTarget}
               className="flex items-center gap-1 rounded-xl bg-blue-600 px-5 py-2.5 text-[15px] font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700 xl:text-base"
             >
-              Open App <ChevronRight size={16} />
+              <span className="whitespace-nowrap">Open App</span> <ChevronRight size={16} />
             </Link>
           ) : (
             <>

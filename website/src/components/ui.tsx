@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 export function Logo({ dark, size = 'md' }: { dark?: boolean; size?: 'md' | 'lg' }) {
   const lg = size === 'lg';
   return (
-    <Link to="/" className={`flex items-center ${lg ? 'gap-2.5' : 'gap-2'}`}>
+    <Link to="/" className={`flex shrink-0 items-center ${lg ? 'gap-2.5' : 'gap-2'}`}>
       <span
         className={`flex shrink-0 items-center justify-center bg-white ${
           lg ? 'h-12 w-12 rounded-2xl p-1.5' : 'h-9 w-9 rounded-xl p-1'
