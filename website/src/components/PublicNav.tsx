@@ -29,8 +29,8 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
   const sessionTarget = useSessionTarget();
   return (
     <header className="sticky top-0 z-30 border-b border-gray-100/70 bg-white/80 backdrop-blur-xl dark:border-white/8 dark:bg-slate-950/80">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        <Logo />
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
+        <Logo size="lg" />
         {!minimal && (
           <nav className="hidden items-center gap-6 text-sm font-semibold text-gray-600 lg:flex dark:text-slate-400">
             {NAV_LINKS.map(({ href, label }) => (

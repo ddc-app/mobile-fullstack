@@ -1,14 +1,22 @@
 import type { PropsWithChildren, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-export function Logo({ dark }: { dark?: boolean }) {
+/** `lg` is for the site header, where the logo is the brand rather than a
+ *  wayfinding label. The app and mentor/admin sidebars stay at `md` — they sit
+ *  in fixed-height bars and a taller mark would push their nav around. */
+export function Logo({ dark, size = 'md' }: { dark?: boolean; size?: 'md' | 'lg' }) {
+  const lg = size === 'lg';
   return (
-    <Link to="/" className="flex items-center gap-2">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white p-1">
+    <Link to="/" className={`flex items-center ${lg ? 'gap-2.5' : 'gap-2'}`}>
+      <span
+        className={`flex shrink-0 items-center justify-center bg-white ${
+          lg ? 'h-12 w-12 rounded-2xl p-1.5' : 'h-9 w-9 rounded-xl p-1'
+        }`}
+      >
         <img src="/logo-mark.png" alt="shadow360" className="h-full w-full object-contain" />
       </span>
       <span
-        className={`font-display text-lg font-extrabold tracking-tight ${dark ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}
+        className={`font-display font-extrabold tracking-tight ${lg ? 'text-2xl' : 'text-lg'} ${dark ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}
       >
         shadow360
       </span>
