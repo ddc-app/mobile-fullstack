@@ -603,6 +603,51 @@ export function Landing() {
         </div>
       </section>
 
+      {/* Paths */}
+      <section id="paths" className="py-24">
+        <div className="mx-auto max-w-6xl px-6">
+          <Reveal>
+            <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
+              Find Your Fit
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-gray-500 dark:text-slate-400">
+              Explore a career. Watch real professionals. Find shadowing opportunities.
+            </p>
+          </Reveal>
+          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {CAREER_PATHS.map((p, i) => {
+              const Icon = p.icon;
+              return (
+                <Reveal key={p.id} delay={i * 80}>
+                  <Link to={`/careers/${p.id}`} className="block h-full">
+                    <div
+                      className={`group h-full rounded-3xl border-2 border-gray-100 bg-white px-5 py-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-white/12 ${TRACK_BORDERS[p.id]}`}
+                    >
+                      <span
+                        className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white ${p.solid}`}
+                      >
+                        <Icon size={24} />
+                      </span>
+                      <h3 className="font-display mt-4 text-lg font-bold text-gray-900 dark:text-white">
+                        {p.shortName}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed font-medium text-gray-500 dark:text-slate-400">
+                        {p.tagline}
+                      </p>
+                      <p
+                        className={`mt-4 text-sm font-bold opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${p.text}`}
+                      >
+                        See what it&apos;s like
+                      </p>
+                    </div>
+                  </Link>
+                </Reveal>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* Academy + Opportunities, side by side — opportunities on the right,
           where the eye lands last and the CTA lives. */}
       <section id="opportunities" className="py-24">
@@ -688,51 +733,6 @@ export function Landing() {
               </p>
             </div>
           </Reveal>
-        </div>
-      </section>
-
-      {/* Paths */}
-      <section id="paths" className="py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <Reveal>
-            <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
-              Find Your Fit
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-gray-500 dark:text-slate-400">
-              Explore a career. Watch real professionals. Find shadowing opportunities.
-            </p>
-          </Reveal>
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {CAREER_PATHS.map((p, i) => {
-              const Icon = p.icon;
-              return (
-                <Reveal key={p.id} delay={i * 80}>
-                  <Link to={`/careers/${p.id}`} className="block h-full">
-                    <div
-                      className={`group h-full rounded-3xl border-2 border-gray-100 bg-white px-5 py-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-white/12 ${TRACK_BORDERS[p.id]}`}
-                    >
-                      <span
-                        className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white ${p.solid}`}
-                      >
-                        <Icon size={24} />
-                      </span>
-                      <h3 className="font-display mt-4 text-lg font-bold text-gray-900 dark:text-white">
-                        {p.shortName}
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed font-medium text-gray-500 dark:text-slate-400">
-                        {p.tagline}
-                      </p>
-                      <p
-                        className={`mt-4 text-sm font-bold opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${p.text}`}
-                      >
-                        See what it&apos;s like
-                      </p>
-                    </div>
-                  </Link>
-                </Reveal>
-              );
-            })}
-          </div>
         </div>
       </section>
 
