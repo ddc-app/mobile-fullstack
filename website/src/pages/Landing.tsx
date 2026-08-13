@@ -578,7 +578,7 @@ export function Landing() {
                           is what orders the row. Darker in light mode and
                           lighter in dark than the old gray-400/slate-500,
                           which read as disabled in both. */}
-                      <span className="font-display text-2xl font-extrabold text-gray-500 dark:text-slate-300">
+                      <span className="font-display text-2xl font-normal text-gray-500 dark:text-slate-300">
                         {s.n}
                       </span>
                     </div>
