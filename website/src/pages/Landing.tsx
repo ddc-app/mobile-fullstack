@@ -740,15 +740,23 @@ export function Landing() {
       {/* The one dark band on the page: a break between the mission and the
           mechanics, and the sign-up prompt for anyone already convinced. */}
       <section className="py-10">
-        <div className="mx-auto max-w-6xl px-6">
+        {/* Wider than the other sections on purpose: the headline is 58
+            characters and only fits on one line if the band is given the room.
+            The old max-w-xl on the heading was what forced the wrap, and
+            justify-between then pushed the button to the far edge, opening the
+            gap in the middle. */}
+        <div className="mx-auto max-w-7xl px-6">
           <Reveal>
-            <div className="relative overflow-hidden rounded-[2rem] bg-[#1b1828] px-8 py-10 md:px-14">
+            <div className="relative overflow-hidden rounded-[2rem] bg-[#1b1828] px-8 py-9 md:px-10">
               <div className="pointer-events-none absolute inset-0">
                 <div className="absolute -top-24 right-0 h-[320px] w-[320px] rounded-full bg-blue-600/25 blur-[100px]" />
               </div>
-              <div className="relative flex flex-col items-center gap-7 text-center md:flex-row md:justify-between md:text-left">
+              <div className="relative flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:text-left">
                 <div>
-                  <h2 className="font-display max-w-xl text-2xl font-extrabold tracking-tight text-white md:text-3xl">
+                  {/* nowrap only from xl: below that the band is too narrow to
+                      hold the line, and forcing it would overflow rather than
+                      wrap. */}
+                  <h2 className="font-display text-2xl font-extrabold tracking-tight text-white xl:whitespace-nowrap">
                     Your future in healthcare starts with a single opportunity.
                   </h2>
                   <p className="mt-3 text-sm text-slate-300">
