@@ -18,7 +18,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 
 import heroStudent from '../assets/hero-student.png';
-import { PublicFooter, PublicHeader, useSessionTarget } from '../components/PublicNav';
+import { PublicFooter, PublicHeader } from '../components/PublicNav';
 import { Reveal } from '../components/Reveal';
 import { CAREER_PATHS } from '../lib/careerPaths';
 
@@ -486,9 +486,11 @@ const TRUST_STATS = [
 ];
 
 export function Landing() {
-  const sessionTarget = useSessionTarget();
-  const exploreHref = sessionTarget ? `${sessionTarget}/explore` : '/signup';
-  const academyHref = sessionTarget ? `${sessionTarget}/learn` : '/signup';
+  // Marketing page: every CTA ends at sign-up, for signed-in and signed-out
+  // visitors alike. These used to resolve against the session, which dropped a
+  // logged-in visitor into the portal mid-browse — and sent an ADMIN to
+  // /admin/explore, a route that does not exist.
+  const exploreHref = '/signup';
 
   return (
     <div className="relative isolate bg-white dark:bg-slate-950">
@@ -853,12 +855,6 @@ export function Landing() {
                   </div>
                 ))}
               </div>
-              <Link
-                to={academyHref}
-                className="mt-7 inline-flex items-center gap-1.5 text-base font-bold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400"
-              >
-                Explore the Academy <ArrowRight size={17} />
-              </Link>
             </div>
           </Reveal>
 
@@ -874,10 +870,9 @@ export function Landing() {
               </p>
               <div className="mt-7 flex flex-col gap-3">
                 {SAMPLE_OPPORTUNITIES.map((o) => (
-                  <Link
+                  <div
                     key={o.title}
-                    to={exploreHref}
-                    className="group flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-950/40 dark:hover:shadow-white/10"
+                    className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-950/40"
                   >
                     <span
                       className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${o.chip}`}
@@ -895,11 +890,7 @@ export function Landing() {
                         <Clock size={13} /> {o.length}
                       </p>
                     </div>
-                    <ArrowRight
-                      size={16}
-                      className="shrink-0 text-gray-300 transition-transform group-hover:translate-x-0.5 dark:text-slate-600"
-                    />
-                  </Link>
+                  </div>
                 ))}
               </div>
               <p className="mt-6 text-sm leading-relaxed font-medium text-gray-500 dark:text-slate-400">

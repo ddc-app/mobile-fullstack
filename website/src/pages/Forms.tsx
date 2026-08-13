@@ -11,6 +11,8 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { getToken } from '../lib/api';
+
 function Blank({ w = 180 }: { w?: number }) {
   return (
     <span
@@ -52,6 +54,7 @@ function SigLine({ name }: { name: string }) {
 }
 
 function DocShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+  const signedIn = !!getToken();
   return (
     <div
       className="min-h-screen bg-white text-black"
@@ -59,12 +62,16 @@ function DocShell({ title, subtitle, children }: { title: string; subtitle: stri
     >
       {/* Screen-only toolbar */}
       <div className="flex items-center justify-between border-b border-gray-200 px-6 py-3 print:hidden">
+        {/* Reachable from the public footer, so the way back depends on how
+            you arrived: a signed-in student came from Agreements, a visitor
+            reading the terms came from the marketing site and would otherwise
+            be dropped at the login wall. */}
         <Link
-          to="/app/agreements"
+          to={signedIn ? '/app/agreements' : '/'}
           className="flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-black"
           style={{ fontFamily: 'system-ui, sans-serif' }}
         >
-          <ArrowLeft size={15} /> Back to Agreements
+          <ArrowLeft size={15} /> {signedIn ? 'Back to Agreements' : 'Back home'}
         </Link>
         <button
           type="button"

@@ -66,10 +66,10 @@ export function Support() {
 
       <div className="mx-auto max-w-3xl px-6 py-16">
         <Link
-          to={signedIn ? '/app' : '/'}
+          to="/"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-400 transition-colors hover:text-gray-700 dark:text-slate-500 dark:hover:text-slate-300"
         >
-          <ArrowLeft size={14} /> {signedIn ? 'Back to app' : 'Back home'}
+          <ArrowLeft size={14} /> Back home
         </Link>
 
         <div className="mt-6 flex items-center gap-3">
