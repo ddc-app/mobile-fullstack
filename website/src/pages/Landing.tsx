@@ -108,28 +108,28 @@ const STEPS = [
     icon: Search,
     title: 'Discover',
     text: 'Browse real, in-person shadowing opportunities at partner clinics.',
-    chip: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
+    chip: 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400',
   },
   {
     n: '2',
     icon: ShieldCheck,
     title: 'Prepare',
     text: 'Complete the short Readiness Academy and earn your certificate.',
-    chip: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+    chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400',
   },
   {
     n: '3',
     icon: Send,
     title: 'Apply',
     text: 'Apply for the experiences that match your interests and schedule.',
-    chip: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400',
+    chip: 'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-400',
   },
   {
     n: '4',
     icon: Stethoscope,
     title: 'Shadow',
     text: 'Attend in person and gain real clinical exposure alongside working professionals.',
-    chip: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
+    chip: 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400',
   },
 ];
 
@@ -183,7 +183,7 @@ const SAMPLE_OPPORTUNITIES = [
     title: 'Full day at DDC Mineola',
     location: 'Mineola, NY · Outpatient practice',
     length: 'Full clinic day',
-    chip: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
+    chip: 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400',
   },
   {
     specialty: 'Endoscopy',
@@ -191,7 +191,7 @@ const SAMPLE_OPPORTUNITIES = [
     title: 'Half day at Northeast Endoscopy',
     location: 'East Setauket, NY · Procedure suite',
     length: 'Half day',
-    chip: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+    chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400',
   },
   {
     specialty: 'Pathology',
@@ -199,7 +199,7 @@ const SAMPLE_OPPORTUNITIES = [
     title: 'Longitudinal at Pathology Lab',
     location: 'East Setauket, NY · Diagnostic lab',
     length: '3–5 visits',
-    chip: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400',
+    chip: 'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-400',
   },
 ];
 
@@ -563,33 +563,37 @@ export function Landing() {
           </Reveal>
           {/* Horizontal on desktop, vertical on mobile; the arrow between
               steps rotates to match the axis. */}
-          <div className="mt-14 flex flex-col items-stretch gap-4 md:flex-row md:items-center">
+          <div className="mt-14 flex flex-col items-stretch gap-4 md:flex-row md:items-stretch">
             {STEPS.map((s, i) => (
               <Reveal key={s.n} delay={i * 110} className="contents">
                 <>
-                  <div className="flex-1 rounded-3xl border border-gray-100 bg-white p-7 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
-                    <div className="flex items-center gap-3">
+                  <div className="flex-1 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-center gap-3.5">
                       <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-2xl ${s.chip}`}
+                        className={`flex h-14 w-14 items-center justify-center rounded-2xl ${s.chip}`}
                       >
-                        <s.icon size={20} />
+                        <s.icon size={26} />
                       </span>
-                      <span className="font-display text-sm font-extrabold text-gray-400 dark:text-slate-500">
+                      {/* The step number is the largest thing in the card: it
+                          is what orders the row. Darker in light mode and
+                          lighter in dark than the old gray-400/slate-500,
+                          which read as disabled in both. */}
+                      <span className="font-display text-2xl font-extrabold text-gray-500 dark:text-slate-300">
                         {s.n}
                       </span>
                     </div>
-                    <h3 className="font-display mt-4 font-bold text-gray-900 dark:text-white">
+                    <h3 className="font-display mt-5 text-lg font-bold text-gray-900 dark:text-white">
                       {s.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+                    <p className="mt-2 text-base leading-relaxed text-gray-600 dark:text-slate-400">
                       {s.text}
                     </p>
                   </div>
                   {i < STEPS.length - 1 && (
                     <ArrowRight
-                      size={20}
+                      size={24}
                       aria-hidden
-                      className="mx-auto shrink-0 rotate-90 text-gray-300 md:rotate-0 dark:text-slate-700"
+                      className="mx-auto shrink-0 self-center rotate-90 text-gray-400 md:rotate-0 dark:text-slate-400"
                     />
                   )}
                 </>
