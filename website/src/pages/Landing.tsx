@@ -518,23 +518,35 @@ export function Landing() {
 
       {/* Mission / the problem — sits high on purpose. */}
       <section id="about" className="py-24">
-        <div className="mx-auto max-w-3xl px-6 text-center">
+        {/* Wider than the old max-w-3xl so the two headline lines have room to
+            sit on ONE line each. The body copy is re-narrowed below — a
+            paragraph set to the full width would run past a comfortable
+            measure and read as a wall. */}
+        <div className="mx-auto max-w-6xl px-6 text-center">
           <Reveal>
-            <h2 className="font-display text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
+            {/* nowrap only from lg. The heading is 42 characters: holding it on
+                one line on a phone would mean shrinking it to roughly 14px,
+                which is not a section heading any more. It wraps below lg and
+                is pinned above it. */}
+            <h2 className="font-display text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl lg:text-[2rem] lg:whitespace-nowrap xl:text-4xl dark:text-white">
               Equal opportunity begins with equal access.
             </h2>
-            <p className="mt-6 text-lg leading-relaxed text-gray-600 dark:text-slate-400">
-              Most students who are curious about medicine never get to see it up close. Not because
-              they lack the interest or the grades, but because shadowing has always run on personal
-              connections: a parent who is a physician, a neighbor who can make a call. If you do not
-              already know someone, the door never opens.
-            </p>
-            <p className="mt-4 text-lg leading-relaxed text-gray-600 dark:text-slate-400">
-              Shadow360 exists to open those doors. We partner with real clinical practices, prepare
-              students properly beforehand, and make the whole thing free — so the only thing that
-              decides whether you get to see this world is that you wanted to.
-            </p>
-            <p className="font-display mt-10 text-xl font-bold text-gray-900 md:text-2xl dark:text-white">
+            <div className="mx-auto max-w-4xl">
+              <p className="mt-6 text-lg leading-relaxed text-gray-600 dark:text-slate-400">
+                Most students who are curious about medicine never get to see it up close. Not because
+                they lack the interest or the grades, but because shadowing has always run on personal
+                connections: a parent who is a physician, a neighbor who can make a call. If you do not
+                already know someone, the door never opens.
+              </p>
+              <p className="mt-4 text-lg leading-relaxed text-gray-600 dark:text-slate-400">
+                Shadow360 exists to open those doors. We partner with real clinical practices, prepare
+                students properly beforehand, and make the whole thing free — so the only thing that
+                decides whether you get to see this world is that you wanted to.
+              </p>
+            </div>
+            {/* The quote is longer than the heading, so it takes its full size
+                one breakpoint later — at lg it would overflow the viewport. */}
+            <p className="font-display mt-10 text-lg font-bold text-gray-900 sm:text-xl lg:whitespace-nowrap xl:text-2xl dark:text-white">
               &ldquo;Every student deserves the opportunity to explore a future in healthcare.&rdquo;
             </p>
           </Reveal>
