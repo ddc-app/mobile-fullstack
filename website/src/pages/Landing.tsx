@@ -133,6 +133,16 @@ const STEPS = [
   },
 ];
 
+/** The winding road behind "How Shadow360 Works". Four stops at x = 125, 375,
+ *  625, 875 in a 1000x560 viewBox, alternating y = 190 / 370, joined by
+ *  symmetric cubics so each bend mirrors the last. It runs edge to edge so the
+ *  road reads as passing through rather than starting and stopping. Marker
+ *  positions in the JSX are these coordinates as percentages — move one and
+ *  the other has to follow. */
+const ROAD =
+  'M 0 190 L 125 190 C 245 190, 255 370, 375 370 C 495 370, 505 190, 625 190 ' +
+  'C 745 190, 755 370, 875 370 L 1000 370';
+
 /** The hero's step flow — the student journey, at a glance. */
 const HERO_STEPS = [
   {
@@ -561,42 +571,98 @@ export function Landing() {
               How Shadow360 Works
             </h2>
           </Reveal>
-          {/* Horizontal on desktop, vertical on mobile; the arrow between
-              steps rotates to match the axis. */}
-          <div className="mt-14 flex flex-col items-stretch gap-4 md:flex-row md:items-stretch">
-            {STEPS.map((s, i) => (
-              <Reveal key={s.n} delay={i * 110} className="contents">
-                <>
-                  <div className="flex-1 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-white/10">
-                    <div className="flex items-center gap-3.5">
+          {/* A winding road, not a fourth row of cards. The path is one
+              stroked SVG with a dashed centreline drawn over it, so the road
+              reads as a single object rather than four segments — and the two
+              strokes swap colour by theme: dark road with white dashes in
+              light mode, light road with dark dashes in dark. */}
+          <div className="relative mt-16 hidden aspect-[1000/560] md:block">
+            <svg
+              viewBox="0 0 1000 560"
+              aria-hidden
+              className="absolute inset-0 h-full w-full"
+            >
+              <path
+                d={ROAD}
+                fill="none"
+                strokeWidth={34}
+                strokeLinecap="butt"
+                className="stroke-slate-900 dark:stroke-slate-200"
+              />
+              <path
+                d={ROAD}
+                fill="none"
+                strokeWidth={3}
+                strokeDasharray="16 16"
+                strokeLinecap="round"
+                className="stroke-white dark:stroke-slate-900"
+              />
+            </svg>
+
+            {STEPS.map((s, i) => {
+              // Stops alternate high/low along the road; the copy sits on the
+              // outside of each bend so it never crosses the tarmac.
+              const stop = [
+                { left: '12.5%', top: '34%', card: 'bottom-[72%]' },
+                { left: '37.5%', top: '66%', card: 'top-[72%]' },
+                { left: '62.5%', top: '34%', card: 'bottom-[72%]' },
+                { left: '87.5%', top: '66%', card: 'top-[72%]' },
+              ][i];
+              return (
+                <Reveal key={s.n} delay={i * 140} className="contents">
+                  <>
+                    {/* The marker sits ON the road, so it needs its own solid
+                        backing to punch through the tarmac. */}
+                    <span
+                      style={{ left: stop.left, top: stop.top }}
+                      className="absolute z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-slate-900 bg-white shadow-lg dark:border-slate-200 dark:bg-slate-900"
+                    >
                       <span
-                        className={`flex h-14 w-14 items-center justify-center rounded-2xl ${s.chip}`}
+                        className={`flex h-11 w-11 items-center justify-center rounded-full ${s.chip}`}
                       >
-                        <s.icon size={26} />
+                        <s.icon size={22} />
                       </span>
-                      {/* The step number is the largest thing in the card: it
-                          is what orders the row. Darker in light mode and
-                          lighter in dark than the old gray-400/slate-500,
-                          which read as disabled in both. */}
-                      <span className="font-display text-2xl font-normal text-gray-500 dark:text-slate-300">
-                        {s.n}
-                      </span>
+                    </span>
+                    <div
+                      style={{ left: stop.left }}
+                      className={`absolute w-[22%] -translate-x-1/2 text-center ${stop.card}`}
+                    >
+                      <p className="font-display text-sm font-bold tracking-wide text-gray-500 uppercase dark:text-slate-400">
+                        Step {s.n}
+                      </p>
+                      <h3 className="font-display mt-1 text-lg font-bold text-gray-900 dark:text-white">
+                        {s.title}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+                        {s.text}
+                      </p>
                     </div>
-                    <h3 className="font-display mt-5 text-lg font-bold text-gray-900 dark:text-white">
-                      {s.title}
-                    </h3>
-                    <p className="mt-2 text-base leading-relaxed text-gray-600 dark:text-slate-400">
-                      {s.text}
-                    </p>
+                  </>
+                </Reveal>
+              );
+            })}
+          </div>
+
+          {/* Below md the road has nowhere to wind, so the steps stack. */}
+          <div className="mt-12 flex flex-col gap-4 md:hidden">
+            {STEPS.map((s, i) => (
+              <Reveal key={s.n} delay={i * 110}>
+                <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center gap-3.5">
+                    <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${s.chip}`}>
+                      <s.icon size={26} />
+                    </span>
+                    <span className="font-display text-2xl font-normal text-gray-500 dark:text-slate-300">
+                      {s.n}
+                    </span>
                   </div>
-                  {i < STEPS.length - 1 && (
-                    <ArrowRight
-                      size={24}
-                      aria-hidden
-                      className="mx-auto shrink-0 self-center rotate-90 text-gray-400 md:rotate-0 dark:text-slate-400"
-                    />
-                  )}
-                </>
+                  <h3 className="font-display mt-5 text-lg font-bold text-gray-900 dark:text-white">
+                    {s.title}
+                  </h3>
+                  <p className="mt-2 text-base leading-relaxed text-gray-600 dark:text-slate-400">
+                    {s.text}
+                  </p>
+                </div>
               </Reveal>
             ))}
           </div>
