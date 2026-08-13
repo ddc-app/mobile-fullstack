@@ -737,6 +737,36 @@ export function Landing() {
         </div>
       </section>
 
+      {/* The one dark band on the page: a break between the mission and the
+          mechanics, and the sign-up prompt for anyone already convinced. */}
+      <section className="py-10">
+        <div className="mx-auto max-w-6xl px-6">
+          <Reveal>
+            <div className="relative overflow-hidden rounded-[2rem] bg-[#1b1828] px-8 py-10 md:px-14">
+              <div className="pointer-events-none absolute inset-0">
+                <div className="absolute -top-24 right-0 h-[320px] w-[320px] rounded-full bg-blue-600/25 blur-[100px]" />
+              </div>
+              <div className="relative flex flex-col items-center gap-7 text-center md:flex-row md:justify-between md:text-left">
+                <div>
+                  <h2 className="font-display max-w-xl text-2xl font-extrabold tracking-tight text-white md:text-3xl">
+                    Your future in healthcare starts with a single opportunity.
+                  </h2>
+                  <p className="mt-3 text-sm text-slate-300">
+                    Free for students. Real, in-person experiences.
+                  </p>
+                </div>
+                <Link
+                  to={exploreHref}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-white px-7 py-3.5 text-sm font-bold text-slate-900 transition-all hover:-translate-y-0.5 hover:bg-blue-50"
+                >
+                  Find Opportunities <ArrowRight size={16} />
+                </Link>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
       {/* How Shadow360 Works — Discover, Prepare, Apply, Shadow. */}
       <section id="how" className="py-10">
         <div className="mx-auto max-w-6xl px-6">
@@ -951,35 +981,6 @@ export function Landing() {
             >
               Read more student stories <ArrowRight size={15} />
             </Link>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Closing CTA — the one dark band on the page. */}
-      <section className="pb-14">
-        <div className="mx-auto max-w-6xl px-6 pt-10">
-          <Reveal>
-            <div className="relative overflow-hidden rounded-[2rem] bg-[#1b1828] px-8 py-10 md:px-14">
-              <div className="pointer-events-none absolute inset-0">
-                <div className="absolute -top-24 right-0 h-[320px] w-[320px] rounded-full bg-blue-600/25 blur-[100px]" />
-              </div>
-              <div className="relative flex flex-col items-center gap-7 text-center md:flex-row md:justify-between md:text-left">
-                <div>
-                  <h2 className="font-display max-w-xl text-2xl font-extrabold tracking-tight text-white md:text-3xl">
-                    Your future in healthcare starts with a single opportunity.
-                  </h2>
-                  <p className="mt-3 text-sm text-slate-300">
-                    Free for students. Real, in-person experiences.
-                  </p>
-                </div>
-                <Link
-                  to={exploreHref}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-white px-7 py-3.5 text-sm font-bold text-slate-900 transition-all hover:-translate-y-0.5 hover:bg-blue-50"
-                >
-                  Find Opportunities <ArrowRight size={16} />
-                </Link>
-              </div>
-            </div>
           </Reveal>
         </div>
       </section>
