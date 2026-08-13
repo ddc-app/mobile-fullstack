@@ -232,7 +232,7 @@ function HowItWorksRoad() {
   }
 
   return (
-    <div className="relative mt-10 hidden aspect-[1000/460] md:block">
+    <div className="relative mt-8 hidden aspect-[1000/460] md:block">
       <svg viewBox="0 0 1000 460" className="absolute inset-0 h-full w-full">
         {/* One stroked path with a dashed centreline over the SAME path, so the
             road is a single object and the dashes can never drift off it. Both
@@ -791,7 +791,7 @@ export function Landing() {
       </section>
 
       {/* Mission / the problem — sits high on purpose. */}
-      <section id="about" className="py-14">
+      <section id="about" className="py-10">
         {/* Wider than the old max-w-3xl so the two headline lines have room to
             sit on ONE line each. The body copy is re-narrowed below — a
             paragraph set to the full width would run past a comfortable
@@ -828,7 +828,7 @@ export function Landing() {
       </section>
 
       {/* How Shadow360 Works — Discover, Prepare, Apply, Shadow. */}
-      <section id="how" className="py-14">
+      <section id="how" className="py-10">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -864,7 +864,7 @@ export function Landing() {
       </section>
 
       {/* Paths */}
-      <section id="paths" className="py-14">
+      <section id="paths" className="py-10">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -879,7 +879,7 @@ export function Landing() {
               a soft surface instead of a bordered card, so the rows read as
               deliberate objects rather than floating text; and colour confined
               to the icon rather than the headline. */}
-          <div className="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-2">
+          <div className="mx-auto mt-8 grid max-w-5xl gap-4 md:grid-cols-2">
             {CAREER_PATHS.map((p, i) => {
               const Icon = p.icon;
               return (
@@ -917,7 +917,7 @@ export function Landing() {
 
       {/* Academy + Opportunities, side by side — opportunities on the right,
           where the eye lands last and the CTA lives. */}
-      <section id="opportunities" className="py-14">
+      <section id="opportunities" className="py-10">
         <div className="mx-auto grid max-w-6xl gap-6 px-6 lg:grid-cols-2">
           {/* Readiness Academy */}
           <Reveal>
@@ -1004,14 +1004,14 @@ export function Landing() {
       </section>
 
       {/* Trust — real counts only. */}
-      <section className="py-14">
+      <section className="py-10">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
               Built for trust. Designed for impact.
             </h2>
           </Reveal>
-          <div className="mt-10 grid grid-cols-2 gap-8 md:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-8 md:grid-cols-4">
             {TRUST_STATS.map(({ icon: Icon, value, suffix, label }, i) => (
               <Reveal key={label} delay={i * 90} className="text-center">
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
@@ -1028,7 +1028,7 @@ export function Landing() {
       </section>
 
       {/* Student voice */}
-      <section id="stories" className="py-14">
+      <section id="stories" className="py-10">
         <div className="mx-auto max-w-3xl px-6 text-center">
           <Reveal>
             <h2 className="font-display text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -1057,7 +1057,7 @@ export function Landing() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="py-14">
+      <section id="faq" className="py-10">
         <div className="mx-auto max-w-3xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -1079,8 +1079,8 @@ export function Landing() {
       </section>
 
       {/* Closing CTA — the one dark band on the page. */}
-      <section className="pb-16">
-        <div className="mx-auto max-w-6xl px-6 pt-14">
+      <section className="pb-14">
+        <div className="mx-auto max-w-6xl px-6 pt-10">
           <Reveal>
             <div className="relative overflow-hidden rounded-[2rem] bg-[#1b1828] px-8 py-10 md:px-14">
               <div className="pointer-events-none absolute inset-0">
