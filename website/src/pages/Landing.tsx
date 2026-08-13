@@ -387,7 +387,7 @@ export function Landing() {
               </Link>
               <a
                 href="#how"
-                className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-bold text-gray-800 transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-bold text-gray-800 transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md dark:border-slate-700 dark:hover:shadow-white/10 dark:bg-slate-900 dark:text-slate-200"
               >
                 How It Works
               </a>
@@ -567,7 +567,7 @@ export function Landing() {
             {STEPS.map((s, i) => (
               <Reveal key={s.n} delay={i * 110} className="contents">
                 <>
-                  <div className="flex-1 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex-1 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-white/10">
                     <div className="flex items-center gap-3.5">
                       <span
                         className={`flex h-14 w-14 items-center justify-center rounded-2xl ${s.chip}`}
@@ -657,7 +657,7 @@ export function Landing() {
                   <Link
                     key={o.title}
                     to={exploreHref}
-                    className="group flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-950/40"
+                    className="group flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-950/40 dark:hover:shadow-white/10"
                   >
                     <span
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${o.chip}`}
@@ -733,7 +733,7 @@ export function Landing() {
                 <Reveal key={p.id} delay={i * 80}>
                   <Link to={`/careers/${p.id}`} className="block h-full">
                     <div
-                      className={`group h-full rounded-3xl border-2 border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 ${TRACK_BORDERS[p.id]}`}
+                      className={`group h-full rounded-3xl border-2 border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-white/12 ${TRACK_BORDERS[p.id]}`}
                     >
                       <span
                         className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white ${p.solid}`}
