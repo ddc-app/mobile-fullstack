@@ -15,7 +15,7 @@ import {
   Stethoscope,
   Users,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 
 import heroStudent from '../assets/hero-student.png';
@@ -98,6 +98,33 @@ const STOP_POINTS: [number, number][] = [
   [875, 370],
 ];
 
+/** How far short of a marker the ambulance parks. Its nose reaches ~29 units
+ *  ahead of its centre, and a marker is ~28 units across at this scale, so
+ *  stopping 30 short leaves the van half-overlapping the marker instead of
+ *  driving underneath it — the markers are HTML above the SVG, so a van parked
+ *  dead-centre simply disappears behind one. */
+const ARRIVE_BEFORE = 30;
+
+/** The last stop is the exception: the journey ends, so the van drives clear
+ *  of the marker rather than pulling up at it. 60 puts its tail just past the
+ *  marker's far edge. */
+const PASS_BY = 60;
+
+/** Confetti, precomputed. Angles are evenly spread with a staggered radius so
+ *  the burst looks scattered without Math.random — which would reshuffle every
+ *  render and cannot be reasoned about. Biased upward, because confetti falls. */
+const CONFETTI = Array.from({ length: 22 }, (_, i) => {
+  const angle = (i / 22) * Math.PI * 2;
+  const spread = 64 + (i % 5) * 18;
+  return {
+    dx: Math.round(Math.cos(angle) * spread),
+    dy: Math.round(Math.sin(angle) * spread) - 34,
+    rot: (i % 2 ? 1 : -1) * (200 + i * 19),
+    delay: (i % 4) * 55,
+    color: ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500'][i % 5],
+  };
+});
+
 /** An ambulance, drawn rather than imported: it inherits the SVG's scaling, so
  *  it stays sharp at any width, and the light bar can be two animated shapes
  *  instead of a sprite sheet. Drawn around (0,0) so the caller only has to
@@ -141,6 +168,7 @@ function HowItWorksRoad() {
   const [stops, setStops] = useState<number[]>([]);
   const [reached, setReached] = useState(-1);
   const [dist, setDist] = useState(40);
+  const [celebrate, setCelebrate] = useState(false);
   const frame = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -170,11 +198,12 @@ function HowItWorksRoad() {
     if (frame.current !== undefined) cancelAnimationFrame(frame.current);
   }, []);
 
-  const driveTo = (target: number) => {
+  const driveTo = (target: number, onArrive?: () => void) => {
     if (frame.current !== undefined) cancelAnimationFrame(frame.current);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       setDist(target);
+      onArrive?.();
       return;
     }
     const from = dist;
@@ -187,6 +216,7 @@ function HowItWorksRoad() {
       const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
       setDist(from + (target - from) * e);
       if (k < 1) frame.current = requestAnimationFrame(tick);
+      else onArrive?.();
     };
     frame.current = requestAnimationFrame(tick);
   };
@@ -232,6 +262,29 @@ function HowItWorksRoad() {
         )}
       </svg>
 
+      {celebrate && (
+        <div
+          style={{ left: '87.5%', top: '66%' }}
+          aria-hidden
+          className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
+        >
+          {CONFETTI.map((c, i) => (
+            <span
+              key={i}
+              style={
+                {
+                  '--dx': `${c.dx}px`,
+                  '--dy': `${c.dy}px`,
+                  '--rot': `${c.rot}deg`,
+                  animationDelay: `${c.delay}ms`,
+                } as CSSProperties
+              }
+              className={`confetti-bit absolute h-2 w-2 rounded-[2px] ${c.color}`}
+            />
+          ))}
+        </div>
+      )}
+
       {STEPS.map((s, i) => {
         // Stops alternate high and low; the caption sits on the OUTSIDE of each
         // bend so no text crosses the road, and the nudge goes on the inside.
@@ -249,8 +302,12 @@ function HowItWorksRoad() {
               type="button"
               disabled={!isNext}
               onClick={() => {
+                const last = i === STEPS.length - 1;
                 setReached(i);
-                driveTo(stops[i]);
+                driveTo(
+                  last ? stops[i] + PASS_BY : stops[i] - ARRIVE_BEFORE,
+                  last ? () => setCelebrate(true) : undefined,
+                );
               }}
               style={{ left: stop.left, top: stop.top }}
               aria-label={`Step ${s.n}: ${s.title}${isNext ? ' — drive here' : ''}`}

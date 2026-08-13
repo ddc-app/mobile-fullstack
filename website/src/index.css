@@ -177,11 +177,33 @@
   animation: nudge 1.4s ease-in-out infinite;
 }
 
+/* Arrival confetti. Direction and spin come from per-particle custom
+   properties, so one keyframe serves every piece. */
+@keyframes confetti-fly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.5);
+  }
+}
+
+.confetti-bit {
+  animation: confetti-fly 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .siren-red,
   .siren-blue,
   .animate-nudge {
     animation: none;
+  }
+  /* Hidden rather than merely un-animated: a frozen confetti burst would
+     just be a pile of squares sitting on the marker. */
+  .confetti-bit {
+    display: none;
   }
 }
 
