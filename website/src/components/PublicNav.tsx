@@ -32,7 +32,7 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
         <Logo size="lg" />
         {!minimal && (
-          <nav className="hidden items-center gap-6 text-sm font-semibold text-gray-600 lg:flex dark:text-slate-400">
+          <nav className="hidden items-center gap-4 text-[15px] font-semibold text-gray-600 lg:flex xl:gap-6 xl:text-base dark:text-slate-400">
             {NAV_LINKS.map(({ href, label }) => (
               <a
                 key={href}
@@ -49,21 +49,21 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
           {sessionTarget ? (
             <Link
               to={sessionTarget}
-              className="flex items-center gap-1 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700"
+              className="flex items-center gap-1 rounded-xl bg-blue-600 px-5 py-2.5 text-[15px] font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700 xl:text-base"
             >
-              Open App <ChevronRight size={14} />
+              Open App <ChevronRight size={16} />
             </Link>
           ) : (
             <>
               <Link
                 to="/login"
-                className="text-sm font-semibold text-gray-600 transition-colors hover:text-gray-900 dark:text-slate-400 dark:hover:text-white"
+                className="text-[15px] font-semibold text-gray-600 transition-colors hover:text-gray-900 xl:text-base dark:text-slate-400 dark:hover:text-white"
               >
                 Sign In
               </Link>
               <Link
                 to="/signup"
-                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700"
+                className="rounded-xl bg-blue-600 px-5 py-2.5 text-[15px] font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700 xl:text-base"
               >
                 Get Started
               </Link>
