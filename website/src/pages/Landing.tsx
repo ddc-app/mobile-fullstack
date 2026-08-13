@@ -88,6 +88,213 @@ function CyclingWord() {
   );
 }
 
+/** The road stops, in the ROAD path's own coordinates. The component finds the
+ *  distance-along-path nearest each one at mount, which is what lets the
+ *  ambulance stop exactly on a marker without anyone hand-tuning percentages. */
+const STOP_POINTS: [number, number][] = [
+  [125, 190],
+  [375, 370],
+  [625, 190],
+  [875, 370],
+];
+
+/** An ambulance, drawn rather than imported: it inherits the SVG's scaling, so
+ *  it stays sharp at any width, and the light bar can be two animated shapes
+ *  instead of a sprite sheet. Drawn around (0,0) so the caller only has to
+ *  translate and rotate it onto the path. */
+function Ambulance() {
+  return (
+    <g>
+      {/* Light bar — exactly one half lit at a time (see .siren-* in index.css). */}
+      <rect x={-13} y={-19} width={26} height={5} rx={2.5} className="fill-slate-700" />
+      <rect x={-12} y={-18.5} width={11} height={4} rx={2} className="siren-red fill-red-500" />
+      <rect x={1} y={-18.5} width={11} height={4} rx={2} className="siren-blue fill-blue-500" />
+
+      {/* Body: box at the back, sloped cab at the front (facing +x). */}
+      <path
+        d="M -26 -14 H 8 L 20 -4 H 26 a 3 3 0 0 1 3 3 V 8 a 3 3 0 0 1 -3 3 H -26 a 3 3 0 0 1 -3 -3 V -11 a 3 3 0 0 1 3 -3 Z"
+        className="fill-white stroke-slate-900 dark:stroke-slate-300"
+        strokeWidth={2}
+      />
+      {/* Windscreen. */}
+      <path d="M 9 -11 L 18 -3 H 9 Z" className="fill-sky-200 dark:fill-sky-300" />
+      {/* The cross reads as an ambulance at a glance far better than any label. */}
+      <rect x={-14} y={-7} width={4} height={12} rx={1} className="fill-red-600" />
+      <rect x={-18} y={-3} width={12} height={4} rx={1} className="fill-red-600" />
+      {/* Wheels. */}
+      <circle cx={-17} cy={11} r={5} className="fill-slate-900 dark:fill-slate-700" />
+      <circle cx={-17} cy={11} r={2} className="fill-slate-400" />
+      <circle cx={17} cy={11} r={5} className="fill-slate-900 dark:fill-slate-700" />
+      <circle cx={17} cy={11} r={2} className="fill-slate-400" />
+    </g>
+  );
+}
+
+/** "How Shadow360 Works" as a road the visitor drives. The ambulance advances
+ *  one stop per click, and only the next stop is clickable — the point is that
+ *  the steps happen in order, so letting someone jump to step 4 would say the
+ *  opposite of what the section is for. */
+function HowItWorksRoad() {
+  const pathRef = useRef<SVGPathElement>(null);
+  // Distance along the path for each stop. Empty until measured, which is also
+  // the "not ready for clicks yet" signal.
+  const [stops, setStops] = useState<number[]>([]);
+  const [reached, setReached] = useState(-1);
+  const [dist, setDist] = useState(40);
+  const frame = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const path = pathRef.current;
+    if (!path) return;
+    const total = path.getTotalLength();
+    // Walk the path once and keep the nearest sample to each stop. Cheaper and
+    // steadier than solving the beziers, and 2-unit steps are far finer than
+    // anything visible at this scale.
+    const found = STOP_POINTS.map(([sx, sy]) => {
+      let best = 0;
+      let bestD = Infinity;
+      for (let l = 0; l <= total; l += 2) {
+        const pt = path.getPointAtLength(l);
+        const d = (pt.x - sx) ** 2 + (pt.y - sy) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = l;
+        }
+      }
+      return best;
+    });
+    setStops(found);
+  }, []);
+
+  useEffect(() => () => {
+    if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+  }, []);
+
+  const driveTo = (target: number) => {
+    if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setDist(target);
+      return;
+    }
+    const from = dist;
+    const t0 = performance.now();
+    const dur = 1500;
+    const tick = (now: number) => {
+      const k = Math.min((now - t0) / dur, 1);
+      // easeInOutCubic: pulls away and settles, rather than starting and
+      // stopping at full speed like a linear tween.
+      const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+      setDist(from + (target - from) * e);
+      if (k < 1) frame.current = requestAnimationFrame(tick);
+    };
+    frame.current = requestAnimationFrame(tick);
+  };
+
+  const next = reached + 1;
+  const path = pathRef.current;
+  let van: { x: number; y: number; angle: number } | null = null;
+  if (path) {
+    const total = path.getTotalLength();
+    const a = path.getPointAtLength(Math.min(dist, total));
+    const b = path.getPointAtLength(Math.min(dist + 1, total));
+    van = { x: a.x, y: a.y, angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI };
+  }
+
+  return (
+    <div className="relative mt-16 hidden aspect-[1000/560] md:block">
+      <svg viewBox="0 0 1000 560" className="absolute inset-0 h-full w-full">
+        {/* One stroked path with a dashed centreline over the SAME path, so the
+            road is a single object and the dashes can never drift off it. Both
+            swap by theme: dark road / white dashes in light, and the reverse. */}
+        <path
+          ref={pathRef}
+          d={ROAD}
+          fill="none"
+          strokeWidth={34}
+          strokeLinecap="butt"
+          className="stroke-slate-900 dark:stroke-slate-200"
+        />
+        <path
+          d={ROAD}
+          fill="none"
+          strokeWidth={3}
+          strokeDasharray="16 16"
+          strokeLinecap="round"
+          className="stroke-white dark:stroke-slate-900"
+        />
+        {van && (
+          <g
+            transform={`translate(${van.x} ${van.y}) rotate(${van.angle})`}
+          >
+            <Ambulance />
+          </g>
+        )}
+      </svg>
+
+      {STEPS.map((s, i) => {
+        // Stops alternate high and low; the caption sits on the OUTSIDE of each
+        // bend so no text crosses the road, and the nudge goes on the inside.
+        const stop = [
+          { left: '12.5%', top: '34%', card: 'bottom-[72%]', hint: 'top-[41%]' },
+          { left: '37.5%', top: '66%', card: 'top-[72%]', hint: 'bottom-[41%]' },
+          { left: '62.5%', top: '34%', card: 'bottom-[72%]', hint: 'top-[41%]' },
+          { left: '87.5%', top: '66%', card: 'top-[72%]', hint: 'bottom-[41%]' },
+        ][i];
+        const isNext = i === next && stops.length > 0;
+        const visited = i <= reached;
+        return (
+          <div key={s.n} className="contents">
+            <button
+              type="button"
+              disabled={!isNext}
+              onClick={() => {
+                setReached(i);
+                driveTo(stops[i]);
+              }}
+              style={{ left: stop.left, top: stop.top }}
+              aria-label={`Step ${s.n}: ${s.title}${isNext ? ' — drive here' : ''}`}
+              className={`absolute z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-slate-900 bg-white shadow-lg transition-transform duration-300 dark:border-slate-200 dark:bg-slate-900 ${
+                isNext ? 'scale-110 cursor-pointer hover:scale-125' : 'cursor-default'
+              } ${visited ? '' : 'opacity-100'}`}
+            >
+              <span className={`flex h-11 w-11 items-center justify-center rounded-full ${s.chip}`}>
+                <s.icon size={22} />
+              </span>
+            </button>
+
+            {isNext && (
+              <span
+                style={{ left: stop.left }}
+                className={`animate-nudge pointer-events-none absolute z-20 -translate-x-1/2 rounded-full bg-blue-600 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-lg ${stop.hint}`}
+              >
+                {reached < 0 ? 'Click here' : 'Next stop'}
+              </span>
+            )}
+
+            <div
+              style={{ left: stop.left }}
+              className={`absolute w-[24%] -translate-x-1/2 text-center transition-opacity duration-500 ${stop.card} ${
+                visited ? 'opacity-100' : 'opacity-70'
+              }`}
+            >
+              <p className="font-display text-base font-bold tracking-wide text-gray-500 uppercase dark:text-slate-400">
+                Step {s.n}
+              </p>
+              <h3 className="font-display mt-1 text-xl font-bold text-gray-900 dark:text-white">
+                {s.title}
+              </h3>
+              <p className="mt-1.5 text-base leading-relaxed text-gray-600 dark:text-slate-400">
+                {s.text}
+              </p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ─── Content ─────────────────────────────────────────────────────────────────
 
 const TRACK_BORDERS: Record<string, string> = {
@@ -571,77 +778,7 @@ export function Landing() {
               How Shadow360 Works
             </h2>
           </Reveal>
-          {/* A winding road, not a fourth row of cards. The path is one
-              stroked SVG with a dashed centreline drawn over it, so the road
-              reads as a single object rather than four segments — and the two
-              strokes swap colour by theme: dark road with white dashes in
-              light mode, light road with dark dashes in dark. */}
-          <div className="relative mt-16 hidden aspect-[1000/560] md:block">
-            <svg
-              viewBox="0 0 1000 560"
-              aria-hidden
-              className="absolute inset-0 h-full w-full"
-            >
-              <path
-                d={ROAD}
-                fill="none"
-                strokeWidth={34}
-                strokeLinecap="butt"
-                className="stroke-slate-900 dark:stroke-slate-200"
-              />
-              <path
-                d={ROAD}
-                fill="none"
-                strokeWidth={3}
-                strokeDasharray="16 16"
-                strokeLinecap="round"
-                className="stroke-white dark:stroke-slate-900"
-              />
-            </svg>
-
-            {STEPS.map((s, i) => {
-              // Stops alternate high/low along the road; the copy sits on the
-              // outside of each bend so it never crosses the tarmac.
-              const stop = [
-                { left: '12.5%', top: '34%', card: 'bottom-[72%]' },
-                { left: '37.5%', top: '66%', card: 'top-[72%]' },
-                { left: '62.5%', top: '34%', card: 'bottom-[72%]' },
-                { left: '87.5%', top: '66%', card: 'top-[72%]' },
-              ][i];
-              return (
-                <Reveal key={s.n} delay={i * 140} className="contents">
-                  <>
-                    {/* The marker sits ON the road, so it needs its own solid
-                        backing to punch through the tarmac. */}
-                    <span
-                      style={{ left: stop.left, top: stop.top }}
-                      className="absolute z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-slate-900 bg-white shadow-lg dark:border-slate-200 dark:bg-slate-900"
-                    >
-                      <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-full ${s.chip}`}
-                      >
-                        <s.icon size={22} />
-                      </span>
-                    </span>
-                    <div
-                      style={{ left: stop.left }}
-                      className={`absolute w-[24%] -translate-x-1/2 text-center ${stop.card}`}
-                    >
-                      <p className="font-display text-base font-bold tracking-wide text-gray-500 uppercase dark:text-slate-400">
-                        Step {s.n}
-                      </p>
-                      <h3 className="font-display mt-1 text-xl font-bold text-gray-900 dark:text-white">
-                        {s.title}
-                      </h3>
-                      <p className="mt-1.5 text-base leading-relaxed text-gray-600 dark:text-slate-400">
-                        {s.text}
-                      </p>
-                    </div>
-                  </>
-                </Reveal>
-              );
-            })}
-          </div>
+          <HowItWorksRoad />
 
           {/* Below md the road has nowhere to wind, so the steps stack. */}
           <div className="mt-12 flex flex-col gap-4 md:hidden">
