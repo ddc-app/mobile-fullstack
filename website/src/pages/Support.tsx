@@ -127,14 +127,12 @@ export function Support() {
             >
               Read the FAQ
             </Link>
-            {signedIn && (
-              <Link
-                to="/app/advisor"
-                className="inline-flex items-center gap-1.5 rounded-2xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-800 transition-colors hover:border-gray-300 dark:border-slate-700 dark:text-slate-200"
-              >
-                Ask the AI advisor
-              </Link>
-            )}
+            <Link
+              to="/signup"
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-800 transition-colors hover:border-gray-300 dark:border-slate-700 dark:text-slate-200"
+            >
+              Ask the AI advisor
+            </Link>
           </div>
         </div>
 

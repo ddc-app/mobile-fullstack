@@ -146,16 +146,6 @@ export function PublicFooter() {
                   Terms of Use
                 </Link>
               </li>
-              <li>
-                <Link to="/forms/consent" className="transition-colors hover:text-gray-900 dark:hover:text-white">
-                  Consent &amp; Participation
-                </Link>
-              </li>
-              <li>
-                <Link to="/forms/hipaa" className="transition-colors hover:text-gray-900 dark:hover:text-white">
-                  HIPAA Agreement
-                </Link>
-              </li>
             </ul>
           </div>
 

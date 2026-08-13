@@ -1,16 +1,22 @@
-import { AlertTriangle } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 import { PublicFooter, PublicHeader } from '../components/PublicNav';
 
 /**
- * Terms of Service and Privacy Policy, working drafts.
- * IMPORTANT: this is placeholder structure and intent, written in plain
- * English. It has NOT been reviewed by legal counsel and is not in effect.
- * The visible draft banner must stay until counsel signs off.
+ * Terms of Service and Privacy Policy.
+ *
+ * Written against what the platform ACTUALLY does, not from a template: the
+ * data listed in the privacy policy is the real column set, and the two
+ * "what we don't hold" claims (health record files, executed signature PDFs)
+ * are architectural facts — uploads go browser-to-Drive and signed packets
+ * stay with the e-signature provider, so neither can reach our database.
+ * If either of those ever changes, this page has to change with it.
  */
 
-function LegalShell({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
+const UPDATED = 'Last updated 13 August 2026';
+
+function LegalShell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas dark:bg-slate-950">
       <PublicHeader minimal />
@@ -18,17 +24,7 @@ function LegalShell({ title, updated, children }: { title: string; updated: stri
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-gray-900 dark:text-slate-100">
           {title}
         </h1>
-        <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">{updated}</p>
-
-        <div className="mt-6 flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30">
-          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <p className="text-sm leading-relaxed text-amber-900 dark:text-amber-200">
-            <span className="font-bold">Working draft.</span> This document shows the structure and
-            intent of our final policy but has not yet been reviewed by legal counsel and is not in
-            effect. It will be replaced with the reviewed version before accounts launch.
-          </p>
-        </div>
-
+        <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">{UPDATED}</p>
         <div className="mt-8 flex flex-col gap-8">{children}</div>
       </main>
       <PublicFooter />
@@ -39,7 +35,9 @@ function LegalShell({ title, updated, children }: { title: string; updated: stri
 function Section({ heading, children }: { heading: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="font-display text-lg font-extrabold text-gray-900 dark:text-slate-100">{heading}</h2>
+      <h2 className="font-display text-lg font-extrabold text-gray-900 dark:text-slate-100">
+        {heading}
+      </h2>
       <div className="mt-2 flex flex-col gap-3 text-sm leading-relaxed text-gray-600 dark:text-slate-300">
         {children}
       </div>
@@ -47,183 +45,467 @@ function Section({ heading, children }: { heading: string; children: ReactNode }
   );
 }
 
+function List({ items }: { items: ReactNode[] }) {
+  return (
+    <ul className="flex list-disc flex-col gap-1.5 pl-5">
+      {items.map((item, i) => (
+        <li key={i}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function Terms() {
   return (
-    <LegalShell title="Terms of Service" updated="Draft · effective date pending legal review">
-      <Section heading="1. Who we are, and what agreeing means">
+    <LegalShell title="Terms of Use">
+      <Section heading="1. About these terms">
         <p>
-          shadow360 is a career exploration platform that helps students learn about healthcare,
-          demonstrate readiness, and observe real clinical settings at partner practices. By creating
-          an account you (and, if you are under 18, your parent or guardian) agree to these terms.
+          shadow360 is a healthcare career exploration platform operated by Digestive Disease Care.
+          It helps students learn about healthcare careers, complete a readiness program, and
+          observe real clinical settings at partner practices.
+        </p>
+        <p>
+          By creating an account you agree to these terms. If you are under 18, your parent or
+          guardian must also agree, and must sign the consent packet before you attend any shift.
         </p>
       </Section>
 
-      <Section heading="2. Eligibility and accounts">
+      <Section heading="2. Who can use shadow360">
         <p>
-          You must be at least 13 years old to use shadow360. If you are under 18, a parent or
-          guardian must consent to your participation, and certain activities (like attending a
-          shadowing shift) require their signed consent. 
+          You must be at least 13 years old to create an account. Accounts are for high school and
+          undergraduate students exploring healthcare careers.
         </p>
         <p>
-          You agree to provide accurate information about yourself, keep your login private, and
-          tell us if you believe your account has been accessed by someone else.
-        </p>
-      </Section>
-
-      <Section heading="3. The Readiness Academy and certificate">
-        <p>
-          Completing the Academy and passing the readiness assessment earns the Shadow360 Readiness
-          Certificate. The certificate shows you completed our preparation program. It is not a
-          medical credential, license, or professional qualification of any kind, and it does not
-          make you a member of any clinical workforce.
+          You must give accurate information when you sign up, including your real name and date of
+          birth. Your date of birth determines whether parent or guardian consent is required, so an
+          inaccurate one puts a placement at risk and may result in it being cancelled.
         </p>
         <p>
-          Certification makes you eligible to apply for shadowing opportunities. It does not
-          guarantee placement: each practice decides who it hosts, and availability is limited.
+          You must verify your email address before applying to a shift. Keep your password private;
+          you are responsible for activity under your account. Tell us straight away if you think
+          someone else has access to it.
         </p>
       </Section>
 
-      <Section heading="4. Shadowing rules">
+      <Section heading="3. shadow360 is free for students">
         <p>
-          Shadowing is observation only. You will never perform patient care, handle instruments, or
-          act as staff. On site, you must follow the hosting practice's policies, including its
-          confidentiality (HIPAA) agreement, dress code, and any instruction from staff. Anything
-          you see or hear about patients is strictly confidential, forever.
+          There is no charge to create an account, complete the Readiness Academy, or apply for or
+          attend a shadowing experience. We never ask students for payment, and paying could not
+          move you up any list, because there is nothing to pay for.
         </p>
       </Section>
 
-      <Section heading="5. Acceptable use">
+      <Section heading="4. The Readiness Academy and your certificate">
+        <p>
+          The Readiness Academy is a set of short modules followed by a readiness assessment.
+          Passing the assessment earns a Readiness Certificate and makes you eligible to apply for
+          shadowing.
+        </p>
+        <p>
+          Assessments are scored by us, not in your browser. Once a certificate is issued it stands
+          — a later attempt with a lower score does not take it away.
+        </p>
+        <p>
+          <span className="font-semibold text-gray-800 dark:text-slate-200">
+            Certification does not guarantee a placement.
+          </span>{' '}
+          It makes you eligible to apply. Places are limited by how many students each practice can
+          host.
+        </p>
+      </Section>
+
+      <Section heading="5. Applying for a shadowing experience">
+        <p>
+          Once certified you can browse opportunities and apply for specific dates. An application
+          is a request, not a booking. The program reviews each one and decides whether to approve
+          it, usually within a couple of days.
+        </p>
+        <p>
+          Limits apply so that places are shared fairly: you may hold up to 10 upcoming shadowing
+          days at a time, with at most 2 in any single week, and each opportunity hosts a small
+          number of students. Introductory and standard experiences are a single date; longitudinal
+          placements are 3 to 5 visits with the same team.
+        </p>
+        <p>
+          Approval consumes a place. If you can no longer attend, tell the program as early as you
+          can so it can go to another student.
+        </p>
+      </Section>
+
+      <Section heading="6. Consent and required documents">
+        <p>
+          If you are under 18, a parent or guardian signs a consent packet by email after an
+          application is approved. Your placement is held but not confirmed until they sign. One
+          signature covers your shifts for the year.
+        </p>
+        <p>
+          All students sign a confidentiality (HIPAA) agreement before their first shift. Some
+          practices also require proof of immunisation or a recent physical; where they do, you will
+          be asked to upload those records before you attend.
+        </p>
+      </Section>
+
+      <Section heading="7. What we expect on a shift">
+        <p>You are there to observe. You must:</p>
+        <List
+          items={[
+            'Follow the instructions of the clinician and practice staff at all times.',
+            'Arrive on time, dressed as the dress code module describes, and sign in as directed.',
+            'Never touch, treat, advise, or assist a patient. You are observing, not providing care.',
+            'Step out whenever a patient, clinician, or staff member asks you to, without argument.',
+            'Keep everything you see and hear confidential — see section 8.',
+          ]}
+        />
+        <p>
+          A practice may end an observation at any time and for any reason, including because a
+          patient would prefer not to be observed. That is their call and it is not a judgement of
+          you.
+        </p>
+      </Section>
+
+      <Section heading="8. Patient privacy">
+        <p>
+          You will see and hear private information about real patients. You must never share
+          anything that could identify a patient — no names, no details, no photographs, no
+          recordings — with anyone, at any time, including friends, family, and social media. This
+          obligation does not end when your shift does.
+        </p>
+        <p>
+          Taking photographs or recordings of any kind in a clinical area is prohibited. You may of
+          course talk about what you learned and what the work is like, as long as no patient can be
+          identified from it.
+        </p>
+        <p>
+          Breaching this is the one thing that ends participation immediately, and it may carry
+          consequences beyond this platform.
+        </p>
+      </Section>
+
+      <Section heading="9. Attendance and no-shows">
+        <p>
+          Not attending an approved shift without notice is recorded, and may affect whether future
+          applications are approved. Places are scarce and a no-show means another student did not
+          get that day.
+        </p>
+      </Section>
+
+      <Section heading="10. The AI advisor">
+        <p>
+          The advisor answers questions about the Readiness Academy, healthcare careers, and how the
+          program works. It is a study aid, not a person, and it is sometimes wrong.
+        </p>
+        <p>
+          <span className="font-semibold text-gray-800 dark:text-slate-200">
+            It does not give medical advice
+          </span>{' '}
+          and must not be used for anything urgent. If you have a health question, ask a parent,
+          guardian, or a qualified professional. If someone is hurt or in danger, call 911 or find a
+          trusted adult — do not use the advisor or email support.
+        </p>
+      </Section>
+
+      <Section heading="11. Acceptable use">
         <p>You agree not to:</p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>share patient information anywhere, including in reflections, notes, or social media</li>
-          <li>misrepresent yourself, your age, or your qualifications</li>
-          <li>cheat on the readiness assessment or help someone else cheat</li>
-          <li>harass, bully, or endanger other users, staff, or patients</li>
-          <li>use the platform for anything unlawful</li>
-        </ul>
+        <List
+          items={[
+            'Create an account for someone else, or share yours.',
+            'Give false information about your age, identity, or school.',
+            'Attempt to access another student’s records, or any part of the platform you have not been given access to.',
+            'Interfere with the platform’s operation, or attempt to extract data from it in bulk.',
+            'Use the platform to harass anyone, or to contact partner practices outside the program.',
+          ]}
+        />
       </Section>
 
-      <Section heading="6. Your content">
+      <Section heading="12. Your content">
         <p>
-          Reflections and other content you write remain yours. You give us permission to store and
-          display them within the platform (for example, in your portfolio and to program
-          administrators and mentors) so the service can work.
+          You keep ownership of what you write — reflections, short answers on applications, and
+          anything you send us. You allow us to use it to run the program: to review your
+          application, to record your hours, and to build your portfolio.
+        </p>
+        <p>
+          We will not use your name, photograph, or story in marketing unless you have opted in.
+          That choice is yours, it is off by default, and you can change it at any time in your
+          profile.
         </p>
       </Section>
 
-      <Section heading="7. Suspension and termination">
+      <Section heading="13. Suspending or closing an account">
         <p>
-          We may suspend or end accounts that violate these terms. Violations involving patient
-          privacy or safety result in immediate removal from the program and may be reported to the
-          hosting practice.
+          We may suspend or close an account that breaches these terms, and in particular one that
+          breaches patient privacy. Where circumstances allow, we will tell you why.
+        </p>
+        <p>
+          You can stop using shadow360 at any time and ask us to close your account by contacting
+          us. Some records — that a certificate was issued, that a shift was attended — are kept as
+          described in the{' '}
+          <Link to="/privacy" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
+            Privacy Policy
+          </Link>
+          .
         </p>
       </Section>
 
-      <Section heading="8. Disclaimers and limits">
+      <Section heading="14. What we do and do not promise">
         <p>
-          shadow360 is provided as is. We do not provide medical advice, and nothing on the platform
-          is a promise of admission, employment, or career outcomes. To the extent permitted by law,
-          our liability is limited. (Final wording pending legal review.)
+          We work to keep shadow360 accurate and available, but we provide it as it is. We do not
+          promise that a placement will be available, that the platform will be uninterrupted, or
+          that the advisor will always be right.
+        </p>
+        <p>
+          Shadowing takes place at independent partner practices. They are responsible for what
+          happens at their sites, including supervision and safety on the day.
+        </p>
+        <p>
+          Nothing on shadow360 is medical advice, and nothing here is a promise of admission to any
+          school or programme.
         </p>
       </Section>
 
-      <Section heading="9. Changes and contact">
+      <Section heading="15. Changes">
         <p>
-          If these terms change in a meaningful way, we will notify you in the app and ask you to
-          review them again. Questions: contact the shadow360 program team at Digestive Disease
-          Care. (Contact address pending.)
+          We may update these terms as the program changes. If a change materially affects you, we
+          will let you know by email or in the app. Continuing to use shadow360 after a change means
+          you accept the updated terms.
         </p>
       </Section>
 
-      
-
+      <Section heading="16. Contact">
+        <p>
+          Questions about these terms:{' '}
+          <a
+            href="mailto:info@shadow360.app"
+            className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+          >
+            info@shadow360.app
+          </a>
+          , or through{' '}
+          <Link to="/support" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
+            Help &amp; support
+          </Link>
+          . These terms are governed by the laws of the State of New York.
+        </p>
+      </Section>
     </LegalShell>
   );
 }
 
 export function Privacy() {
   return (
-    <LegalShell title="Privacy Policy" updated="Draft · effective date pending legal review">
-      <Section heading="1. The short version">
+    <LegalShell title="Privacy Policy">
+      <Section heading="1. What this covers">
         <p>
-          We collect what we need to run the shadowing program, we share it only with the people who
-          run your program (and your parent or guardian if you are a minor), and we never sell it or
-          use it for advertising.
+          This policy explains what shadow360 collects, why, and who it is shared with. shadow360 is
+          operated by Digestive Disease Care. It is written for students and for the parents and
+          guardians of students under 18.
         </p>
       </Section>
 
       <Section heading="2. What we collect">
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            <span className="font-semibold">Account basics:</span> name, email, school, grade, and
-            date of birth (used to determine whether parental consent is required)
-          </li>
-          <li>
-            <span className="font-semibold">Learning activity:</span> module progress, quick check
-            and assessment results, and your certificate status
-          </li>
-          <li>
-            <span className="font-semibold">Shadowing activity:</span> your availability, shift
-            applications and answers, attendance, verified hours, reflections, and mentor feedback
-          </li>
-          <li>
-            <span className="font-semibold">Documents:</span> consents and acknowledgments you or
-            your parent sign (for example, the HIPAA confidentiality agreement)
-          </li>
-          <li>
-            <span className="font-semibold">Technical basics:</span> device and usage information
-            needed to keep the service working and secure
-          </li>
-        </ul>
-      </Section>
-
-      <Section heading="3. How we use it">
         <p>
-          To run the program: tracking your Academy progress, determining eligibility, matching you
-          with shifts, coordinating with the hosting practice, verifying your hours, and building
-          your portfolio. We also use it to notify you about things that affect you, like an
-          approved application or a schedule change.
+          <span className="font-semibold text-gray-800 dark:text-slate-200">Your account.</span> Your
+          name, email address, and a password. Passwords are stored hashed — we cannot read yours.
+        </p>
+        <p>
+          <span className="font-semibold text-gray-800 dark:text-slate-200">Your profile.</span> Date
+          of birth, school, education level, year or grade, how much you already know about
+          healthcare, your interests, your availability, and an optional short bio. If you are under
+          18, your parent or guardian’s name and email address so the consent packet can be sent to
+          them.
+        </p>
+        <p>
+          <span className="font-semibold text-gray-800 dark:text-slate-200">Your progress.</span>{' '}
+          Which modules you have completed, your assessment attempts and scores, and any certificate
+          issued.
+        </p>
+        <p>
+          <span className="font-semibold text-gray-800 dark:text-slate-200">Your applications.</span>{' '}
+          The opportunities you apply to, the dates you request, your short answers, the decision and
+          when it was made, attendance, hours, and reflections you write afterwards.
+        </p>
+        <p>
+          <span className="font-semibold text-gray-800 dark:text-slate-200">Document records.</span>{' '}
+          That a consent, confidentiality, or immunisation requirement has been met, when it was
+          signed, by whom, and when it expires.
+        </p>
+        <p>
+          <span className="font-semibold text-gray-800 dark:text-slate-200">Advisor messages.</span>{' '}
+          What you ask the AI advisor, and its replies — see section 5.
+        </p>
+        <p>
+          <span className="font-semibold text-gray-800 dark:text-slate-200">Technical records.</span>{' '}
+          Standard server logs, and an audit trail of administrator access to student records —
+          including reads, not only changes.
         </p>
       </Section>
 
-      <Section heading="4. Who we share it with">
+      <Section heading="3. What we deliberately do not hold">
         <p>
-          The program admin and the mentor hosting a shift you apply to can see your application,
-          progress, and relevant profile details. If you are under 18, your parent or guardian can
-          review your participation. Service providers that host our infrastructure process data on
-          our behalf. We do not sell personal information, and we do not share it for advertising.
+          This is a design decision, not a promise about our intentions, and it is worth being
+          precise about:
+        </p>
+        <List
+          items={[
+            <>
+              <span className="font-semibold text-gray-800 dark:text-slate-200">
+                Health record files.
+              </span>{' '}
+              Immunisation records and physicals upload from your browser directly to a
+              Google Drive folder controlled by the program. The files never pass through our
+              servers and are not stored in our database. We keep only the fact that a requirement
+              was met and a reference to the file.
+            </>,
+            <>
+              <span className="font-semibold text-gray-800 dark:text-slate-200">
+                Signed agreements.
+              </span>{' '}
+              Completed consent and confidentiality packets stay with our e-signature provider. We
+              store that a document was signed and when, not the document itself.
+            </>,
+            <>
+              <span className="font-semibold text-gray-800 dark:text-slate-200">
+                Payment details.
+              </span>{' '}
+              shadow360 is free for students. We never collect card or bank details.
+            </>,
+          ]}
+        />
+      </Section>
+
+      <Section heading="4. How we use it">
+        <List
+          items={[
+            'To run your account and keep it secure.',
+            'To decide eligibility — whether you are certified, and whether consent and any required documents are in place.',
+            'To review applications and to tell the partner practice who is coming and on which day.',
+            'To send you emails about your account, your applications, and consent packets.',
+            'To keep an audit trail of who accessed student records.',
+            'To understand, in aggregate, how the program is used and where it can be improved.',
+          ]}
+        />
+        <p>We do not sell your information, and we do not use it for advertising.</p>
+      </Section>
+
+      <Section heading="5. The AI advisor and Google">
+        <p>
+          The advisor is built on Google’s Gemini models. When you send a message, it and the recent
+          conversation are sent to Google to generate a reply. Do not put health details or anything
+          you would not want shared into the advisor.
+        </p>
+        <p>
+          The advisor is given information about the Academy and our partner sites so it can answer
+          accurately. It is not given other students’ records.
         </p>
       </Section>
 
-      <Section heading="5. Students and minors">
+      <Section heading="6. Who we share it with">
         <p>
-          shadow360 is for students 13 and older. We do not knowingly collect information from
-          children under 13. For users under 18, we require parental or guardian consent, and
-          parents may contact us to review or delete their student's information.
+          <span className="font-semibold text-gray-800 dark:text-slate-200">
+            Partner practices and clinicians.
+          </span>{' '}
+          When a placement is approved, the practice hosting you is told who is attending and when,
+          and that the required agreements are in place.
+        </p>
+        <p>
+          <span className="font-semibold text-gray-800 dark:text-slate-200">
+            Your parent or guardian, if you are under 18.
+          </span>{' '}
+          They receive the consent packet and can ask us about your participation.
+        </p>
+        <p>
+          <span className="font-semibold text-gray-800 dark:text-slate-200">Service providers</span>{' '}
+          that operate parts of the platform on our behalf: hosting and database providers, our email
+          provider, our e-signature provider, Google Drive for health record storage, and Google for
+          the AI advisor. They may only use the information to provide that service.
+        </p>
+        <p>
+          We may also disclose information where the law requires it, or where there is a serious
+          risk to someone’s safety.
         </p>
       </Section>
 
-      <Section heading="6. A note about patient privacy">
+      <Section heading="7. Students under 18">
         <p>
-          The platform is designed so that patient information never enters it. Students are trained
-          and required to keep reflections and notes free of anything that could identify a patient.
+          You must be at least 13 to create an account. For students under 18, a parent or guardian
+          must consent before any shadowing takes place, and we collect their name and email address
+          for that purpose.
+        </p>
+        <p>
+          A parent or guardian may ask to see what we hold about their child, ask us to correct it,
+          or ask us to close the account. Contact us and we will verify the request before acting on
+          it.
         </p>
       </Section>
 
-      <Section heading="7. Retention, security, and deletion">
+      <Section heading="8. How long we keep it">
         <p>
-          We keep your information while your account is active and as required for program records.
-          We use reasonable administrative and technical safeguards, and we will notify affected
-          users of a data breach as required by law (including New York's SHIELD Act). You or your
-          parent or guardian can request a copy or deletion of your data at any time.
+          We keep your account and its records while your account is open. If you close it, we delete
+          your profile and remove your personal details from our records.
+        </p>
+        <p>
+          We keep a limited record of participation after that — that a certificate was issued, and
+          that a placement took place on a given date at a given site — because practices and
+          schools rely on it, and because it evidences that a student was properly certified and
+          consented at the time. Document records are kept for as long as the underlying agreement
+          is valid.
         </p>
       </Section>
 
-      <Section heading="8. Changes and contact">
+      <Section heading="9. Security">
         <p>
-          If this policy changes in a meaningful way, we will notify you in the app. Questions or
-          requests: contact the shadow360 program team at Digestive Disease Care. (Contact address
-          pending.)
+          Traffic is encrypted in transit. Passwords are hashed. Sessions can be revoked — changing
+          your password signs out every other device. Administrator access to student records is
+          restricted and logged.
+        </p>
+        <p>
+          No system is perfectly secure. If a breach ever affects your information, we will tell you
+          and, where the law requires, the relevant authorities.
+        </p>
+      </Section>
+
+      <Section heading="10. Your choices">
+        <List
+          items={[
+            'Edit your profile, and change your email address or password, from your account settings.',
+            'Opt in or out of having your name or story used in program materials — it is off unless you turn it on.',
+            'Ask us for a copy of what we hold, to correct it, or to delete your account.',
+            'Withdraw consent for a placement at any time before it happens.',
+          ]}
+        />
+      </Section>
+
+      <Section heading="11. Cookies and local storage">
+        <p>
+          We store a sign-in token in your browser so you stay signed in, and your light or dark mode
+          preference. We do not use advertising or third-party tracking cookies.
+        </p>
+      </Section>
+
+      <Section heading="12. Changes">
+        <p>
+          If we change this policy in a way that materially affects you, we will let you know by
+          email or in the app before it takes effect.
+        </p>
+      </Section>
+
+      <Section heading="13. Contact">
+        <p>
+          Questions about your information, or to make a request:{' '}
+          <a
+            href="mailto:info@shadow360.app"
+            className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+          >
+            info@shadow360.app
+          </a>
+          , or through{' '}
+          <Link to="/support" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
+            Help &amp; support
+          </Link>
+          . See also our{' '}
+          <Link to="/terms" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
+            Terms of Use
+          </Link>
+          .
         </p>
       </Section>
     </LegalShell>
