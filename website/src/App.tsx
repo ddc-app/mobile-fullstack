@@ -44,6 +44,7 @@ import {
 } from './pages/Schedule';
 import { Testimonials } from './pages/Testimonials';
 import { Support } from './pages/Support';
+import { Faq } from './pages/Faq';
 
 export default function App() {
   return (
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="/careers/:id" element={<CareerPath />} />
         <Route path="/testimonials" element={<Testimonials />} />
         <Route path="/support" element={<Support />} />
+        <Route path="/faq" element={<Faq />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/forms/consent" element={<ConsentFormDoc />} />

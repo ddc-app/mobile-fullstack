@@ -6,9 +6,15 @@
  * wherever the previous one was scrolled to.
  *
  * Rules, in priority order:
- *  1. A hash in the URL (`/#paths`) scrolls to that element.
- *  2. Back/forward (history POP) restores where that entry was left.
- *  3. Everything else — a normal link click — starts at the top.
+ *  1. A RELOAD always starts at the top, even with a hash in the URL.
+ *     Clicking "How It Works" leaves `/#how` in the address bar, and
+ *     honouring it on refresh drops the visitor mid-page every time they
+ *     reload — which reads as the page being broken rather than as an anchor
+ *     working. A hash that arrives from someone else's link is a different
+ *     thing and is still honoured (rule 2).
+ *  2. A hash in the URL (`/#paths`) scrolls to that element.
+ *  3. Back/forward (history POP) restores where that entry was left.
+ *  4. Everything else — a normal link click — starts at the top.
  *
  * Positions are keyed by `location.key`, so the same path visited twice
  * keeps two independent positions. In memory only: a full reload starts
@@ -18,6 +24,24 @@ import { useEffect } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
 const positions = new Map<string, number>();
+
+/** True when this document was produced by a reload rather than a fresh
+ *  navigation. Read once: the entry is fixed for the life of the document,
+ *  and it must be consumed before the first hash scroll can happen. */
+const isReload = (() => {
+  try {
+    const nav = performance.getEntriesByType('navigation')[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    return nav?.type === 'reload';
+  } catch {
+    return false;
+  }
+})();
+
+// Only the FIRST scroll decision of the document is a reload; every
+// client-side navigation after it is a normal one.
+let firstDecision = true;
 
 // While we're putting the page back, our own scrollTo calls fire scroll
 // events; recording those would overwrite the very value we're restoring.
@@ -58,8 +82,11 @@ export function ScrollManager() {
 
     // Where this navigation should end up, recomputed on each attempt because
     // an anchor's offset moves while the page is still laying out.
+    const reloadedToTop = firstDecision && isReload;
+    firstDecision = false;
+
     const target = (): number | null => {
-      if (location.hash) {
+      if (location.hash && !reloadedToTop) {
         const el = document.getElementById(location.hash.slice(1));
         if (el) return el.getBoundingClientRect().top + window.scrollY;
       }

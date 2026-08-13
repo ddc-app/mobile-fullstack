@@ -122,7 +122,7 @@ export function Support() {
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
-              to="/#faq"
+              to="/faq"
               className="inline-flex items-center gap-1.5 rounded-2xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-800 transition-colors hover:border-gray-300 dark:border-slate-700 dark:text-slate-200"
             >
               Read the FAQ

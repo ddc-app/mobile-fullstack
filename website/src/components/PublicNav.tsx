@@ -13,7 +13,7 @@ const NAV_LINKS = [
   { href: '/#opportunities', label: 'Opportunities' },
   { href: '/#academy', label: 'Readiness Academy' },
   { href: '/#stories', label: 'Success Stories' },
-  { href: '/#faq', label: 'FAQ' },
+  { href: '/faq', label: 'FAQ' },
   { href: '/#about', label: 'About' },
 ];
 
@@ -33,15 +33,25 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
         <Logo size="lg" />
         {!minimal && (
           <nav className="mx-4 hidden items-center gap-3.5 text-sm font-semibold whitespace-nowrap text-gray-600 lg:flex xl:mx-10 xl:gap-7 xl:text-base dark:text-slate-400">
-            {NAV_LINKS.map(({ href, label }) => (
-              <a
-                key={href}
-                href={href}
-                className="transition-colors hover:text-gray-900 dark:hover:text-white"
-              >
-                {label}
-              </a>
-            ))}
+            {NAV_LINKS.map(({ href, label }) =>
+              href.startsWith('/#') ? (
+                <a
+                  key={href}
+                  href={href}
+                  className="transition-colors hover:text-gray-900 dark:hover:text-white"
+                >
+                  {label}
+                </a>
+              ) : (
+                <Link
+                  key={href}
+                  to={href}
+                  className="transition-colors hover:text-gray-900 dark:hover:text-white"
+                >
+                  {label}
+                </Link>
+              ),
+            )}
           </nav>
         )}
         <div className="flex shrink-0 items-center gap-3">
@@ -109,9 +119,9 @@ export function PublicFooter() {
                 </a>
               </li>
               <li>
-                <a href="/#faq" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                <Link to="/faq" className="transition-colors hover:text-gray-900 dark:hover:text-white">
                   FAQ
-                </a>
+                </Link>
               </li>
               <li>
                 <Link to="/support" className="transition-colors hover:text-gray-900 dark:hover:text-white">
