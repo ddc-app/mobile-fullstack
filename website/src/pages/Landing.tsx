@@ -253,20 +253,29 @@ function HowItWorksRoad() {
           strokeLinecap="round"
           className="stroke-white dark:stroke-slate-900"
         />
-        {van && (
-          <g
-            transform={`translate(${van.x} ${van.y}) rotate(${van.angle})`}
-          >
+      </svg>
+
+      {/* The van rides in its OWN overlay, not in the road SVG. The markers are
+          HTML stacked above that SVG, so anything drawn inside it is painted
+          under every marker — which is why the ambulance kept vanishing as it
+          arrived. Same viewBox, so the coordinates still line up exactly. */}
+      {van && (
+        <svg
+          viewBox="0 0 1000 560"
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+        >
+          <g transform={`translate(${van.x} ${van.y}) rotate(${van.angle})`}>
             <Ambulance />
           </g>
-        )}
-      </svg>
+        </svg>
+      )}
 
       {celebrate && (
         <div
           style={{ left: '87.5%', top: '66%' }}
           aria-hidden
-          className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
+          className="pointer-events-none absolute z-40 -translate-x-1/2 -translate-y-1/2"
         >
           {CONFETTI.map((c, i) => (
             <span
@@ -323,7 +332,7 @@ function HowItWorksRoad() {
             {isNext && (
               <span
                 style={{ left: stop.left }}
-                className={`animate-nudge pointer-events-none absolute z-20 -translate-x-1/2 rounded-full bg-blue-600 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-lg ${stop.hint}`}
+                className={`animate-nudge pointer-events-none absolute z-30 -translate-x-1/2 rounded-full bg-blue-600 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-lg ${stop.hint}`}
               >
                 {reached < 0 ? 'Click here' : 'Next stop'}
               </span>
