@@ -78,11 +78,10 @@ function CyclingWord() {
             idx === i ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
         >
-          {/* The gradient stays on the WORD alone. background-clip:text builds
-              its mask from every descendant glyph, so a "?" nested inside the
-              gradient span would be painted by it too — it has to be a sibling
-              to keep the heading's solid colour. */}
-          <span className="text-gradient">{w}</span>?
+          {/* The "?" is inside the gradient span on purpose, so it takes the
+              gradient with the word: background-clip:text masks from every
+              descendant glyph, which means anything in here gets painted. */}
+          <span className="text-gradient">{w}?</span>
         </span>
       ))}
     </span>
