@@ -874,28 +874,36 @@ export function Landing() {
               Explore a career. Watch real professionals. Find shadowing opportunities.
             </p>
           </Reveal>
-          {/* Deliberately quiet: no cards, no borders, no oversized type.
-              Whitespace separates the rows, the only colour is a small tinted
-              icon tile, and three to a row keeps the section short. */}
-          <div className="mx-auto mt-10 grid max-w-5xl gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Between the two extremes: two per row rather than one, so each
+              path gets real width without the section running down the page;
+              a soft surface instead of a bordered card, so the rows read as
+              deliberate objects rather than floating text; and colour confined
+              to the icon rather than the headline. */}
+          <div className="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-2">
             {CAREER_PATHS.map((p, i) => {
               const Icon = p.icon;
               return (
-                <Reveal key={p.id} delay={i * 60}>
+                <Reveal key={p.id} delay={i * 70}>
                   <Link
                     to={`/careers/${p.id}`}
-                    className="group flex items-start gap-3.5 transition-transform duration-300 hover:-translate-y-0.5"
+                    className="group flex h-full items-start gap-5 rounded-2xl border border-transparent bg-white/70 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-gray-200 hover:bg-white hover:shadow-lg dark:bg-slate-900/60 dark:hover:border-slate-700 dark:hover:bg-slate-900 dark:hover:shadow-white/10"
                   >
                     <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 ${p.bg}`}
+                      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105 ${p.bg}`}
                     >
-                      <Icon className={p.text} size={20} />
+                      <Icon className={p.text} size={26} />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="font-display text-base font-bold text-gray-900 dark:text-white">
+                      <h3 className="font-display flex items-center gap-1.5 text-xl font-bold text-gray-900 dark:text-white">
                         {p.shortName}
+                        {/* The only place the path's colour touches type — a
+                            cue on hover, not a permanent six-colour headline. */}
+                        <ArrowRight
+                          size={17}
+                          className={`shrink-0 opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100 ${p.text}`}
+                        />
                       </h3>
-                      <p className="mt-1 text-sm leading-relaxed text-gray-500 dark:text-slate-400">
+                      <p className="mt-1.5 text-base leading-relaxed text-gray-600 dark:text-slate-400">
                         {p.tagline}
                       </p>
                     </div>
