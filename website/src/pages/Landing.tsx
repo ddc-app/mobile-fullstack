@@ -92,10 +92,10 @@ function CyclingWord() {
  *  distance-along-path nearest each one at mount, which is what lets the
  *  ambulance stop exactly on a marker without anyone hand-tuning percentages. */
 const STOP_POINTS: [number, number][] = [
-  [125, 190],
-  [375, 370],
-  [625, 190],
-  [875, 370],
+  [125, 155],
+  [375, 305],
+  [625, 155],
+  [875, 305],
 ];
 
 /** How far short of a marker the ambulance parks. Its nose reaches ~29 units
@@ -232,8 +232,8 @@ function HowItWorksRoad() {
   }
 
   return (
-    <div className="relative mt-16 hidden aspect-[1000/560] md:block">
-      <svg viewBox="0 0 1000 560" className="absolute inset-0 h-full w-full">
+    <div className="relative mt-10 hidden aspect-[1000/460] md:block">
+      <svg viewBox="0 0 1000 460" className="absolute inset-0 h-full w-full">
         {/* One stroked path with a dashed centreline over the SAME path, so the
             road is a single object and the dashes can never drift off it. Both
             swap by theme: dark road / white dashes in light, and the reverse. */}
@@ -261,7 +261,7 @@ function HowItWorksRoad() {
           arrived. Same viewBox, so the coordinates still line up exactly. */}
       {van && (
         <svg
-          viewBox="0 0 1000 560"
+          viewBox="0 0 1000 460"
           aria-hidden
           className="pointer-events-none absolute inset-0 z-20 h-full w-full"
         >
@@ -413,8 +413,8 @@ const STEPS = [
  *  positions in the JSX are these coordinates as percentages — move one and
  *  the other has to follow. */
 const ROAD =
-  'M 0 190 L 125 190 C 245 190, 255 370, 375 370 C 495 370, 505 190, 625 190 ' +
-  'C 745 190, 755 370, 875 370 L 1000 370';
+  'M 0 155 L 125 155 C 245 155, 255 305, 375 305 C 495 305, 505 155, 625 155 ' +
+  'C 745 155, 755 305, 875 305 L 1000 305';
 
 /** The hero's step flow — the student journey, at a glance. */
 const HERO_STEPS = [
@@ -608,7 +608,7 @@ export function Landing() {
         {/* The visual column takes the larger share: four stacked step cards
             make a tall frame, and an even split would squeeze the student into
             a narrow vertical strip once object-cover crops her to fit. */}
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pt-16 pb-20 md:grid-cols-[0.88fr_1.12fr] md:pt-24 md:pb-28">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pt-10 pb-12 md:grid-cols-[0.88fr_1.12fr] md:pt-16 md:pb-16">
           <div>
             <p className="animate-enter mb-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-1.5 text-xs font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
               <BadgeCheck size={14} />
@@ -800,7 +800,7 @@ export function Landing() {
       </section>
 
       {/* Mission / the problem — sits high on purpose. */}
-      <section id="about" className="py-24">
+      <section id="about" className="py-14">
         {/* Wider than the old max-w-3xl so the two headline lines have room to
             sit on ONE line each. The body copy is re-narrowed below — a
             paragraph set to the full width would run past a comfortable
@@ -837,7 +837,7 @@ export function Landing() {
       </section>
 
       {/* How Shadow360 Works — Discover, Prepare, Apply, Shadow. */}
-      <section id="how" className="py-24">
+      <section id="how" className="py-14">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -847,7 +847,7 @@ export function Landing() {
           <HowItWorksRoad />
 
           {/* Below md the road has nowhere to wind, so the steps stack. */}
-          <div className="mt-12 flex flex-col gap-4 md:hidden">
+          <div className="mt-8 flex flex-col gap-4 md:hidden">
             {STEPS.map((s, i) => (
               <Reveal key={s.n} delay={i * 110}>
                 <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -873,7 +873,7 @@ export function Landing() {
       </section>
 
       {/* Paths */}
-      <section id="paths" className="py-24">
+      <section id="paths" className="py-14">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -883,7 +883,7 @@ export function Landing() {
               Explore a career. Watch real professionals. Find shadowing opportunities.
             </p>
           </Reveal>
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {CAREER_PATHS.map((p, i) => {
               const Icon = p.icon;
               return (
@@ -919,7 +919,7 @@ export function Landing() {
 
       {/* Academy + Opportunities, side by side — opportunities on the right,
           where the eye lands last and the CTA lives. */}
-      <section id="opportunities" className="py-24">
+      <section id="opportunities" className="py-14">
         <div className="mx-auto grid max-w-6xl gap-6 px-6 lg:grid-cols-2">
           {/* Readiness Academy */}
           <Reveal>
@@ -1006,14 +1006,14 @@ export function Landing() {
       </section>
 
       {/* Trust — real counts only. */}
-      <section className="py-20">
+      <section className="py-14">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
               Built for trust. Designed for impact.
             </h2>
           </Reveal>
-          <div className="mt-14 grid grid-cols-2 gap-8 md:grid-cols-4">
+          <div className="mt-10 grid grid-cols-2 gap-8 md:grid-cols-4">
             {TRUST_STATS.map(({ icon: Icon, value, suffix, label }, i) => (
               <Reveal key={label} delay={i * 90} className="text-center">
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
@@ -1030,7 +1030,7 @@ export function Landing() {
       </section>
 
       {/* Student voice */}
-      <section id="stories" className="py-24">
+      <section id="stories" className="py-14">
         <div className="mx-auto max-w-3xl px-6 text-center">
           <Reveal>
             <h2 className="font-display text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -1059,7 +1059,7 @@ export function Landing() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="py-24">
+      <section id="faq" className="py-14">
         <div className="mx-auto max-w-3xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -1071,7 +1071,7 @@ export function Landing() {
             </p>
           </Reveal>
           <Reveal delay={100}>
-            <div className="mt-12 rounded-3xl border border-gray-100 bg-white px-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="mt-8 rounded-3xl border border-gray-100 bg-white px-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               {FAQS.map((f) => (
                 <FaqItem key={f.q} q={f.q} a={f.a} />
               ))}
@@ -1081,8 +1081,8 @@ export function Landing() {
       </section>
 
       {/* Closing CTA — the one dark band on the page. */}
-      <section className="pb-24">
-        <div className="mx-auto max-w-6xl px-6 pt-24">
+      <section className="pb-16">
+        <div className="mx-auto max-w-6xl px-6 pt-14">
           <Reveal>
             <div className="relative overflow-hidden rounded-[2rem] bg-[#1b1828] px-8 py-10 md:px-14">
               <div className="pointer-events-none absolute inset-0">
