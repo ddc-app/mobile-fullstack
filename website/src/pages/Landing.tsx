@@ -65,20 +65,24 @@ function CyclingWord() {
   }, []);
   return (
     // Every word is stacked in the same grid cell so the box always reserves
-    // room for the widest one, swapping the active word never reflows the page.
-    // The gradient lives on each word (not the parent): background-clip:text
-    // builds its mask from all descendant glyphs, so a parent gradient would
-    // clip to every word at once regardless of opacity.
-    <span className="relative inline-grid align-bottom text-left" aria-label={WORDS[i]}>
+    // room for the widest one, and swapping the active word never reflows the
+    // page. The "?" rides INSIDE each cell rather than after the whole
+    // component: the cell is as wide as "data scientist", so a "?" outside it
+    // hangs at that width no matter which word is showing.
+    <span className="relative inline-grid align-bottom text-left" aria-label={`${WORDS[i]}?`}>
       {WORDS.map((w, idx) => (
         <span
           key={w}
           aria-hidden
-          className={`text-gradient col-start-1 row-start-1 transition-opacity duration-500 ${
+          className={`col-start-1 row-start-1 whitespace-nowrap transition-opacity duration-500 ${
             idx === i ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
         >
-          {w}
+          {/* The gradient stays on the WORD alone. background-clip:text builds
+              its mask from every descendant glyph, so a "?" nested inside the
+              gradient span would be painted by it too — it has to be a sibling
+              to keep the heading's solid colour. */}
+          <span className="text-gradient">{w}</span>?
         </span>
       ))}
     </span>
@@ -333,7 +337,7 @@ export function Landing() {
               className="font-display animate-enter text-5xl leading-[1.08] font-extrabold tracking-tight text-gray-900 md:text-6xl dark:text-white"
               style={{ animationDelay: '80ms' }}
             >
-              Future <CyclingWord />?<br />
+              Future <CyclingWord /><br />
               Start here.
             </h1>
 
@@ -341,7 +345,7 @@ export function Landing() {
               className="font-display animate-enter mt-6 max-w-lg text-xl leading-snug font-bold tracking-tight text-gray-900 md:text-2xl dark:text-white"
               style={{ animationDelay: '140ms' }}
             >
-              Clinical shadowing shouldn&apos;t depend on{' '}
+              Healthcare shadowing shouldn&apos;t depend on{' '}
               <span className="text-blue-600 dark:text-blue-400">who you know.</span>
             </p>
 
