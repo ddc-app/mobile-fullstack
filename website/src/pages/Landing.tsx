@@ -625,15 +625,15 @@ export function Landing() {
                     </span>
                     <div
                       style={{ left: stop.left }}
-                      className={`absolute w-[22%] -translate-x-1/2 text-center ${stop.card}`}
+                      className={`absolute w-[24%] -translate-x-1/2 text-center ${stop.card}`}
                     >
-                      <p className="font-display text-sm font-bold tracking-wide text-gray-500 uppercase dark:text-slate-400">
+                      <p className="font-display text-base font-bold tracking-wide text-gray-500 uppercase dark:text-slate-400">
                         Step {s.n}
                       </p>
-                      <h3 className="font-display mt-1 text-lg font-bold text-gray-900 dark:text-white">
+                      <h3 className="font-display mt-1 text-xl font-bold text-gray-900 dark:text-white">
                         {s.title}
                       </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+                      <p className="mt-1.5 text-base leading-relaxed text-gray-600 dark:text-slate-400">
                         {s.text}
                       </p>
                     </div>
