@@ -609,11 +609,11 @@ export function Landing() {
         <div className="mx-auto grid max-w-6xl gap-6 px-6 lg:grid-cols-2">
           {/* Readiness Academy */}
           <Reveal>
-            <div id="academy" className="h-full rounded-3xl border border-gray-100 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div id="academy" className="h-full rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <h2 className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
                 The Readiness Academy
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+              <p className="mt-4 text-base leading-relaxed text-gray-600 dark:text-slate-400">
                 Nine short modules and a readiness assessment get you genuinely prepared — what to
                 expect, how to conduct yourself, and how to protect patient privacy. Finish it and
                 you earn your Readiness Certificate.
@@ -622,12 +622,12 @@ export function Landing() {
                 {ACADEMY_TOPICS.map(({ label, icon: Icon }) => (
                   <div
                     key={label}
-                    className="rounded-2xl border border-gray-100 bg-white p-3 text-center dark:border-slate-800 dark:bg-slate-950/40"
+                    className="rounded-2xl border border-gray-100 bg-white px-2.5 py-3.5 text-center dark:border-slate-800 dark:bg-slate-950/40"
                   >
-                    <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
-                      <Icon size={16} />
+                    <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400">
+                      <Icon size={20} />
                     </span>
-                    <p className="mt-2 text-[11px] leading-snug font-bold text-gray-700 dark:text-slate-300">
+                    <p className="mt-2.5 text-[13px] leading-snug font-bold text-gray-700 dark:text-slate-300">
                       {label}
                     </p>
                   </div>
@@ -635,20 +635,20 @@ export function Landing() {
               </div>
               <Link
                 to={academyHref}
-                className="mt-7 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400"
+                className="mt-7 inline-flex items-center gap-1.5 text-base font-bold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400"
               >
-                Explore the Academy <ArrowRight size={15} />
+                Explore the Academy <ArrowRight size={17} />
               </Link>
             </div>
           </Reveal>
 
           {/* Opportunities */}
           <Reveal delay={120}>
-            <div className="h-full rounded-3xl border border-gray-100 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="h-full rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <h2 className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
                 Explore opportunities
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+              <p className="mt-4 text-base leading-relaxed text-gray-600 dark:text-slate-400">
                 In-person shadowing at partner practices across Long Island — real clinical settings,
                 not videos or simulations.
               </p>
@@ -660,19 +660,19 @@ export function Landing() {
                     className="group flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-950/40 dark:hover:shadow-white/10"
                   >
                     <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${o.chip}`}
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${o.chip}`}
                     >
-                      <o.icon size={19} />
+                      <o.icon size={22} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-display truncate text-sm font-bold text-gray-900 dark:text-white">
+                      <p className="font-display truncate text-base font-bold text-gray-900 dark:text-white">
                         {o.title}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-slate-400">
+                      <p className="mt-0.5 truncate text-sm text-gray-500 dark:text-slate-400">
                         {o.location}
                       </p>
-                      <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-gray-400 dark:text-slate-500">
-                        <Clock size={11} /> {o.length}
+                      <p className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-gray-500 dark:text-slate-400">
+                        <Clock size={13} /> {o.length}
                       </p>
                     </div>
                     <ArrowRight
@@ -682,7 +682,7 @@ export function Landing() {
                   </Link>
                 ))}
               </div>
-              <p className="mt-6 text-xs leading-relaxed font-medium text-gray-400 dark:text-slate-500">
+              <p className="mt-6 text-sm leading-relaxed font-medium text-gray-500 dark:text-slate-400">
                 Free for students. Applications are reviewed by the program — completing the
                 Readiness Academy does not guarantee a placement.
               </p>
