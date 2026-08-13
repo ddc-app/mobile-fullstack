@@ -531,7 +531,7 @@ export function Landing() {
             <h2 className="font-display text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl lg:text-[2rem] lg:whitespace-nowrap xl:text-4xl dark:text-white">
               Equal opportunity begins with equal access.
             </h2>
-            <div className="mx-auto max-w-4xl">
+            <div className="mx-auto max-w-5xl">
               <p className="mt-6 text-lg leading-relaxed text-gray-600 dark:text-slate-400">
                 Most students who are curious about medicine never get to see it up close. Not because
                 they lack the interest or the grades, but because shadowing has always run on personal
@@ -540,7 +540,7 @@ export function Landing() {
               </p>
               <p className="mt-4 text-lg leading-relaxed text-gray-600 dark:text-slate-400">
                 Shadow360 exists to open those doors. We partner with real clinical practices, prepare
-                students properly beforehand, and make the whole thing free — so the only thing that
+                students properly beforehand, and make the whole thing free, so the only thing that
                 decides whether you get to see this world is that you wanted to.
               </p>
             </div>
