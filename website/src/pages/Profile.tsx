@@ -1,4 +1,4 @@
-import { CheckCircle, Download, FileSignature, HeartPulse, Share2, Star } from 'lucide-react';
+import { CheckCircle, Download, FileSignature, HeartPulse, LifeBuoy, Share2, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -160,6 +160,18 @@ function BeforeYourFirstShift() {
             <p className="text-sm font-bold text-gray-900 dark:text-slate-100">Agreements</p>
             <p className="text-xs text-gray-500 dark:text-slate-400">
               Consent and HIPAA — e-signed by email after a shift is approved.
+            </p>
+          </div>
+        </Link>
+        <Link
+          to="/support"
+          className="flex items-center gap-3 rounded-2xl bg-gray-50 p-3 transition-shadow hover:shadow-md dark:bg-slate-800/50"
+        >
+          <LifeBuoy size={17} className="shrink-0 text-blue-600 dark:text-blue-400" />
+          <div className="flex-1">
+            <p className="text-sm font-bold text-gray-900 dark:text-slate-100">Help &amp; support</p>
+            <p className="text-xs text-gray-500 dark:text-slate-400">
+              Stuck on something, or a question about your application? A person will answer.
             </p>
           </div>
         </Link>

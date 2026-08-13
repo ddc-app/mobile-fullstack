@@ -1,4 +1,4 @@
-import { ChevronRight, GraduationCap, Mail } from 'lucide-react';
+import { ChevronRight, GraduationCap, LifeBuoy, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { getToken } from '../lib/api';
@@ -113,6 +113,11 @@ export function PublicFooter() {
                   FAQ
                 </a>
               </li>
+              <li>
+                <Link to="/support" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  Help &amp; support
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -163,6 +168,14 @@ export function PublicFooter() {
                   className="flex items-center gap-1 transition-colors hover:text-gray-900 dark:hover:text-white"
                 >
                   Create an account <ChevronRight size={14} />
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/support"
+                  className="flex items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white"
+                >
+                  <LifeBuoy size={15} /> Help &amp; support
                 </Link>
               </li>
               <li>
