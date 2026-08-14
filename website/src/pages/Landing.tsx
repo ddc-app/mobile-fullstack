@@ -670,18 +670,8 @@ export function Landing() {
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
               aria-hidden
-              className="pointer-events-none absolute inset-0 h-full w-full"
+              className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
             >
-              {/* Narrow: every card starts at 16%, so every dot sits at 8%. */}
-              <path
-                d="M8 11 C 12 18, 4 30, 8 37 C 12 44, 4 56, 8 63 C 12 70, 4 82, 8 89"
-                fill="none"
-                stroke="#f700ff"
-                strokeWidth="0.7"
-                strokeDasharray="1.8 2.2"
-                strokeLinecap="round"
-                className="lg:hidden"
-              />
               {/* Wide: dots land at 69/75/71/66%. */}
               <path
                 d="M69.2 11 C 72.5 15.3, 78 19.7, 79 24 C 80 28.3, 77.7 32.7, 75.4 37 C 73.1 41.3, 65.7 45.7, 65 50 C 64.3 54.3, 69.5 58.7, 71.2 63 C 72.9 67.3, 75.8 71.7, 75 76 C 74.2 80.3, 69.2 84.7, 66.25 89"
@@ -707,16 +697,16 @@ export function Landing() {
                   // own width off it, so the rail follows from these alone.
                   className={`relative self-center ${
                     [
-                      'ml-[16%] w-[80%] lg:ml-[74%] lg:w-[46%]',
-                      'ml-[16%] w-[80%] lg:ml-[80%] lg:w-[46%]',
-                      'ml-[16%] w-[80%] lg:ml-[76%] lg:w-[46%]',
-                      'ml-[16%] w-[80%] lg:ml-[71%] lg:w-[46%]',
+                      'ml-[5%] w-[90%] lg:ml-[74%] lg:w-[46%]',
+                      'ml-[5%] w-[90%] lg:ml-[80%] lg:w-[46%]',
+                      'ml-[5%] w-[90%] lg:ml-[76%] lg:w-[46%]',
+                      'ml-[5%] w-[90%] lg:ml-[71%] lg:w-[46%]',
                     ][i]
                   }`}
                 >
                   <span
                   //the blue dots bullet points ratio
-                    className="animate-enter absolute top-1/2 left-[-10%] z-10 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-[#2E7DF6] bg-white lg:h-[18px] lg:w-[18px] lg:border-[5px] dark:bg-slate-950"
+                    className="animate-enter absolute top-1/2 left-[-10%] z-10 hidden h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-[#2E7DF6] bg-white lg:block lg:h-[18px] lg:w-[18px] lg:border-[5px] dark:bg-slate-950"
                     style={{ animationDelay: `${320 + i * 110}ms` }}
                   />
                   <div
