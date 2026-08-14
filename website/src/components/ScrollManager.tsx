@@ -123,7 +123,8 @@ export function ScrollManager() {
 
     let frame = 0;
     let tries = 0;
-    const MAX_TRIES = 20; // ~1/3s at 60fps
+    let lastTo: number | null = null;
+    const MAX_TRIES = 30; // ~1/2s at 60fps
 
     // A freshly-mounted route is often shorter than its final height (images,
     // fetched content), so the browser clamps a deep scroll to whatever fits.
@@ -143,8 +144,19 @@ export function ScrollManager() {
       // a stop short of the target — which is exactly what a re-measured
       // anchor did before. So a smooth scroll is fired once and not retried.
       if (smooth) {
-        window.scrollTo({ top: to, behavior: 'smooth' });
-        restoring = false;
+        // Wait for the measurement to STOP MOVING before firing. Arriving from
+        // another route, the page has only just mounted and the anchor's offset
+        // is still settling — measuring once lands the animation somewhere
+        // stale, and it cannot be corrected mid-flight for the reason above.
+        // On a page that is already laid out this agrees on the second frame
+        // and is imperceptible.
+        if ((lastTo !== null && Math.abs(to - lastTo) < 1) || tries++ >= MAX_TRIES) {
+          window.scrollTo({ top: to, behavior: 'smooth' });
+          restoring = false;
+          return;
+        }
+        lastTo = to;
+        frame = requestAnimationFrame(settle);
         return;
       }
       window.scrollTo({ top: to, behavior: 'instant' });
