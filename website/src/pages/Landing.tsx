@@ -648,11 +648,11 @@ export function Landing() {
               she is absolutely positioned to span exactly that. So she always
               runs from step 1 to step 4 no matter how the copy wraps, and the
               cards cannot collide the way hand-tuned percentages let them. */}
-          <div className="relative hidden lg:block">
+          <div className="relative">
             {/* Light-blue halo, sitting behind her head and shoulders. */}
             <span
               aria-hidden
-              className="absolute top-[10%] left-[7%] aspect-square w-[74%] rounded-full bg-blue-100/70 dark:bg-blue-400/70"
+              className="absolute top-[8%] left-[3%] aspect-square w-[64%] rounded-full bg-blue-100/70 lg:top-[10%] lg:left-[7%] lg:w-[74%] dark:bg-blue-400/70"
             />
 
             {/* object-top pins her head, so the frame taking a portrait to a
@@ -660,7 +660,7 @@ export function Landing() {
             <img
               src={heroStudent}
               alt="A student in scrubs holding a tablet, looking ahead"
-              className="absolute inset-y-0 left-0 w-[80%] object-cover object-top"
+              className="absolute inset-y-0 left-0 w-[70%] object-cover object-top lg:w-[80%]"
             />
 
             {/* The dotted rail, threading node to node. Percentage viewBox so
@@ -672,16 +672,25 @@ export function Landing() {
               aria-hidden
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
+              {/* Narrow: dots land at 34/40/37/32%. */}
               <path
-              //dotted linw path
-                d="M69.2 11 C 72.5 15.3, 78 19.7, 79 24 C 80 28.3, 77.7 32.7, 75.4 37 C 73.1 41.3, 65.7 45.7, 65 50 C 64.3 54.3, 69.5 58.7, 71.2 63 C 72.9 67.3, 75.8 71.7, 75 76 C 74.2 80.3, 69.2 84.7, 66.25 89
-"
-
+                d="M34 11 C 38 18, 36 30, 40 37 C 44 44, 34 56, 37 63 C 40 70, 36 82, 32 89"
+                fill="none"
+                stroke="#f700ff"
+                strokeWidth="0.7"
+                strokeDasharray="1.8 2.2"
+                strokeLinecap="round"
+                className="lg:hidden"
+              />
+              {/* Wide: dots land at 69/75/71/66%. */}
+              <path
+                d="M69.2 11 C 72.5 15.3, 78 19.7, 79 24 C 80 28.3, 77.7 32.7, 75.4 37 C 73.1 41.3, 65.7 45.7, 65 50 C 64.3 54.3, 69.5 58.7, 71.2 63 C 72.9 67.3, 75.8 71.7, 75 76 C 74.2 80.3, 69.2 84.7, 66.25 89"
                 fill="none"
                 stroke="#f700ff"
                 strokeWidth="0.55"
                 strokeDasharray="1.6 2"
                 strokeLinecap="round"
+                className="hidden lg:block"
               />
             </svg>
 
@@ -694,25 +703,24 @@ export function Landing() {
               {HERO_STEPS.map((s, i) => (
                 <div
                   key={s.n}
-                  className="relative self-center"
-                  // Left edge = the zigzag (the blue dot rides 5% off it);
-                  // width is sized to each card's own copy.
-                  style={
+                  // Left edge is the zigzag; the dot rides 10% of the card's
+                  // own width off it, so the rail follows from these alone.
+                  className={`relative self-center ${
                     [
-                      { marginLeft: '74%', width: '46%' },
-                      { marginLeft: '80%', width: '46%' },
-                      { marginLeft: '76%', width: '46%' },
-                      { marginLeft: '71%', width: '46%' },
+                      'ml-[40%] w-[60%] lg:ml-[74%] lg:w-[46%]',
+                      'ml-[46%] w-[60%] lg:ml-[80%] lg:w-[46%]',
+                      'ml-[43%] w-[60%] lg:ml-[76%] lg:w-[46%]',
+                      'ml-[38%] w-[60%] lg:ml-[71%] lg:w-[46%]',
                     ][i]
-                  }
+                  }`}
                 >
                   <span
                   //the blue dots bullet points ratio
-                    className="animate-enter absolute top-1/2 left-[-10%] z-10 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-[#2E7DF6] bg-white dark:bg-slate-950"
+                    className="animate-enter absolute top-1/2 left-[-10%] z-10 h-[14px] w-[14px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[4px] border-[#2E7DF6] bg-white lg:h-[18px] lg:w-[18px] lg:border-[5px] dark:bg-slate-950"
                     style={{ animationDelay: `${320 + i * 110}ms` }}
                   />
                   <div
-                    className="animate-enter rounded-2xl border border-gray-100 bg-white p-4 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900"
+                    className="animate-enter rounded-2xl border border-gray-100 bg-white p-3 shadow-xl shadow-slate-900/10 lg:p-4 dark:border-slate-800 dark:bg-slate-900"
                     style={{ animationDelay: `${340 + i * 110}ms` }}
                   >
                     <div className="flex items-center gap-1.5">
@@ -723,11 +731,11 @@ export function Landing() {
                     </div>
                     <div className="mt-1 flex items-center gap-2">
                       <s.icon size={16} className="shrink-0 text-gray-700 dark:text-slate-300" />
-                      <p className="font-display text-[15px] font-bold text-gray-900 dark:text-white">
+                      <p className="font-display text-[13px] font-bold text-gray-900 lg:text-[15px] dark:text-white">
                         {s.title}
                       </p>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-slate-400">
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500 lg:text-xs dark:text-slate-400">
                       {s.text}
                     </p>
                   </div>
@@ -736,43 +744,6 @@ export function Landing() {
             </div>
           </div>
 
-          {/* Tablet and below the composed illustration cannot work — the four
-              cards need horizontal room the screen does not have — but the
-              student herself should not vanish with it. She gets her own frame
-              above the plainly-stacked steps, halo and all. */}
-          <div className="lg:hidden">
-            <div className="relative mx-auto mb-8 aspect-[4/3] max-w-sm sm:aspect-[16/10]">
-              <span
-                aria-hidden
-                className="absolute top-[8%] left-1/2 aspect-square w-[62%] -translate-x-1/2 rounded-full bg-blue-100/70 dark:bg-blue-400/70"
-              />
-              <img
-                src={heroStudent}
-                alt="A student in scrubs holding a tablet, looking ahead"
-                className="absolute inset-0 h-full w-full object-contain object-bottom"
-              />
-            </div>
-            <div className="flex flex-col gap-3">
-              {HERO_STEPS.map((s) => (
-                <div
-                  key={s.n}
-                  className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-extrabold text-white">
-                    {s.n}
-                  </span>
-                  <div>
-                    <p className="font-display text-sm font-bold text-gray-900 dark:text-white">
-                      {s.title}
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">
-                      {s.text}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
