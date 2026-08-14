@@ -18,8 +18,14 @@
  *     sticky header, and animates when the visitor clicked to get there.
  *  4. Everything else — a normal link click — starts at the top.
  *
- * Positions are keyed by `location.key`, so the same path visited twice keeps
- * two independent positions. In memory only: a full reload starts clean.
+ * Positions are keyed by PATH, not by `location.key`. A key is per history
+ * entry, which is more precise but depends on React Router handing back the
+ * identical key on POP — and if it ever does not, the lookup silently misses
+ * and the visitor is dumped at the top with nothing to indicate why. Keying by
+ * path cannot miss. The cost is that the same path visited twice shares one
+ * position, which for this site is what you would want anyway.
+ *
+ * In memory only: a full reload starts clean.
  */
 import { useEffect } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
@@ -78,6 +84,7 @@ function currentSpot(): Spot {
   // Document order, so the LAST element whose top has passed the header is the
   // one being read.
   document.querySelectorAll<HTMLElement>('[id]').forEach((el) => {
+    if (el.id === 'root') return; // wraps the whole app; never a location
     if (el.getBoundingClientRect().top <= line) id = el.id;
   });
   return { y, id };
@@ -99,10 +106,10 @@ export function ScrollManager() {
     }
   }, []);
 
-  // Track where this history entry is, and bank the final value when we
-  // navigate away (cleanup runs before the next entry's effect).
+  // Track where this path is, and bank the final value when we navigate away
+  // (cleanup runs before the next entry's effect).
   useEffect(() => {
-    const key = location.key;
+    const key = location.pathname;
     const remember = () => {
       if (!restoring) positions.set(key, currentSpot());
     };
@@ -111,13 +118,13 @@ export function ScrollManager() {
       remember();
       window.removeEventListener('scroll', remember);
     };
-  }, [location.key]);
+  }, [location.pathname]);
 
   useEffect(() => {
     // Read the saved position NOW, synchronously: the moment this route
     // mounts, layout shifts fire scroll events that would otherwise record
     // the new page's scrollY (0) over the position we're about to restore.
-    const saved = navigationType === 'POP' ? positions.get(location.key) : undefined;
+    const saved = navigationType === 'POP' ? positions.get(location.pathname) : undefined;
     const reloadedToTop = firstDecision && isReload;
     firstDecision = false;
 
@@ -228,7 +235,7 @@ export function ScrollManager() {
       cancelAnimationFrame(frame);
       restoring = false;
     };
-  }, [location.key, location.hash, navigationType]);
+  }, [location.pathname, location.hash, navigationType]);
 
   return null;
 }
