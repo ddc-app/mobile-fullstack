@@ -652,7 +652,7 @@ export function Landing() {
             {/* Light-blue halo, sitting behind her head and shoulders. */}
             <span
               aria-hidden
-              className="absolute top-[8%] left-[3%] aspect-square w-[64%] rounded-full bg-blue-100/70 lg:top-[10%] lg:left-[7%] lg:w-[74%] dark:bg-blue-400/70"
+              className="absolute top-[10%] left-[7%] aspect-square w-[74%] rounded-full bg-blue-100/70 dark:bg-blue-400/70"
             />
 
             {/* object-top pins her head, so the frame taking a portrait to a
@@ -660,7 +660,7 @@ export function Landing() {
             <img
               src={heroStudent}
               alt="A student in scrubs holding a tablet, looking ahead"
-              className="absolute inset-y-0 left-0 w-[70%] object-cover object-top lg:w-[80%]"
+              className="absolute inset-y-0 left-0 w-[80%] object-cover object-top"
             />
 
             {/* The dotted rail, threading node to node. Percentage viewBox so
@@ -672,9 +672,9 @@ export function Landing() {
               aria-hidden
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
-              {/* Narrow: dots land at 34/40/37/32%. */}
+              {/* Narrow: dots land at 63/69/65/60%. */}
               <path
-                d="M34 11 C 38 18, 36 30, 40 37 C 44 44, 34 56, 37 63 C 40 70, 36 82, 32 89"
+                d="M63 11 C 67 18, 65 30, 69 37 C 73 44, 62 56, 65 63 C 68 70, 64 82, 60 89"
                 fill="none"
                 stroke="#f700ff"
                 strokeWidth="0.7"
@@ -699,7 +699,7 @@ export function Landing() {
                 length. Each card carries its own left AND width — width is not
                 derived from the offset, so pushing a card right no longer
                 narrows it and the right edges stay ragged. */}
-            <div className="grid grid-rows-4 gap-4">
+            <div className="grid grid-rows-4 gap-2.5 lg:gap-4">
               {HERO_STEPS.map((s, i) => (
                 <div
                   key={s.n}
@@ -707,35 +707,44 @@ export function Landing() {
                   // own width off it, so the rail follows from these alone.
                   className={`relative self-center ${
                     [
-                      'ml-[40%] w-[60%] lg:ml-[74%] lg:w-[46%]',
-                      'ml-[46%] w-[60%] lg:ml-[80%] lg:w-[46%]',
-                      'ml-[43%] w-[60%] lg:ml-[76%] lg:w-[46%]',
-                      'ml-[38%] w-[60%] lg:ml-[71%] lg:w-[46%]',
+                      'ml-[68%] w-[48%] lg:ml-[74%] lg:w-[46%]',
+                      'ml-[74%] w-[48%] lg:ml-[80%] lg:w-[46%]',
+                      'ml-[70%] w-[48%] lg:ml-[76%] lg:w-[46%]',
+                      'ml-[65%] w-[48%] lg:ml-[71%] lg:w-[46%]',
                     ][i]
                   }`}
                 >
                   <span
                   //the blue dots bullet points ratio
-                    className="animate-enter absolute top-1/2 left-[-10%] z-10 h-[14px] w-[14px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[4px] border-[#2E7DF6] bg-white lg:h-[18px] lg:w-[18px] lg:border-[5px] dark:bg-slate-950"
+                    className="animate-enter absolute top-1/2 left-[-10%] z-10 h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-[#2E7DF6] bg-white lg:h-[18px] lg:w-[18px] lg:border-[5px] dark:bg-slate-950"
                     style={{ animationDelay: `${320 + i * 110}ms` }}
                   />
                   <div
-                    className="animate-enter rounded-2xl border border-gray-100 bg-white p-3 shadow-xl shadow-slate-900/10 lg:p-4 dark:border-slate-800 dark:bg-slate-900"
+                    className="animate-enter rounded-xl border border-gray-100 bg-white p-2.5 shadow-xl shadow-slate-900/10 lg:rounded-2xl lg:p-4 dark:border-slate-800 dark:bg-slate-900"
                     style={{ animationDelay: `${340 + i * 110}ms` }}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="font-display text-xs font-extrabold text-blue-600 dark:text-blue-400">
+                      <span className="font-display text-[10px] font-extrabold text-blue-600 lg:text-xs dark:text-blue-400">
                         {s.n}
                       </span>
                       <span className="text-gray-200 dark:text-slate-700">|</span>
                     </div>
-                    <div className="mt-1 flex items-center gap-2">
-                      <s.icon size={16} className="shrink-0 text-gray-700 dark:text-slate-300" />
-                      <p className="font-display text-[13px] font-bold text-gray-900 lg:text-[15px] dark:text-white">
+                    <div className="mt-0.5 flex items-center gap-1.5 lg:mt-1 lg:gap-2">
+                      {/* Fixed-size, so it needs its own step down or it
+                          crowds an 11px title. */}
+                      <s.icon
+                        size={13}
+                        className="shrink-0 text-gray-700 lg:hidden dark:text-slate-300"
+                      />
+                      <s.icon
+                        size={16}
+                        className="hidden shrink-0 text-gray-700 lg:block dark:text-slate-300"
+                      />
+                      <p className="font-display text-[11px] leading-tight font-bold text-gray-900 lg:text-[15px] dark:text-white">
                         {s.title}
                       </p>
                     </div>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500 lg:text-xs dark:text-slate-400">
+                    <p className="mt-1 text-[10px] leading-snug text-gray-500 lg:mt-1.5 lg:text-xs lg:leading-relaxed dark:text-slate-400">
                       {s.text}
                     </p>
                   </div>
