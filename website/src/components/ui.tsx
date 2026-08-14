@@ -10,13 +10,15 @@ export function Logo({ dark, size = 'md' }: { dark?: boolean; size?: 'md' | 'lg'
     <Link to="/" className={`flex shrink-0 items-center ${lg ? 'gap-2.5' : 'gap-2'}`}>
       <span
         className={`flex shrink-0 items-center justify-center bg-white ${
-          lg ? 'h-12 w-12 rounded-2xl p-1.5' : 'h-9 w-9 rounded-xl p-1'
+          lg
+            ? 'h-9 w-9 rounded-xl p-1 lg:h-12 lg:w-12 lg:rounded-2xl lg:p-1.5'
+            : 'h-9 w-9 rounded-xl p-1'
         }`}
       >
         <img src="/logo-mark.png" alt="shadow360" className="h-full w-full object-contain" />
       </span>
       <span
-        className={`font-display font-extrabold tracking-tight ${lg ? 'text-2xl' : 'text-lg'} ${dark ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}
+        className={`font-display font-extrabold tracking-tight ${lg ? 'text-lg lg:text-2xl' : 'text-lg'} ${dark ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}
       >
         shadow360
       </span>

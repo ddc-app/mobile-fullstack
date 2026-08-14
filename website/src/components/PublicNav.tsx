@@ -64,14 +64,14 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
             ))}
           </nav>
         )}
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {!minimal && (
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-label={open ? 'Close menu' : 'Open menu'}
               aria-expanded={open}
-              className="cursor-pointer rounded-xl p-2 text-gray-700 transition-colors hover:bg-gray-100 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800"
+              className="cursor-pointer rounded-xl p-1.5 text-gray-700 transition-colors hover:bg-gray-100 sm:p-2 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800"
             >
               {open ? <X size={22} /> : <Menu size={22} />}
             </button>
@@ -80,7 +80,7 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
           {sessionTarget ? (
             <Link
               to={sessionTarget}
-              className="flex items-center gap-1 rounded-xl bg-blue-600 px-5 py-2.5 text-[15px] font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700 xl:text-base"
+              className="flex items-center gap-1 rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700 sm:px-5 sm:py-2.5 sm:text-[15px] xl:text-base"
             >
               <span className="whitespace-nowrap">Open App</span> <ChevronRight size={16} />
             </Link>
@@ -94,7 +94,7 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
               </Link>
               <Link
                 to="/signup"
-                className="rounded-xl bg-blue-600 px-5 py-2.5 text-[15px] font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700 xl:text-base"
+                className="rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5 hover:bg-blue-700 sm:px-5 sm:py-2.5 sm:text-[15px] xl:text-base"
               >
                 Get Started
               </Link>

@@ -652,7 +652,7 @@ export function Landing() {
             {/* Light-blue halo, sitting behind her head and shoulders. */}
             <span
               aria-hidden
-              className="absolute top-[10%] left-[7%] aspect-square w-[74%] rounded-full bg-blue-100/70 dark:bg-blue-400/70"
+              className="absolute top-[8%] left-[-4%] aspect-square w-[80%] rounded-full bg-blue-100/70 lg:top-[10%] lg:left-[7%] lg:w-[74%] dark:bg-blue-400/70"
             />
 
             {/* object-top pins her head, so the frame taking a portrait to a
@@ -660,7 +660,7 @@ export function Landing() {
             <img
               src={heroStudent}
               alt="A student in scrubs holding a tablet, looking ahead"
-              className="absolute inset-y-0 left-0 w-[80%] object-cover object-top"
+              className="absolute inset-y-0 left-0 w-full object-cover object-top lg:w-[80%]"
             />
 
             {/* The dotted rail, threading node to node. Percentage viewBox so
@@ -672,9 +672,9 @@ export function Landing() {
               aria-hidden
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
-              {/* Narrow: dots land at 63/69/65/60%. */}
+              {/* Narrow: dots land at 36/41/38/34%. */}
               <path
-                d="M63 11 C 67 18, 65 30, 69 37 C 73 44, 62 56, 65 63 C 68 70, 64 82, 60 89"
+                d="M36 11 C 40 18, 38 30, 41 37 C 44 44, 36 56, 38.5 63 C 41 70, 37 82, 34 89"
                 fill="none"
                 stroke="#f700ff"
                 strokeWidth="0.7"
@@ -707,10 +707,10 @@ export function Landing() {
                   // own width off it, so the rail follows from these alone.
                   className={`relative self-center ${
                     [
-                      'ml-[68%] w-[48%] lg:ml-[74%] lg:w-[46%]',
-                      'ml-[74%] w-[48%] lg:ml-[80%] lg:w-[46%]',
-                      'ml-[70%] w-[48%] lg:ml-[76%] lg:w-[46%]',
-                      'ml-[65%] w-[48%] lg:ml-[71%] lg:w-[46%]',
+                      'ml-[42%] w-[56%] lg:ml-[74%] lg:w-[46%]',
+                      'ml-[46%] w-[54%] lg:ml-[80%] lg:w-[46%]',
+                      'ml-[44%] w-[55%] lg:ml-[76%] lg:w-[46%]',
+                      'ml-[40%] w-[57%] lg:ml-[71%] lg:w-[46%]',
                     ][i]
                   }`}
                 >
