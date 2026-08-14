@@ -12,8 +12,11 @@
  *     reload — which reads as the page being broken rather than as an anchor
  *     working. A hash that arrives from someone else's link is a different
  *     thing and is still honoured (rule 2).
- *  2. A hash in the URL (`/#paths`) scrolls to that element.
- *  3. Back/forward (history POP) restores where that entry was left.
+ *  2. Back/forward (history POP) restores where that entry was left — this
+ *     beats the hash, which lingers in the URL after it has stopped
+ *     describing where the visitor actually is.
+ *  3. A hash in the URL (`/#paths`) scrolls to that element, offset by the
+ *     sticky header, and animates when the visitor clicked to get there.
  *  4. Everything else — a normal link click — starts at the top.
  *
  * Positions are keyed by `location.key`, so the same path visited twice
@@ -42,6 +45,14 @@ const isReload = (() => {
 // Only the FIRST scroll decision of the document is a reload; every
 // client-side navigation after it is a normal one.
 let firstDecision = true;
+
+/** Height of the sticky header, plus a little air. Read live because the bar
+ *  is shorter on small screens and its size is a design detail that moves. */
+function headerOffset(): number {
+  const header = document.querySelector('header');
+  const h = header instanceof HTMLElement ? header.offsetHeight : 0;
+  return h + 16;
+}
 
 // While we're putting the page back, our own scrollTo calls fire scroll
 // events; recording those would overwrite the very value we're restoring.
@@ -85,12 +96,29 @@ export function ScrollManager() {
     const reloadedToTop = firstDecision && isReload;
     firstDecision = false;
 
+    // A hash we are navigating TO by choice (a nav click) animates. Anything
+    // else — restoring, reloading, arriving — is placed instantly.
+    const smooth =
+      !!location.hash &&
+      !reloadedToTop &&
+      saved === undefined &&
+      navigationType !== 'POP' &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
     const target = (): number | null => {
+      // A restore beats a hash. Coming BACK to /#paths from a career page
+      // should return you to where you were reading, not re-fire the anchor
+      // you happened to arrive by — the hash lingers in the URL long after
+      // it stopped describing where you are.
+      if (saved !== undefined) return saved;
       if (location.hash && !reloadedToTop) {
         const el = document.getElementById(location.hash.slice(1));
-        if (el) return el.getBoundingClientRect().top + window.scrollY;
+        // The header is sticky, so an element scrolled to viewport top sits
+        // UNDER it. Measured rather than hard-coded: the bar is a different
+        // height at different breakpoints, and it just changed twice.
+        if (el) return el.getBoundingClientRect().top + window.scrollY - headerOffset();
       }
-      return saved ?? 0;
+      return 0;
     };
 
     let frame = 0;
@@ -106,10 +134,19 @@ export function ScrollManager() {
         restoring = false;
         return;
       }
-      // 'instant' is required: the stylesheet sets scroll-behavior: smooth,
-      // and an animated scroll would still be in flight when we re-measure —
-      // each retry would restart it and the page would drift to a stop
-      // somewhere short of the target.
+      // Smooth ONLY for an anchor the visitor clicked. Restores and fresh
+      // loads jump: animating the page into position on arrival looks like a
+      // bug, and it is the case the retry loop exists for.
+      //
+      // The two cannot be mixed. A smooth scroll is still in flight when the
+      // next retry measures, so each retry restarts it and the page drifts to
+      // a stop short of the target — which is exactly what a re-measured
+      // anchor did before. So a smooth scroll is fired once and not retried.
+      if (smooth) {
+        window.scrollTo({ top: to, behavior: 'smooth' });
+        restoring = false;
+        return;
+      }
       window.scrollTo({ top: to, behavior: 'instant' });
       if (Math.abs(window.scrollY - to) > 2 && tries++ < MAX_TRIES) {
         frame = requestAnimationFrame(settle);
