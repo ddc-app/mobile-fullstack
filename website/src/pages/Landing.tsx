@@ -599,9 +599,7 @@ export function Landing() {
               className="animate-enter mt-4 max-w-lg text-base leading-relaxed text-gray-600 dark:text-slate-400"
               style={{ animationDelay: '180ms' }}
             >
-              Shadow 360 gives students a front-row seat to healthcare, matching you with real
-              professionals who are happy to show you what they do. You can explore what medicine
-              looks like before you commit to it.
+              Shadow 360 gives students a front-row seat to healthcare, matching you with real doctors, nurses, and specialists. You can explore what medicine looks like before you commit to it.
             </p>
 
             <ul
