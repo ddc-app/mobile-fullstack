@@ -1,5 +1,6 @@
-import { ChevronRight, GraduationCap, LifeBuoy, Mail } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ChevronRight, GraduationCap, LifeBuoy, Mail, Menu, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 import { getToken } from '../lib/api';
 import { useUser } from '../lib/user';
@@ -27,6 +28,25 @@ export function useSessionTarget(): string | null {
 /** Shared header for marketing pages; shows "Open App" when already logged in. */
 export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
   const sessionTarget = useSessionTarget();
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+
+  // Close on navigation. Every entry either changes the path or only the hash,
+  // and a menu left open over the section it just scrolled to hides the thing
+  // the visitor asked to see.
+  useEffect(() => setOpen(false), [location.key]);
+
+  // The panel scrolls the page behind it otherwise, which on a short menu
+  // looks like the page moving on its own.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   return (
     <header className="sticky top-0 z-30 border-b border-gray-100/70 bg-white/80 backdrop-blur-xl dark:border-white/8 dark:bg-slate-950/80">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
@@ -45,6 +65,17 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
           </nav>
         )}
         <div className="flex shrink-0 items-center gap-3">
+          {!minimal && (
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              aria-expanded={open}
+              className="cursor-pointer rounded-xl p-2 text-gray-700 transition-colors hover:bg-gray-100 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              {open ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          )}
           <ThemeToggle />
           {sessionTarget ? (
             <Link
@@ -57,7 +88,7 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
             <>
               <Link
                 to="/login"
-                className="text-[15px] font-semibold text-gray-600 transition-colors hover:text-gray-900 xl:text-base dark:text-slate-400 dark:hover:text-white"
+                className="hidden text-[15px] font-semibold text-gray-600 transition-colors hover:text-gray-900 sm:inline xl:text-base dark:text-slate-400 dark:hover:text-white"
               >
                 Sign In
               </Link>
@@ -71,6 +102,33 @@ export function PublicHeader({ minimal = false }: { minimal?: boolean }) {
           )}
         </div>
       </div>
+
+      {/* The links were simply absent below lg — the only route to How It
+          Works, Opportunities or the Academy on a phone was the footer, on a
+          site whose audience is mostly on phones. */}
+      {!minimal && open && (
+        <div className="border-t border-gray-100/70 bg-white lg:hidden dark:border-white/8 dark:bg-slate-950">
+          <nav className="mx-auto flex max-w-6xl flex-col px-6 py-2">
+            {NAV_LINKS.map(({ href, label }) => (
+              <Link
+                key={href}
+                to={href}
+                className="border-b border-gray-100/70 py-3.5 text-base font-semibold text-gray-700 last:border-0 dark:border-white/8 dark:text-slate-300"
+              >
+                {label}
+              </Link>
+            ))}
+            {!sessionTarget && (
+              <Link
+                to="/login"
+                className="py-3.5 text-base font-semibold text-gray-700 sm:hidden dark:text-slate-300"
+              >
+                Sign In
+              </Link>
+            )}
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

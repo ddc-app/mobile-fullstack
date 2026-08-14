@@ -87,27 +87,6 @@ function CyclingWord() {
   );
 }
 
-/** The road stops, in the ROAD path's own coordinates. The component finds the
- *  distance-along-path nearest each one at mount, which is what lets the
- *  ambulance stop exactly on a marker without anyone hand-tuning percentages. */
-const STOP_POINTS: [number, number][] = [
-  [125, 155],
-  [375, 305],
-  [625, 155],
-  [875, 305],
-];
-
-/** How far short of a marker the ambulance parks. Its nose reaches ~29 units
- *  ahead of its centre, and a marker is ~28 units across at this scale, so
- *  stopping 30 short leaves the van half-overlapping the marker instead of
- *  driving underneath it — the markers are HTML above the SVG, so a van parked
- *  dead-centre simply disappears behind one. */
-const ARRIVE_BEFORE = 30;
-
-/** The last stop is the exception: the journey ends, so the van drives clear
- *  of the marker rather than pulling up at it. 60 puts its tail just past the
- *  marker's far edge. */
-const PASS_BY = 60;
 
 /** Confetti, precomputed. Angles are evenly spread with a staggered radius so
  *  the burst looks scattered without Math.random — which would reshuffle every
@@ -160,13 +139,97 @@ function Ambulance() {
  *  one stop per click, and only the next stop is clickable — the point is that
  *  the steps happen in order, so letting someone jump to step 4 would say the
  *  opposite of what the section is for. */
-function HowItWorksRoad() {
+/** Everything the road needs that differs between the wide and narrow
+ *  layouts. A phone cannot show a road that runs left to right — four
+ *  captions need horizontal room a 375px screen does not have — so the narrow
+ *  version turns the same journey downward rather than dropping it. */
+type RoadShape = {
+  viewBox: string;
+  d: string;
+  /** Stop coordinates in viewBox units; the driver finds the nearest point on
+   *  the path to each, so they never have to sit exactly on the curve. */
+  stops: [number, number][];
+  stroke: number;
+  dash: string;
+  /** The van is drawn at a fixed size, so it has to be scaled against the
+   *  viewBox it is dropped into or it dwarfs a narrow road. */
+  vanScale: number;
+  /** Distance short of a marker the van parks, and past the last one. */
+  arriveBefore: number;
+  passBy: number;
+  frame: string;
+  marker: string;
+  markerIcon: number;
+  /** Per-stop placement for the marker and its caption, as CSS percentages. */
+  place: { left: string; top: string; caption: string }[];
+  celebrateAt: { left: string; top: string };
+};
+
+const WIDE: RoadShape = {
+  viewBox: '0 0 1000 460',
+  d:
+    'M 0 155 L 125 155 C 245 155, 255 305, 375 305 C 495 305, 505 155, 625 155 ' +
+    'C 745 155, 755 305, 875 305 L 1000 305',
+  stops: [
+    [125, 155],
+    [375, 305],
+    [625, 155],
+    [875, 305],
+  ],
+  stroke: 34,
+  dash: '16 16',
+  vanScale: 1,
+  arriveBefore: 30,
+  passBy: 60,
+  frame: 'relative mt-8 hidden aspect-[1000/460] md:block',
+  marker: 'h-16 w-16 border-4',
+  markerIcon: 22,
+  place: [
+    { left: '12.5%', top: '34%', caption: 'w-[24%] -translate-x-1/2 bottom-[72%] text-center' },
+    { left: '37.5%', top: '66%', caption: 'w-[24%] -translate-x-1/2 top-[72%] text-center' },
+    { left: '62.5%', top: '34%', caption: 'w-[24%] -translate-x-1/2 bottom-[72%] text-center' },
+    { left: '87.5%', top: '66%', caption: 'w-[24%] -translate-x-1/2 top-[72%] text-center' },
+  ],
+  celebrateAt: { left: '87.5%', top: '66%' },
+};
+
+const NARROW: RoadShape = {
+  viewBox: '0 0 320 820',
+  d:
+    'M 52 0 C 52 60, 84 80, 84 140 C 84 220, 52 240, 52 320 C 52 400, 84 420, 84 480 ' +
+    'C 84 560, 52 580, 52 660 C 52 720, 52 770, 52 820',
+  stops: [
+    [84, 140],
+    [52, 320],
+    [84, 480],
+    [52, 660],
+  ],
+  stroke: 26,
+  dash: '12 12',
+  vanScale: 0.55,
+  arriveBefore: 22,
+  passBy: 42,
+  frame: 'relative mx-auto mt-8 aspect-[320/820] max-w-sm md:hidden',
+  marker: 'h-12 w-12 border-[3px]',
+  markerIcon: 17,
+  // Captions sit to the right of the road and are centred on their stop.
+  place: [
+    { left: '26.3%', top: '17.1%', caption: 'left-[36%] w-[60%] -translate-y-1/2 top-[17.1%]' },
+    { left: '16.3%', top: '39%', caption: 'left-[36%] w-[60%] -translate-y-1/2 top-[39%]' },
+    { left: '26.3%', top: '58.5%', caption: 'left-[36%] w-[60%] -translate-y-1/2 top-[58.5%]' },
+    { left: '16.3%', top: '80.5%', caption: 'left-[36%] w-[60%] -translate-y-1/2 top-[80.5%]' },
+  ],
+  celebrateAt: { left: '16.3%', top: '80.5%' },
+};
+
+/** Drives the ambulance along one road. Position comes from the path itself —
+ *  the nearest distance-along-path to each stop is measured at mount — so no
+ *  coordinate is hand-tuned and both shapes work from the same code. */
+function useRoadDriver(shape: RoadShape) {
   const pathRef = useRef<SVGPathElement>(null);
-  // Distance along the path for each stop. Empty until measured, which is also
-  // the "not ready for clicks yet" signal.
   const [stops, setStops] = useState<number[]>([]);
   const [reached, setReached] = useState(-1);
-  const [dist, setDist] = useState(40);
+  const [dist, setDist] = useState(shape.vanScale * 40);
   const [celebrate, setCelebrate] = useState(false);
   const frame = useRef<number | undefined>(undefined);
 
@@ -174,53 +237,55 @@ function HowItWorksRoad() {
     const path = pathRef.current;
     if (!path) return;
     const total = path.getTotalLength();
-    // Walk the path once and keep the nearest sample to each stop. Cheaper and
-    // steadier than solving the beziers, and 2-unit steps are far finer than
-    // anything visible at this scale.
-    const found = STOP_POINTS.map(([sx, sy]) => {
-      let best = 0;
-      let bestD = Infinity;
-      for (let l = 0; l <= total; l += 2) {
-        const pt = path.getPointAtLength(l);
-        const d = (pt.x - sx) ** 2 + (pt.y - sy) ** 2;
-        if (d < bestD) {
-          bestD = d;
-          best = l;
+    setStops(
+      shape.stops.map(([sx, sy]) => {
+        let best = 0;
+        let bestD = Infinity;
+        for (let l = 0; l <= total; l += 2) {
+          const pt = path.getPointAtLength(l);
+          const d = (pt.x - sx) ** 2 + (pt.y - sy) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            best = l;
+          }
         }
-      }
-      return best;
-    });
-    setStops(found);
-  }, []);
+        return best;
+      }),
+    );
+  }, [shape]);
 
   useEffect(() => () => {
     if (frame.current !== undefined) cancelAnimationFrame(frame.current);
   }, []);
 
-  const driveTo = (target: number, onArrive?: () => void) => {
+  const driveTo = (to: number, onArrive?: () => void) => {
     if (frame.current !== undefined) cancelAnimationFrame(frame.current);
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      setDist(target);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setDist(to);
       onArrive?.();
       return;
     }
     const from = dist;
     const t0 = performance.now();
-    const dur = 1500;
     const tick = (now: number) => {
-      const k = Math.min((now - t0) / dur, 1);
-      // easeInOutCubic: pulls away and settles, rather than starting and
-      // stopping at full speed like a linear tween.
+      const k = Math.min((now - t0) / 1500, 1);
       const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
-      setDist(from + (target - from) * e);
+      setDist(from + (to - from) * e);
       if (k < 1) frame.current = requestAnimationFrame(tick);
       else onArrive?.();
     };
     frame.current = requestAnimationFrame(tick);
   };
 
-  const next = reached + 1;
+  const go = (i: number) => {
+    const last = i === STEPS.length - 1;
+    setReached(i);
+    driveTo(
+      last ? stops[i] + shape.passBy : stops[i] - shape.arriveBefore,
+      last ? () => setCelebrate(true) : undefined,
+    );
+  };
+
   const path = pathRef.current;
   let van: { x: number; y: number; angle: number } | null = null;
   if (path) {
@@ -230,41 +295,48 @@ function HowItWorksRoad() {
     van = { x: a.x, y: a.y, angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI };
   }
 
+  return { pathRef, stops, reached, celebrate, van, go };
+}
+
+function Road({ shape }: { shape: RoadShape }) {
+  const { pathRef, stops, reached, celebrate, van, go } = useRoadDriver(shape);
+  const next = reached + 1;
+
   return (
-    <div className="relative mt-8 hidden aspect-[1000/460] md:block">
-      <svg viewBox="0 0 1000 460" className="absolute inset-0 h-full w-full">
-        {/* One stroked path with a dashed centreline over the SAME path, so the
-            road is a single object and the dashes can never drift off it. Both
-            swap by theme: dark road / white dashes in light, and the reverse. */}
+    <div className={shape.frame}>
+      <svg viewBox={shape.viewBox} className="absolute inset-0 h-full w-full">
+        {/* One stroked path with a dashed centreline over the SAME path, so
+            the road is a single object and the dashes cannot drift off it.
+            Both swap by theme: dark road with white dashes in light mode. */}
         <path
           ref={pathRef}
-          d={ROAD}
+          d={shape.d}
           fill="none"
-          strokeWidth={34}
+          strokeWidth={shape.stroke}
           strokeLinecap="butt"
           className="stroke-slate-900 dark:stroke-slate-200"
         />
         <path
-          d={ROAD}
+          d={shape.d}
           fill="none"
-          strokeWidth={3}
-          strokeDasharray="16 16"
+          strokeWidth={shape.stroke / 11}
+          strokeDasharray={shape.dash}
           strokeLinecap="round"
           className="stroke-white dark:stroke-slate-900"
         />
       </svg>
 
-      {/* The van rides in its OWN overlay, not in the road SVG. The markers are
-          HTML stacked above that SVG, so anything drawn inside it is painted
-          under every marker — which is why the ambulance kept vanishing as it
-          arrived. Same viewBox, so the coordinates still line up exactly. */}
+      {/* The van rides in its OWN overlay: the markers are HTML stacked above
+          the road SVG, so anything drawn inside it is painted under them. */}
       {van && (
         <svg
-          viewBox="0 0 1000 460"
+          viewBox={shape.viewBox}
           aria-hidden
           className="pointer-events-none absolute inset-0 z-20 h-full w-full"
         >
-          <g transform={`translate(${van.x} ${van.y}) rotate(${van.angle})`}>
+          <g
+            transform={`translate(${van.x} ${van.y}) rotate(${van.angle}) scale(${shape.vanScale})`}
+          >
             <Ambulance />
           </g>
         </svg>
@@ -272,7 +344,7 @@ function HowItWorksRoad() {
 
       {celebrate && (
         <div
-          style={{ left: '87.5%', top: '66%' }}
+          style={{ left: shape.celebrateAt.left, top: shape.celebrateAt.top }}
           aria-hidden
           className="pointer-events-none absolute z-40 -translate-x-1/2 -translate-y-1/2"
         >
@@ -294,14 +366,7 @@ function HowItWorksRoad() {
       )}
 
       {STEPS.map((s, i) => {
-        // Stops alternate high and low; the caption sits on the OUTSIDE of each
-        // bend so no text crosses the road, and the nudge goes on the inside.
-        const stop = [
-          { left: '12.5%', top: '34%', card: 'bottom-[72%]', hint: 'top-[41%]' },
-          { left: '37.5%', top: '66%', card: 'top-[72%]', hint: 'bottom-[41%]' },
-          { left: '62.5%', top: '34%', card: 'bottom-[72%]', hint: 'top-[41%]' },
-          { left: '87.5%', top: '66%', card: 'top-[72%]', hint: 'bottom-[41%]' },
-        ][i];
+        const spot = shape.place[i];
         const isNext = i === next && stops.length > 0;
         const visited = i <= reached;
         return (
@@ -309,47 +374,43 @@ function HowItWorksRoad() {
             <button
               type="button"
               disabled={!isNext}
-              onClick={() => {
-                const last = i === STEPS.length - 1;
-                setReached(i);
-                driveTo(
-                  last ? stops[i] + PASS_BY : stops[i] - ARRIVE_BEFORE,
-                  last ? () => setCelebrate(true) : undefined,
-                );
-              }}
-              style={{ left: stop.left, top: stop.top }}
+              onClick={() => go(i)}
+              style={{ left: spot.left, top: spot.top }}
               aria-label={`Step ${s.n}: ${s.title}${isNext ? ' — drive here' : ''}`}
-              className={`absolute z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-slate-900 bg-white shadow-lg transition-transform duration-300 dark:border-slate-200 dark:bg-slate-900 ${
+              className={`absolute z-10 flex ${shape.marker} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-slate-900 bg-white shadow-lg transition-transform duration-300 dark:border-slate-200 dark:bg-slate-900 ${
                 isNext ? 'scale-110 cursor-pointer hover:scale-125' : 'cursor-default'
-              } ${visited ? '' : 'opacity-100'}`}
+              }`}
             >
-              <span className={`flex h-11 w-11 items-center justify-center rounded-full ${s.chip}`}>
-                <s.icon size={22} />
+              <span
+                className={`flex items-center justify-center rounded-full ${s.chip}`}
+                style={{ width: '69%', height: '69%' }}
+              >
+                <s.icon size={shape.markerIcon} />
               </span>
             </button>
 
             {isNext && (
               <span
-                style={{ left: stop.left }}
-                className={`animate-nudge pointer-events-none absolute z-30 -translate-x-1/2 rounded-full bg-blue-600 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-lg ${stop.hint}`}
+                style={{ left: spot.left, top: spot.top }}
+                className="animate-nudge pointer-events-none absolute z-30 -translate-x-1/2 translate-y-[26px] rounded-full bg-blue-600 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-lg"
               >
                 {reached < 0 ? 'Click here' : 'Next stop'}
               </span>
             )}
 
             <div
-              style={{ left: stop.left }}
-              className={`absolute w-[24%] -translate-x-1/2 text-center transition-opacity duration-500 ${stop.card} ${
+              className={`absolute transition-opacity duration-500 ${spot.caption} ${
                 visited ? 'opacity-100' : 'opacity-70'
               }`}
+              style={spot.caption.includes('-translate-x-1/2') ? { left: spot.left } : undefined}
             >
-              <p className="font-display text-base font-bold tracking-wide text-gray-500 uppercase dark:text-slate-400">
+              <p className="font-display text-sm font-bold tracking-wide text-gray-500 uppercase md:text-base dark:text-slate-400">
                 Step {s.n}
               </p>
-              <h3 className="font-display mt-1 text-xl font-bold text-gray-900 dark:text-white">
+              <h3 className="font-display mt-1 text-lg font-bold text-gray-900 md:text-xl dark:text-white">
                 {s.title}
               </h3>
-              <p className="mt-1.5 text-base leading-relaxed text-gray-600 dark:text-slate-400">
+              <p className="mt-1.5 text-sm leading-relaxed text-gray-600 md:text-base dark:text-slate-400">
                 {s.text}
               </p>
             </div>
@@ -357,6 +418,18 @@ function HowItWorksRoad() {
         );
       })}
     </div>
+  );
+}
+
+/** Both roads are rendered; CSS picks one. They hold independent state, which
+ *  is the right trade — the alternative is measuring the viewport in JS and
+ *  re-mounting on resize, for a case nobody hits. */
+function HowItWorksRoad() {
+  return (
+    <>
+      <Road shape={WIDE} />
+      <Road shape={NARROW} />
+    </>
   );
 }
 
@@ -395,16 +468,6 @@ const STEPS = [
     chip: 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400',
   },
 ];
-
-/** The winding road behind "How Shadow360 Works". Four stops at x = 125, 375,
- *  625, 875 in a 1000x560 viewBox, alternating y = 190 / 370, joined by
- *  symmetric cubics so each bend mirrors the last. It runs edge to edge so the
- *  road reads as passing through rather than starting and stopping. Marker
- *  positions in the JSX are these coordinates as percentages — move one and
- *  the other has to follow. */
-const ROAD =
-  'M 0 155 L 125 155 C 245 155, 255 305, 375 305 C 495 305, 505 155, 625 155 ' +
-  'C 745 155, 755 305, 875 305 L 1000 305';
 
 /** The hero's step flow — the student journey, at a glance. */
 const HERO_STEPS = [
@@ -673,9 +736,22 @@ export function Landing() {
             </div>
           </div>
 
-          {/* Tablet and below: the illustration alone would crowd, so the
-              journey stacks plainly under the copy. */}
-          <div className="md:block lg:hidden">
+          {/* Tablet and below the composed illustration cannot work — the four
+              cards need horizontal room the screen does not have — but the
+              student herself should not vanish with it. She gets her own frame
+              above the plainly-stacked steps, halo and all. */}
+          <div className="lg:hidden">
+            <div className="relative mx-auto mb-8 aspect-[4/3] max-w-sm sm:aspect-[16/10]">
+              <span
+                aria-hidden
+                className="absolute top-[8%] left-1/2 aspect-square w-[62%] -translate-x-1/2 rounded-full bg-blue-100/70 dark:bg-blue-400/70"
+              />
+              <img
+                src={heroStudent}
+                alt="A student in scrubs holding a tablet, looking ahead"
+                className="absolute inset-0 h-full w-full object-contain object-bottom"
+              />
+            </div>
             <div className="flex flex-col gap-3">
               {HERO_STEPS.map((s) => (
                 <div
@@ -785,29 +861,6 @@ export function Landing() {
           </Reveal>
           <HowItWorksRoad />
 
-          {/* Below md the road has nowhere to wind, so the steps stack. */}
-          <div className="mt-8 flex flex-col gap-4 md:hidden">
-            {STEPS.map((s, i) => (
-              <Reveal key={s.n} delay={i * 110}>
-                <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex items-center gap-3.5">
-                    <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${s.chip}`}>
-                      <s.icon size={26} />
-                    </span>
-                    <span className="font-display text-2xl font-normal text-gray-500 dark:text-slate-300">
-                      {s.n}
-                    </span>
-                  </div>
-                  <h3 className="font-display mt-5 text-lg font-bold text-gray-900 dark:text-white">
-                    {s.title}
-                  </h3>
-                  <p className="mt-2 text-base leading-relaxed text-gray-600 dark:text-slate-400">
-                    {s.text}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
         </div>
       </section>
 
