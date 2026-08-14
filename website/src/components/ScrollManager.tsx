@@ -10,27 +10,42 @@
  *     Clicking "How It Works" leaves `/#how` in the address bar, and
  *     honouring it on refresh drops the visitor mid-page every time they
  *     reload — which reads as the page being broken rather than as an anchor
- *     working. A hash that arrives from someone else's link is a different
- *     thing and is still honoured (rule 2).
- *  2. Back/forward (history POP) restores where that entry was left — this
- *     beats the hash, which lingers in the URL after it has stopped
- *     describing where the visitor actually is.
+ *     working. A hash from someone else's link is a different thing and is
+ *     still honoured (rule 3).
+ *  2. Back/forward (history POP) returns to the SECTION the visitor was in,
+ *     not to a remembered pixel — see `Spot`.
  *  3. A hash in the URL (`/#paths`) scrolls to that element, offset by the
  *     sticky header, and animates when the visitor clicked to get there.
  *  4. Everything else — a normal link click — starts at the top.
  *
- * Positions are keyed by `location.key`, so the same path visited twice
- * keeps two independent positions. In memory only: a full reload starts
- * clean, which is what a reload should do.
+ * Positions are keyed by `location.key`, so the same path visited twice keeps
+ * two independent positions. In memory only: a full reload starts clean.
  */
 import { useEffect } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
-const positions = new Map<string, number>();
+/**
+ * Where a history entry was left.
+ *
+ * `id` is the whole point of this type. A raw pixel is only meaningful against
+ * the exact layout that produced it, and this layout does not hold still: both
+ * fonts load with `display: swap`, so the page grows measurably once the real
+ * faces replace the fallbacks and every section below the fold moves by
+ * hundreds of pixels. A pixel captured on one side of that swap lands
+ * somewhere else on the other — reliably about one section short, which is
+ * what "back goes to the wrong section" actually was.
+ *
+ * An element id survives reflow, because it is re-measured on arrival rather
+ * than trusted. `y` remains the fallback for a position with no element above
+ * it, i.e. the very top — which is also why coming back from a page reached
+ * from the top of the landing page returns you to the top.
+ */
+type Spot = { y: number; id?: string };
+
+const positions = new Map<string, Spot>();
 
 /** True when this document was produced by a reload rather than a fresh
- *  navigation. Read once: the entry is fixed for the life of the document,
- *  and it must be consumed before the first hash scroll can happen. */
+ *  navigation. Read once: the entry is fixed for the life of the document. */
 const isReload = (() => {
   try {
     const nav = performance.getEntriesByType('navigation')[0] as
@@ -54,6 +69,20 @@ function headerOffset(): number {
   return h + 16;
 }
 
+/** The element currently under the header, plus the raw offset as a fallback. */
+function currentSpot(): Spot {
+  const y = window.scrollY;
+  if (y < 4) return { y }; // at the top — nothing to anchor to
+  const line = headerOffset() + 4;
+  let id: string | undefined;
+  // Document order, so the LAST element whose top has passed the header is the
+  // one being read.
+  document.querySelectorAll<HTMLElement>('[id]').forEach((el) => {
+    if (el.getBoundingClientRect().top <= line) id = el.id;
+  });
+  return { y, id };
+}
+
 // While we're putting the page back, our own scrollTo calls fire scroll
 // events; recording those would overwrite the very value we're restoring.
 let restoring = false;
@@ -70,12 +99,12 @@ export function ScrollManager() {
     }
   }, []);
 
-  // Track where this history entry is scrolled to, and bank the final
-  // value when we navigate away (cleanup runs before the next entry's effect).
+  // Track where this history entry is, and bank the final value when we
+  // navigate away (cleanup runs before the next entry's effect).
   useEffect(() => {
     const key = location.key;
     const remember = () => {
-      if (!restoring) positions.set(key, window.scrollY);
+      if (!restoring) positions.set(key, currentSpot());
     };
     window.addEventListener('scroll', remember, { passive: true });
     return () => {
@@ -89,10 +118,6 @@ export function ScrollManager() {
     // mounts, layout shifts fire scroll events that would otherwise record
     // the new page's scrollY (0) over the position we're about to restore.
     const saved = navigationType === 'POP' ? positions.get(location.key) : undefined;
-    restoring = true;
-
-    // Where this navigation should end up, recomputed on each attempt because
-    // an anchor's offset moves while the page is still laying out.
     const reloadedToTop = firstDecision && isReload;
     firstDecision = false;
 
@@ -105,17 +130,24 @@ export function ScrollManager() {
       navigationType !== 'POP' &&
       !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    const target = (): number | null => {
-      // A restore beats a hash. Coming BACK to /#paths from a career page
+    // Recomputed on every attempt, because an anchor's offset moves while the
+    // page is still laying out.
+    const target = (): number => {
+      // A restore beats a hash: coming BACK to /#paths from a career page
       // should return you to where you were reading, not re-fire the anchor
-      // you happened to arrive by — the hash lingers in the URL long after
-      // it stopped describing where you are.
-      if (saved !== undefined) return saved;
+      // you happened to arrive by — the hash outlives its own meaning.
+      if (saved) {
+        if (saved.id) {
+          const el = document.getElementById(saved.id);
+          if (el) return el.getBoundingClientRect().top + window.scrollY - headerOffset();
+        }
+        return saved.y;
+      }
       if (location.hash && !reloadedToTop) {
         const el = document.getElementById(location.hash.slice(1));
         // The header is sticky, so an element scrolled to viewport top sits
-        // UNDER it. Measured rather than hard-coded: the bar is a different
-        // height at different breakpoints, and it just changed twice.
+        // UNDER it. Measured, not hard-coded: the bar is a different height
+        // per breakpoint and its size is a design detail that moves.
         if (el) return el.getBoundingClientRect().top + window.scrollY - headerOffset();
       }
       return 0;
@@ -124,33 +156,23 @@ export function ScrollManager() {
     let frame = 0;
     let tries = 0;
     let lastTo: number | null = null;
+    let landedAt: number | null = null;
     let done = false;
     const MAX_TRIES = 30; // ~1/2s at 60fps
 
-    // A freshly-mounted route is often shorter than its final height (images,
-    // fetched content), so the browser clamps a deep scroll to whatever fits.
-    // Keep re-applying until we actually land, then stop.
     const settle = () => {
       const to = target();
-      if (to === null) {
-        restoring = false;
-        return;
-      }
+
       // Smooth ONLY for an anchor the visitor clicked. Restores and fresh
       // loads jump: animating the page into position on arrival looks like a
       // bug, and it is the case the retry loop exists for.
       //
       // The two cannot be mixed. A smooth scroll is still in flight when the
       // next retry measures, so each retry restarts it and the page drifts to
-      // a stop short of the target — which is exactly what a re-measured
-      // anchor did before. So a smooth scroll is fired once and not retried.
+      // a stop short of the target. So it fires once — but only once the
+      // measurement has stopped moving, since a single scroll to a stale
+      // offset lands wrong with no chance to correct.
       if (smooth) {
-        // Wait for the measurement to STOP MOVING before firing. Arriving from
-        // another route, the page has only just mounted and the anchor's offset
-        // is still settling — measuring once lands the animation somewhere
-        // stale, and it cannot be corrected mid-flight for the reason above.
-        // On a page that is already laid out this agrees on the second frame
-        // and is imperceptible.
         if ((lastTo !== null && Math.abs(to - lastTo) < 1) || tries++ >= MAX_TRIES) {
           window.scrollTo({ top: to, behavior: 'smooth' });
           done = true;
@@ -161,16 +183,24 @@ export function ScrollManager() {
         frame = requestAnimationFrame(settle);
         return;
       }
+
+      // A freshly-mounted route is often shorter than its final height, so the
+      // browser clamps a deep scroll to whatever fits. Keep re-applying until
+      // we actually land.
       window.scrollTo({ top: to, behavior: 'instant' });
       if (Math.abs(window.scrollY - to) > 2 && tries++ < MAX_TRIES) {
         frame = requestAnimationFrame(settle);
       } else {
+        landedAt = window.scrollY;
         restoring = false; // landed (or gave up) — resume tracking
       }
     };
 
     const run = () => {
       if (done) return;
+      // If the visitor has scrolled since we placed them, they are driving.
+      // Yanking the page back would be worse than being slightly off.
+      if (landedAt !== null && Math.abs(window.scrollY - landedAt) > 4) return;
       tries = 0;
       lastTo = null;
       restoring = true;
@@ -179,15 +209,10 @@ export function ScrollManager() {
 
     // Both fonts load with `display: swap`, so the first paint uses fallback
     // metrics and every line box changes height when the real faces arrive.
-    // On a page this text-heavy that moves the lower sections by hundreds of
-    // pixels — far more than the settle loop's half-second window — so an
-    // anchor measured before the swap lands roughly a section short. That is
-    // the "goes to How Shadow360 Works instead of Find Your Fit" symptom.
-    //
-    // A smooth scroll waits for the swap outright, because it cannot correct
+    // A smooth scroll waits for that outright, because it cannot correct
     // itself mid-flight. The instant path runs immediately (so a warm load is
-    // not delayed) and then runs AGAIN once fonts settle, which costs nothing
-    // when they were already cached — fonts.ready is resolved by then.
+    // never delayed) and again once fonts settle — which costs nothing when
+    // they were cached, since fonts.ready is already resolved.
     const fonts = document.fonts as FontFaceSet | undefined;
     const fontsPending = !!fonts && fonts.status !== 'loaded';
 
@@ -195,7 +220,7 @@ export function ScrollManager() {
       fonts!.ready.then(run);
     } else {
       run();
-      if (fontsPending) fonts!.ready.then(() => run());
+      if (fontsPending) fonts!.ready.then(run);
     }
 
     return () => {
