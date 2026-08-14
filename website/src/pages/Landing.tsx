@@ -574,7 +574,7 @@ export function Landing() {
             a narrow vertical strip once object-cover crops her to fit. */}
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pt-10 pb-12 md:grid-cols-[0.88fr_1.12fr] md:pt-16 md:pb-16">
           <div>
-            <p className="animate-enter mb-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-1.5 text-xs font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
+            <p className="animate-enter mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3.5 py-1.5 text-[11px] font-bold text-blue-700 sm:px-4 sm:text-xs dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
               <BadgeCheck size={14} />
               Free for students · Real, in-person experiences
             </p>
@@ -628,7 +628,7 @@ export function Landing() {
             >
               <Link
                 to={exploreHref}
-                className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:-translate-y-0.5 hover:bg-blue-700"
+                className="inline-flex max-w-full items-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:-translate-y-0.5 hover:bg-blue-700 sm:px-8 sm:py-4 sm:text-base"
               >
                 <Search size={18} /> Find Shadowing Opportunities
               </Link>
@@ -689,7 +689,7 @@ export function Landing() {
                 length. Each card carries its own left AND width — width is not
                 derived from the offset, so pushing a card right no longer
                 narrows it and the right edges stay ragged. */}
-            <div className="grid grid-rows-4 gap-2.5 lg:gap-4">
+            <div className="grid grid-rows-4 gap-3 lg:gap-4">
               {HERO_STEPS.map((s, i) => (
                 <div
                   key={s.n}
@@ -710,31 +710,24 @@ export function Landing() {
                     style={{ animationDelay: `${320 + i * 110}ms` }}
                   />
                   <div
-                    className="animate-enter rounded-xl border border-gray-100 bg-white p-2.5 shadow-xl shadow-slate-900/10 lg:rounded-2xl lg:p-4 dark:border-slate-800 dark:bg-slate-900"
+                    className="animate-enter rounded-2xl border border-gray-100 bg-white p-4 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900"
                     style={{ animationDelay: `${340 + i * 110}ms` }}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="font-display text-[10px] font-extrabold text-blue-600 lg:text-xs dark:text-blue-400">
+                      <span className="font-display text-xs font-extrabold text-blue-600 dark:text-blue-400">
                         {s.n}
                       </span>
                       <span className="text-gray-200 dark:text-slate-700">|</span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 lg:mt-1 lg:gap-2">
+                    <div className="mt-1 flex items-center gap-2">
                       {/* Fixed-size, so it needs its own step down or it
                           crowds an 11px title. */}
-                      <s.icon
-                        size={13}
-                        className="shrink-0 text-gray-700 lg:hidden dark:text-slate-300"
-                      />
-                      <s.icon
-                        size={16}
-                        className="hidden shrink-0 text-gray-700 lg:block dark:text-slate-300"
-                      />
-                      <p className="font-display text-[11px] leading-tight font-bold text-gray-900 lg:text-[15px] dark:text-white">
+                      <s.icon size={16} className="shrink-0 text-gray-700 dark:text-slate-300" />
+                      <p className="font-display text-[15px] leading-tight font-bold text-gray-900 dark:text-white">
                         {s.title}
                       </p>
                     </div>
-                    <p className="mt-1 text-[10px] leading-snug text-gray-500 lg:mt-1.5 lg:text-xs lg:leading-relaxed dark:text-slate-400">
+                    <p className="mt-1.5 text-sm leading-relaxed text-gray-500 lg:text-xs dark:text-slate-400">
                       {s.text}
                     </p>
                   </div>
