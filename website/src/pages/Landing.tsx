@@ -849,7 +849,7 @@ export function Landing() {
                 <Reveal key={p.id} delay={i * 70}>
                   <Link
                     to={`/careers/${p.id}`}
-                    className="group flex h-full items-start gap-5 rounded-2xl border border-transparent bg-white/70 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-gray-200 hover:bg-white hover:shadow-lg dark:bg-white/[0.018] dark:hover:border-white/10 dark:hover:bg-white/[0.06] dark:hover:shadow-white/10"
+                    className="group flex h-full items-start gap-5 rounded-2xl border border-transparent bg-white/70 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-gray-200 hover:bg-white hover:shadow-lg dark:bg-transparent dark:hover:border-white/10 dark:hover:bg-white/[0.05] dark:hover:shadow-white/10"
                   >
                     <span
                       className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105 ${p.bg}`}
