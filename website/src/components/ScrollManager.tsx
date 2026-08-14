@@ -124,6 +124,7 @@ export function ScrollManager() {
     let frame = 0;
     let tries = 0;
     let lastTo: number | null = null;
+    let done = false;
     const MAX_TRIES = 30; // ~1/2s at 60fps
 
     // A freshly-mounted route is often shorter than its final height (images,
@@ -152,6 +153,7 @@ export function ScrollManager() {
         // and is imperceptible.
         if ((lastTo !== null && Math.abs(to - lastTo) < 1) || tries++ >= MAX_TRIES) {
           window.scrollTo({ top: to, behavior: 'smooth' });
+          done = true;
           restoring = false;
           return;
         }
@@ -167,8 +169,37 @@ export function ScrollManager() {
       }
     };
 
-    frame = requestAnimationFrame(settle);
+    const run = () => {
+      if (done) return;
+      tries = 0;
+      lastTo = null;
+      restoring = true;
+      frame = requestAnimationFrame(settle);
+    };
+
+    // Both fonts load with `display: swap`, so the first paint uses fallback
+    // metrics and every line box changes height when the real faces arrive.
+    // On a page this text-heavy that moves the lower sections by hundreds of
+    // pixels — far more than the settle loop's half-second window — so an
+    // anchor measured before the swap lands roughly a section short. That is
+    // the "goes to How Shadow360 Works instead of Find Your Fit" symptom.
+    //
+    // A smooth scroll waits for the swap outright, because it cannot correct
+    // itself mid-flight. The instant path runs immediately (so a warm load is
+    // not delayed) and then runs AGAIN once fonts settle, which costs nothing
+    // when they were already cached — fonts.ready is resolved by then.
+    const fonts = document.fonts as FontFaceSet | undefined;
+    const fontsPending = !!fonts && fonts.status !== 'loaded';
+
+    if (smooth && fontsPending) {
+      fonts!.ready.then(run);
+    } else {
+      run();
+      if (fontsPending) fonts!.ready.then(() => run());
+    }
+
     return () => {
+      done = true;
       cancelAnimationFrame(frame);
       restoring = false;
     };
