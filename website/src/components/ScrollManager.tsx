@@ -3,55 +3,78 @@
  *
  * The browser only manages scroll for real page loads; with client-side
  * routing every navigation reuses one document, so a new page inherits
- * wherever the previous one was scrolled to.
+ * wherever the previous one was scrolled to. `history.scrollRestoration` is
+ * set to 'manual' below and this module takes over.
  *
  * Rules, in priority order:
- *  1. A RELOAD always starts at the top, even with a hash in the URL.
- *     Clicking "How It Works" leaves `/#how` in the address bar, and
- *     honouring it on refresh drops the visitor mid-page every time they
- *     reload — which reads as the page being broken rather than as an anchor
- *     working. A hash from someone else's link is a different thing and is
- *     still honoured (rule 3).
- *  2. Back/forward (history POP) returns to the SECTION the visitor was in,
- *     not to a remembered pixel — see `Spot`.
- *  3. A hash in the URL (`/#paths`) scrolls to that element, offset by the
- *     sticky header, and animates when the visitor clicked to get there.
+ *  1. A RELOAD always starts at the top, even with a hash in the URL and even
+ *     though a position is now persisted for the entry. Clicking "How It
+ *     Works" leaves `/#how` in the address bar; honouring that on refresh
+ *     drops the visitor mid-page every time, which reads as the page being
+ *     broken. A hash from someone else's link is different and is honoured.
+ *  2. Back/forward restores the position stored on that history entry.
+ *  3. A hash in the URL scrolls to that element, offset by the sticky header,
+ *     and animates when the visitor clicked to get there.
  *  4. Everything else — a normal link click — starts at the top.
  *
- * Positions are keyed by PATH, not by `location.key`. A key is per history
- * entry, which is more precise but depends on React Router handing back the
- * identical key on POP — and if it ever does not, the lookup silently misses
- * and the visitor is dumped at the top with nothing to indicate why. Keying by
- * path cannot miss. The cost is that the same path visited twice shares one
- * position, which for this site is what you would want anyway.
- *
- * In memory only: a full reload starts clean.
+ * Positions live in `history.state`, not in a module-level Map. A Map is
+ * per-document, so it cannot survive a reload and cannot distinguish two
+ * history entries for the same URL. `history.state` is attached to the entry
+ * itself, which is exactly the lifetime this data wants.
  */
 import { useEffect } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
+/** Our corner of `history.state`. Namespaced because we are a guest there. */
+const SCROLL_KEY = '__s360Scroll';
+
 /**
  * Where a history entry was left.
  *
- * `id` is the whole point of this type. A raw pixel is only meaningful against
- * the exact layout that produced it, and this layout does not hold still: both
- * fonts load with `display: swap`, so the page grows measurably once the real
- * faces replace the fallbacks and every section below the fold moves by
- * hundreds of pixels. A pixel captured on one side of that swap lands
- * somewhere else on the other — reliably about one section short, which is
- * what "back goes to the wrong section" actually was.
+ * `id` is the point of this type. A raw pixel is only meaningful against the
+ * layout that produced it, and this layout does not hold still: both fonts
+ * load with `display: swap`, so the page grows once the real faces replace the
+ * fallbacks and every section below the fold moves by hundreds of pixels.
+ * Replaying a pixel across that reflow lands about a section short. An element
+ * id survives reflow because it is re-measured on arrival rather than trusted.
  *
- * An element id survives reflow, because it is re-measured on arrival rather
- * than trusted. `y` remains the fallback for a position with no element above
- * it, i.e. the very top — which is also why coming back from a page reached
- * from the top of the landing page returns you to the top.
+ * `y` is the fallback for a position with no element above it — i.e. the top,
+ * which is why returning from a page opened from the top of the landing page
+ * lands back at the top.
  */
 type Spot = { y: number; id?: string };
 
-const positions = new Map<string, Spot>();
+function readSpot(state: unknown): Spot | undefined {
+  if (!state || typeof state !== 'object') return undefined;
+  const raw = (state as Record<string, unknown>)[SCROLL_KEY];
+  if (!raw || typeof raw !== 'object') return undefined;
+  const spot = raw as Spot;
+  return typeof spot.y === 'number' ? spot : undefined;
+}
 
-/** True when this document was produced by a reload rather than a fresh
- *  navigation. Read once: the entry is fixed for the life of the document. */
+/**
+ * Persist a spot on the CURRENT history entry.
+ *
+ * The spread is load-bearing. React Router keeps its own `idx`, `key` and
+ * `usr` in `history.state` and reads `idx` to tell a POP from a PUSH.
+ * Replacing the object outright — `replaceState({ y }, '')` — silently breaks
+ * back/forward detection for the whole app. We are a guest in this object and
+ * must leave everything else exactly as we found it.
+ */
+function writeSpot(spot: Spot): void {
+  try {
+    window.history.replaceState(
+      { ...(window.history.state ?? {}), [SCROLL_KEY]: spot },
+      '',
+    );
+  } catch {
+    // Some browsers rate-limit replaceState. Losing a scroll position is not
+    // worth breaking navigation over.
+  }
+}
+
+/** True when this document came from a reload rather than a fresh navigation.
+ *  Read once: the entry is fixed for the life of the document. */
 const isReload = (() => {
   try {
     const nav = performance.getEntriesByType('navigation')[0] as
@@ -63,12 +86,15 @@ const isReload = (() => {
   }
 })();
 
-// Only the FIRST scroll decision of the document is a reload; every
-// client-side navigation after it is a normal one.
+// Only the FIRST scroll decision of a document can be a reload.
 let firstDecision = true;
 
-/** Height of the sticky header, plus a little air. Read live because the bar
- *  is shorter on small screens and its size is a design detail that moves. */
+/** Captured by the popstate listener, consumed by the route effect. See the
+ *  listener for why the restore cannot happen inside it. */
+let pendingRestore: Spot | undefined;
+
+/** Height of the sticky header, plus a little air. Measured live: the bar is
+ *  shorter on small screens and its size is a design detail that moves. */
 function headerOffset(): number {
   const header = document.querySelector('header');
   const h = header instanceof HTMLElement ? header.offsetHeight : 0;
@@ -90,60 +116,95 @@ function currentSpot(): Spot {
   return { y, id };
 }
 
-// While we're putting the page back, our own scrollTo calls fire scroll
-// events; recording those would overwrite the very value we're restoring.
+// Our own scrollTo calls fire scroll events; recording those would overwrite
+// the value we are in the middle of restoring.
 let restoring = false;
 
 export function ScrollManager() {
   const location = useLocation();
   const navigationType = useNavigationType(); // PUSH | REPLACE | POP
 
-  // Take over from the browser: its own restoration races ours and wins
-  // at the wrong moments.
+  // Take over from the browser: its restoration races ours and wins at the
+  // wrong moments.
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
   }, []);
 
-  // Track where this path is, and bank the final value when we navigate away
-  // (cleanup runs before the next entry's effect).
+  /**
+   * Keep the current entry's spot up to date.
+   *
+   * replaceState is not free, so scrolling only marks a pending write and a
+   * rAF flushes at most once per frame. The write also happens on pagehide,
+   * which is the last reliable moment before a real page unload — 'unload' is
+   * unreliable on mobile and 'beforeunload' is not guaranteed either.
+   */
   useEffect(() => {
-    const key = location.pathname;
-    const remember = () => {
-      if (!restoring) positions.set(key, currentSpot());
+    let queued = false;
+
+    const flush = () => {
+      queued = false;
+      if (!restoring) writeSpot(currentSpot());
     };
-    window.addEventListener('scroll', remember, { passive: true });
+    const onScroll = () => {
+      if (queued || restoring) return;
+      queued = true;
+      requestAnimationFrame(flush);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', flush);
     return () => {
-      remember();
-      window.removeEventListener('scroll', remember);
+      flush(); // banked before this route's entry is left behind
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', flush);
     };
-  }, [location.pathname]);
+  }, [location.key]);
+
+  /**
+   * popstate fires when the visitor uses back or forward, and carries the
+   * target entry's state.
+   *
+   * The restore deliberately does NOT happen here. popstate fires before React
+   * has rendered the route being returned to, so at this instant the document
+   * is still the OLD page — scrolling now would place the outgoing DOM and be
+   * overwritten a frame later. So the listener only captures the spot, and the
+   * route effect below applies it once the new page exists.
+   */
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      pendingRestore = readSpot(e.state);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
-    // Read the saved position NOW, synchronously: the moment this route
-    // mounts, layout shifts fire scroll events that would otherwise record
-    // the new page's scrollY (0) over the position we're about to restore.
-    const saved = navigationType === 'POP' ? positions.get(location.pathname) : undefined;
+    // Read synchronously: the moment this route mounts, layout shifts fire
+    // scroll events that would otherwise overwrite what we are restoring.
+    // Prefer what popstate handed us; fall back to the live entry state, which
+    // covers a POP that produced no popstate event.
+    const fromHistory = pendingRestore ?? readSpot(window.history.state);
+    pendingRestore = undefined;
+    const saved = navigationType === 'POP' ? fromHistory : undefined;
+
     const reloadedToTop = firstDecision && isReload;
     firstDecision = false;
 
-    // A hash we are navigating TO by choice (a nav click) animates. Anything
-    // else — restoring, reloading, arriving — is placed instantly.
+    // A hash the visitor navigated TO by choice animates. Restoring, reloading
+    // and arriving are all placed instantly.
     const smooth =
       !!location.hash &&
       !reloadedToTop &&
-      saved === undefined &&
+      !saved &&
       navigationType !== 'POP' &&
       !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    // Recomputed on every attempt, because an anchor's offset moves while the
-    // page is still laying out.
+    // Recomputed on every attempt: an anchor's offset moves while the page is
+    // still laying out.
     const target = (): number => {
-      // A restore beats a hash: coming BACK to /#paths from a career page
-      // should return you to where you were reading, not re-fire the anchor
-      // you happened to arrive by — the hash outlives its own meaning.
-      if (saved) {
+      if (saved && !reloadedToTop) {
         if (saved.id) {
           const el = document.getElementById(saved.id);
           if (el) return el.getBoundingClientRect().top + window.scrollY - headerOffset();
@@ -153,8 +214,7 @@ export function ScrollManager() {
       if (location.hash && !reloadedToTop) {
         const el = document.getElementById(location.hash.slice(1));
         // The header is sticky, so an element scrolled to viewport top sits
-        // UNDER it. Measured, not hard-coded: the bar is a different height
-        // per breakpoint and its size is a design detail that moves.
+        // UNDER it.
         if (el) return el.getBoundingClientRect().top + window.scrollY - headerOffset();
       }
       return 0;
@@ -170,13 +230,10 @@ export function ScrollManager() {
     const settle = () => {
       const to = target();
 
-      // Smooth ONLY for an anchor the visitor clicked. Restores and fresh
-      // loads jump: animating the page into position on arrival looks like a
-      // bug, and it is the case the retry loop exists for.
-      //
-      // The two cannot be mixed. A smooth scroll is still in flight when the
-      // next retry measures, so each retry restarts it and the page drifts to
-      // a stop short of the target. So it fires once — but only once the
+      // Smooth ONLY for an anchor the visitor clicked. The two modes cannot be
+      // mixed: a smooth scroll is still in flight when the next retry
+      // measures, so each retry restarts it and the page drifts to a stop
+      // short of the target. It therefore fires once — but only once the
       // measurement has stopped moving, since a single scroll to a stale
       // offset lands wrong with no chance to correct.
       if (smooth) {
@@ -191,22 +248,22 @@ export function ScrollManager() {
         return;
       }
 
-      // A freshly-mounted route is often shorter than its final height, so the
-      // browser clamps a deep scroll to whatever fits. Keep re-applying until
-      // we actually land.
+      // A freshly-mounted route is usually shorter than its final height, so
+      // the browser clamps a deep scroll to whatever currently fits. Keep
+      // re-applying until we actually land.
       window.scrollTo({ top: to, behavior: 'instant' });
       if (Math.abs(window.scrollY - to) > 2 && tries++ < MAX_TRIES) {
         frame = requestAnimationFrame(settle);
       } else {
         landedAt = window.scrollY;
-        restoring = false; // landed (or gave up) — resume tracking
+        restoring = false;
       }
     };
 
     const run = () => {
       if (done) return;
       // If the visitor has scrolled since we placed them, they are driving.
-      // Yanking the page back would be worse than being slightly off.
+      // Yanking the page back is worse than being slightly off.
       if (landedAt !== null && Math.abs(window.scrollY - landedAt) > 4) return;
       tries = 0;
       lastTo = null;
@@ -214,14 +271,21 @@ export function ScrollManager() {
       frame = requestAnimationFrame(settle);
     };
 
-    // Both fonts load with `display: swap`, so the first paint uses fallback
-    // metrics and every line box changes height when the real faces arrive.
-    // A smooth scroll waits for that outright, because it cannot correct
-    // itself mid-flight. The instant path runs immediately (so a warm load is
-    // never delayed) and again once fonts settle — which costs nothing when
-    // they were cached, since fonts.ready is already resolved.
+    // Two things resize the page well after first paint, and both move every
+    // section below the fold:
+    //
+    //   fonts — Inter and Sora load with `display: swap`, so the first paint
+    //           uses fallback metrics and every line box changes height.
+    //   images — anything without reserved dimensions only takes up space once
+    //           decoded; `load` fires when that is finished.
+    //
+    // A smooth scroll waits outright, because it cannot correct itself
+    // mid-flight. The instant path runs immediately (so a warm load is never
+    // delayed) and again after each settling event — which costs nothing when
+    // everything was cached, since both have already resolved by then.
     const fonts = document.fonts as FontFaceSet | undefined;
     const fontsPending = !!fonts && fonts.status !== 'loaded';
+    const imagesPending = document.readyState !== 'complete';
 
     if (smooth && fontsPending) {
       fonts!.ready.then(run);
@@ -229,13 +293,15 @@ export function ScrollManager() {
       run();
       if (fontsPending) fonts!.ready.then(run);
     }
+    if (imagesPending) window.addEventListener('load', run, { once: true });
 
     return () => {
       done = true;
       cancelAnimationFrame(frame);
+      window.removeEventListener('load', run);
       restoring = false;
     };
-  }, [location.pathname, location.hash, navigationType]);
+  }, [location.key, location.hash, navigationType]);
 
   return null;
 }
