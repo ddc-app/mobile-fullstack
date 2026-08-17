@@ -25,48 +25,26 @@ export interface HealthGroup {
 
 export const HEALTH_GROUPS: HealthGroup[] = [
   {
-    id: 'physical-tb',
-    title: 'Physical & TB screening',
+    id: 'physical',
+    title: 'Physical exam',
     items: [
       {
         id: 'physical',
-        name: 'New physical',
+        name: 'Physical exam',
         desc: 'Health form signed, stamped, and dated by the physician. Incomplete forms are not accepted.',
       },
-      {
-        id: 'ppd',
-        name: 'PPD or Quantiferon',
-        desc: 'Proof of lab results. If a chest X-ray was needed, include that lab report too.',
-      },
-      {
-        id: 'meningitis',
-        name: 'Meningitis Booster',
-        desc: 'Proof of meningitis vaccine and booster. The booster dose is given at age 16 for ongoing protection.',
-      },
     ],
   },
   {
-    id: 'titers',
-    title: 'Titers (quantitative)',
-    note: 'Lab results must show numerical values (quantitative titers). If your results say only reactive or nonreactive, the lab will need to repeat them, ask for quantitative values up front. If not immune, include proof of boosters.',
+    id: 'immunizations',
+    title: 'Immunizations',
+    note: 'Combine everything below into ONE file (a single PDF, or clear photos merged together) and upload it once. Titer lab results must show numerical values (quantitative). If your results say only reactive or nonreactive, the lab will need to repeat them, ask for quantitative values up front. If not immune, include proof of boosters.',
     items: [
-      { id: 'measles', name: 'Measles titer', desc: 'Quantitative lab results showing immunity.' },
-      { id: 'mumps', name: 'Mumps titer', desc: 'Quantitative lab results showing immunity.' },
-      { id: 'rubella', name: 'Rubella titer', desc: 'Quantitative lab results showing immunity.' },
-      { id: 'varicella', name: 'Varicella titer', desc: 'Quantitative lab results showing immunity.' },
-      { id: 'hepb', name: 'Hepatitis B titer', desc: 'Quantitative lab results showing immunity.' },
-    ],
-  },
-  {
-    id: 'vaccines',
-    title: 'Vaccinations',
-    items: [
-      { id: 'flu', name: 'Flu vaccine', desc: 'Proof of your most recent flu shot, with the date.' },
-      { id: 'tdap', name: 'TDAP', desc: 'Proof of a TDAP within the last 10 years, with the date.' },
       {
-        id: 'covid',
-        name: 'COVID vaccines',
-        desc: 'Proof showing the number of doses and the date of your last dose.',
+        id: 'immunizations',
+        name: 'Immunization records',
+        desc:
+          'One combined upload with all of the following: PPD or Quantiferon lab results (plus the chest X-ray report if one was needed); meningitis vaccine and booster (booster dose given at age 16); quantitative titers for measles, mumps, rubella, varicella, and hepatitis B; your most recent flu shot with the date; a TDAP within the last 10 years with the date; and COVID vaccines showing the number of doses and the date of the last dose.',
       },
     ],
   },

@@ -74,7 +74,7 @@ function HealthNextStep() {
       <Text className="text-xs leading-relaxed text-gray-600 dark:text-slate-400">
         {complete
           ? `All ${total} documents are in. You're clear for your first shift.`
-          : `${done} of ${total} documents uploaded. Your physical, titers, and vaccine records must be in before your first shift, tap to upload them.`}
+          : `${done} of ${total} documents uploaded. Your physical exam and immunization records must be in before your first shift, tap to upload them.`}
       </Text>
     </Pressable>
   );

@@ -807,7 +807,7 @@ export function OpportunityApplied() {
           <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-slate-400">
             {healthComplete
               ? `All ${healthTotal} documents are in. You're clear for your first shift.`
-              : `${healthDone} of ${healthTotal} documents uploaded. Your physical, titers, and vaccine records must be in before your first shift, tap to upload them.`}
+              : `${healthDone} of ${healthTotal} documents uploaded. Your physical exam and immunization records must be in before your first shift, tap to upload them.`}
           </p>
         </Link>
 

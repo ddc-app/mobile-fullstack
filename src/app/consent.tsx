@@ -89,7 +89,7 @@ export default function AgreementsScreen() {
         <View className="flex-row items-start gap-2.5 rounded-2xl bg-blue-50 p-4 dark:bg-blue-950/30">
           <ShieldCheck size={16} color="#2563eb" />
           <Text className="flex-1 text-xs leading-relaxed text-gray-600 dark:text-slate-300">
-            Health records are separate. Your physical, titers, and vaccination records are uploaded
+            Health records are separate. Your physical exam and immunization records are uploaded
             before your first shift — see Health Requirements.
           </Text>
         </View>

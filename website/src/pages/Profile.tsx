@@ -147,7 +147,7 @@ function BeforeYourFirstShift() {
           <div className="flex-1">
             <p className="text-sm font-bold text-gray-900 dark:text-slate-100">Health records</p>
             <p className="text-xs text-gray-500 dark:text-slate-400">
-              Physical, titers, and vaccine records — {accepted} of {total} accepted.
+              Physical exam and immunization records — {accepted} of {total} accepted.
             </p>
           </div>
         </Link>

@@ -210,7 +210,7 @@ export default function ScheduleScreen() {
               <Text className="font-bold">
                 {healthMissing} health document{healthMissing === 1 ? '' : 's'} still needed
               </Text>{' '}
-              before your first shift. Tap to upload your physical, titers, and vaccine records.
+              before your first shift. Tap to upload your physical exam and immunization records.
             </Text>
           </Pressable>
         )}
