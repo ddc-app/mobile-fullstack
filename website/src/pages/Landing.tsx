@@ -982,26 +982,26 @@ export function Landing() {
 
       {/* Student voice */}
       <section id="stories" className="py-10">
-        <div className="mx-auto max-w-3xl px-6 text-center">
+        {/* No heading: the quotation mark and the attribution already say what
+            this is, and a label above them was only restating it. Wider than
+            the 3xl it sat in, so the quote runs long on fewer lines. */}
+        <div className="mx-auto max-w-4xl px-6 text-center">
           <Reveal>
-            <h2 className="font-display text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
-              What students say
-            </h2>
-            <div className="mt-10 rounded-3xl border border-gray-100 bg-white p-10 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <span className="font-display text-4xl leading-none font-extrabold text-blue-200 dark:text-blue-900">
+            <div className="rounded-3xl border border-gray-100 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <span className="font-display text-3xl leading-none font-extrabold text-blue-200 dark:text-blue-900">
                 &ldquo;
               </span>
-              <blockquote className="font-display mt-2 text-xl leading-snug font-bold tracking-tight text-gray-900 md:text-2xl dark:text-white">
+              <blockquote className="font-display mt-1 text-lg leading-snug font-bold tracking-tight text-gray-900 md:text-xl dark:text-white">
                 This was the most eye-opening experience of my high school career. I knew I wanted to
                 be an ER physician after this shift.
               </blockquote>
-              <p className="mt-6 text-sm font-bold text-gray-500 dark:text-slate-400">
+              <p className="mt-4 text-sm font-bold text-gray-500 dark:text-slate-400">
                 Maya T., Class of 2024
               </p>
             </div>
             <Link
               to="/testimonials"
-              className="mt-8 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400"
             >
               Read more student stories <ArrowRight size={15} />
             </Link>
