@@ -59,7 +59,7 @@ export function About() {
         {/* The strongest sentence opens the page, at the size it deserves. */}
         <h1 className="font-display mt-10 max-w-2xl text-2xl leading-[1.15] font-extrabold tracking-tight text-gray-900 sm:text-3xl md:text-4xl dark:text-white">
           A healthcare career shouldn&apos;t depend on who you know, what your family can afford, or
-          where you grew up.
+          where you come from.
         </h1>
 
         <div className="mt-8 flex max-w-2xl flex-col gap-5 text-lg leading-relaxed text-gray-800 dark:text-slate-200">
@@ -70,12 +70,13 @@ export function About() {
             communities already underrepresented in medicine, find the door closed.
           </p>
           <p>
-            That matters beyond fairness. Shadowing has become an unwritten prerequisite for
-            pre-health applications, so a barrier that looks merely social ends up shaping who
-            enters medicine at all, and the gap widens every year it goes unaddressed.
+            That is not only unfair, it compounds. Systemic inequity has kept marginalised
+            communities underrepresented in healthcare for generations, so a pipeline that runs on
+            connections and on what a family can pay keeps widening the same racial and economic
+            divides in medicine.
           </p>
           <p className="font-display text-xl font-bold tracking-tight text-gray-900 md:text-2xl dark:text-white">
-            Shadow360 was built by students to remove it.
+            Shadow360 was built by students, for students, to break that cycle.
           </p>
           <p>
             Early clinical exposure should be part of an education, not a private advantage. We
@@ -94,9 +95,9 @@ export function About() {
             list, because there is nothing to pay for.
           </Point>
           <Point lead="Trained before you arrive.">
-            The Readiness Academy is nine short modules on patient privacy, medical ethics,
-            infection prevention and how to conduct yourself in an exam room: the unwritten rules
-            that students with family in medicine already know.
+            The Readiness Academy is nine short modules on HIPAA and patient privacy, medical
+            ethics, infection prevention and patient communication: the unwritten rules that
+            students with family in medicine already know.
           </Point>
           <Point lead="Six fields, not one.">
             Physicians (MD/DO), nurse practitioners, physician assistants, medical assistants,
@@ -130,9 +131,10 @@ export function About() {
               parents paid for.
             </p>
             <p>
-              Having run community service work with Blossom Charity, the conclusion was hard to
-              avoid. Healthcare equity cannot start at medical school. By then the sorting has
-              already happened.
+              Shadowing had become an unwritten prerequisite for pre-health success, and it was
+              governed almost entirely by social capital. Having run community service work with
+              Blossom Charity, the conclusion was hard to avoid: healthcare equity cannot wait for
+              medical school. By then the sorting has already happened.
             </p>
           </div>
         </Block>
@@ -166,6 +168,11 @@ export function About() {
         </Block>
 
         <Block label="What we stand for">
+          <p className="mb-8 text-lg leading-relaxed text-gray-800 dark:text-slate-200">
+            Our mission is to eliminate social, economic and institutional gatekeeping in pre-health
+            education, by giving every curious high school student direct, cost-free access to real
+            clinical observation and the medical literacy to make sense of it.
+          </p>
           <ol className="flex flex-col">
             {[
               [
@@ -215,8 +222,8 @@ export function About() {
             set large, with the name beneath it. */}
         <figure className="mt-20 max-w-3xl">
           <blockquote className="font-display text-2xl leading-snug font-extrabold tracking-tight text-gray-900 md:text-3xl dark:text-white">
-            A single afternoon in a clinic can start a career. Shadow360 exists so that afternoon is
-            available to everyone.
+            &ldquo;A single afternoon in a clinic can ignite a lifetime of service. Shadow360 exists
+            to make sure that spark is open to everyone.&rdquo;
           </blockquote>
           <figcaption className="mt-4 text-base font-semibold text-gray-600 dark:text-slate-300">
             Khush Mehta
