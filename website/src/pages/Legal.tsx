@@ -102,8 +102,8 @@ export function Terms() {
           shadowing.
         </p>
         <p>
-          Assessments are scored by us, not in your browser. Once a certificate is issued it stands
-          — a later attempt with a lower score does not take it away.
+          Assessments are scored by us, not in your browser. Once a certificate is issued it stands.
+          A later attempt with a lower score does not take it away.
         </p>
         <p>
           <span className="font-semibold text-gray-800 dark:text-slate-200">
@@ -153,7 +153,7 @@ export function Terms() {
             'Arrive on time, dressed as the dress code module describes, and sign in as directed.',
             'Never touch, treat, advise, or assist a patient. You are observing, not providing care.',
             'Step out whenever a patient, clinician, or staff member asks you to, without argument.',
-            'Keep everything you see and hear confidential — see section 8.',
+            'Keep everything you see and hear confidential. See section 8.',
           ]}
         />
         <p>
@@ -166,8 +166,8 @@ export function Terms() {
       <Section heading="8. Patient privacy">
         <p>
           You will see and hear private information about real patients. You must never share
-          anything that could identify a patient — no names, no details, no photographs, no
-          recordings — with anyone, at any time, including friends, family, and social media. This
+          anything that could identify a patient (no names, no details, no photographs, no
+          recordings) with anyone, at any time, including friends, family, and social media. This
           obligation does not end when your shift does.
         </p>
         <p>
@@ -200,7 +200,7 @@ export function Terms() {
           </span>{' '}
           and must not be used for anything urgent. If you have a health question, ask a parent,
           guardian, or a qualified professional. If someone is hurt or in danger, call 911 or find a
-          trusted adult — do not use the advisor or email support.
+          trusted adult. Do not use the advisor or email support.
         </p>
       </Section>
 
@@ -219,7 +219,7 @@ export function Terms() {
 
       <Section heading="12. Your content">
         <p>
-          You keep ownership of what you write — reflections, short answers on applications, and
+          You keep ownership of what you write: reflections, short answers on applications, and
           anything you send us. You allow us to use it to run the program: to review your
           application, to record your hours, and to build your portfolio.
         </p>
@@ -237,7 +237,7 @@ export function Terms() {
         </p>
         <p>
           You can stop using shadow360 at any time and ask us to close your account by contacting
-          us. Some records — that a certificate was issued, that a shift was attended — are kept as
+          us. Some records, such as that a certificate was issued or that a shift was attended, are kept as
           described in the{' '}
           <Link to="/privacy" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
             Privacy Policy
@@ -304,7 +304,7 @@ export function Privacy() {
       <Section heading="2. What we collect">
         <p>
           <span className="font-semibold text-gray-800 dark:text-slate-200">Your account.</span> Your
-          name, email address, and a password. Passwords are stored hashed — we cannot read yours.
+          name, email address, and a password. Passwords are stored hashed, so we cannot read yours.
         </p>
         <p>
           <span className="font-semibold text-gray-800 dark:text-slate-200">Your profile.</span> Date
@@ -330,11 +330,11 @@ export function Privacy() {
         </p>
         <p>
           <span className="font-semibold text-gray-800 dark:text-slate-200">Advisor messages.</span>{' '}
-          What you ask the AI advisor, and its replies — see section 5.
+          What you ask the AI advisor, and its replies. See section 5.
         </p>
         <p>
           <span className="font-semibold text-gray-800 dark:text-slate-200">Technical records.</span>{' '}
-          Standard server logs, and an audit trail of administrator access to student records —
+          Standard server logs, and an audit trail of administrator access to student records,
           including reads, not only changes.
         </p>
       </Section>
@@ -376,7 +376,7 @@ export function Privacy() {
         <List
           items={[
             'To run your account and keep it secure.',
-            'To decide eligibility — whether you are certified, and whether consent and any required documents are in place.',
+            'To decide eligibility: whether you are certified, and whether consent and any required documents are in place.',
             'To review applications and to tell the partner practice who is coming and on which day.',
             'To send you emails about your account, your applications, and consent packets.',
             'To keep an audit trail of who accessed student records.',
@@ -443,8 +443,8 @@ export function Privacy() {
           your profile and remove your personal details from our records.
         </p>
         <p>
-          We keep a limited record of participation after that — that a certificate was issued, and
-          that a placement took place on a given date at a given site — because practices and
+          We keep a limited record of participation after that, namely that a certificate was issued
+          and that a placement took place on a given date at a given site, because practices and
           schools rely on it, and because it evidences that a student was properly certified and
           consented at the time. Document records are kept for as long as the underlying agreement
           is valid.
@@ -453,7 +453,7 @@ export function Privacy() {
 
       <Section heading="9. Security">
         <p>
-          Traffic is encrypted in transit. Passwords are hashed. Sessions can be revoked — changing
+          Traffic is encrypted in transit. Passwords are hashed. Sessions can be revoked, so changing
           your password signs out every other device. Administrator access to student records is
           restricted and logged.
         </p>
@@ -467,7 +467,7 @@ export function Privacy() {
         <List
           items={[
             'Edit your profile, and change your email address or password, from your account settings.',
-            'Opt in or out of having your name or story used in program materials — it is off unless you turn it on.',
+            'Opt in or out of having your name or story used in program materials. It is off unless you turn it on.',
             'Ask us for a copy of what we hold, to correct it, or to delete your account.',
             'Withdraw consent for a placement at any time before it happens.',
           ]}

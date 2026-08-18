@@ -376,7 +376,7 @@ function Road({ shape }: { shape: RoadShape }) {
               disabled={!isNext}
               onClick={() => go(i)}
               style={{ left: spot.left, top: spot.top }}
-              aria-label={`Step ${s.n}: ${s.title}${isNext ? ' — drive here' : ''}`}
+              aria-label={`Step ${s.n}: ${s.title}${isNext ? ': drive here' : ''}`}
               className={`absolute z-10 flex ${shape.marker} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-slate-900 bg-white shadow-lg transition-transform duration-300 dark:border-slate-200 dark:bg-slate-900 ${
                 isNext ? 'scale-110 cursor-pointer hover:scale-125' : 'cursor-default'
               }`}
@@ -890,7 +890,7 @@ export function Landing() {
                 The Readiness Academy
               </h2>
               <p className="mt-4 text-base leading-relaxed text-gray-600 dark:text-slate-300">
-                Nine short modules and a readiness assessment get you genuinely prepared — what to
+                Nine short modules and a readiness assessment get you genuinely prepared: what to
                 expect, how to conduct yourself, and how to protect patient privacy. Finish it and
                 you earn your Readiness Certificate.
               </p>
@@ -919,7 +919,7 @@ export function Landing() {
                 Explore opportunities
               </h2>
               <p className="mt-4 text-base leading-relaxed text-gray-600 dark:text-slate-300">
-                In-person shadowing at partner practices across Long Island — real clinical settings,
+                In-person shadowing at partner practices across Long Island. Real clinical settings,
                 not videos or simulations.
               </p>
               <div className="mt-7 flex flex-col gap-3">
@@ -948,7 +948,7 @@ export function Landing() {
                 ))}
               </div>
               <p className="mt-6 text-sm leading-relaxed font-medium text-gray-600 dark:text-slate-300">
-                Free for students. Applications are reviewed by the program — completing the
+                Free for students. Applications are reviewed by the program, and completing the
                 Readiness Academy does not guarantee a placement.
               </p>
             </div>

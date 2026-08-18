@@ -82,7 +82,7 @@ export function Support() {
         </div>
         <p className="mt-4 max-w-xl leading-relaxed text-gray-600 dark:text-slate-400">
           A real person reads every message. Tell us what you were trying to do and what happened
-          instead — that's usually enough for us to fix it without a back-and-forth.
+          instead. That is usually enough for us to fix it without a back-and-forth.
         </p>
 
         <div className="mt-10 flex flex-col gap-3">
@@ -117,8 +117,8 @@ export function Support() {
             Faster than email
           </p>
           <p className="mt-1 text-sm leading-relaxed text-gray-500 dark:text-slate-400">
-            Questions about how the program works — eligibility, the Readiness Academy, what
-            happens after you apply — are usually answered already.
+            Questions about how the program works (eligibility, the Readiness Academy, what
+            happens after you apply) are usually answered already.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
@@ -144,7 +144,7 @@ export function Support() {
             Please don&apos;t use support for emergencies or medical questions
           </p>
           <p className="mt-1 text-sm leading-relaxed text-amber-800/90 dark:text-amber-200/80">
-            If someone is hurt or in danger, call 911 or talk to a trusted adult right away — we
+            If someone is hurt or in danger, call 911 or talk to a trusted adult right away. We
             can&apos;t respond quickly enough to help. And please keep medical details out of your
             email: health records belong in{' '}
             {signedIn ? (

@@ -66,8 +66,8 @@ export function About() {
           <p>
             Getting inside a clinic has always run on connections. A parent who is a physician, a
             neighbour who can make a call, or a few thousand dollars for a private pre-med camp.
-            Students without any of those — often first-generation students, and students from
-            communities already underrepresented in medicine — find the door closed.
+            Students without any of those, often first-generation students or students from
+            communities already underrepresented in medicine, find the door closed.
           </p>
           <p>
             That matters beyond fairness. Shadowing has become an unwritten prerequisite for
@@ -79,7 +79,7 @@ export function About() {
           </p>
           <p>
             Early clinical exposure should be part of an education, not a private advantage. We
-            connect high schoolers directly with local outpatient practices — at no cost, on the
+            connect high schoolers directly with local outpatient practices, at no cost and on the
             basis of interest alone.
           </p>
         </div>
@@ -95,7 +95,7 @@ export function About() {
           </Point>
           <Point lead="Trained before you arrive.">
             The Readiness Academy is nine short modules on patient privacy, medical ethics,
-            infection prevention and how to conduct yourself in an exam room — the unwritten rules
+            infection prevention and how to conduct yourself in an exam room: the unwritten rules
             that students with family in medicine already know.
           </Point>
           <Point lead="Six fields, not one.">
@@ -141,7 +141,7 @@ export function About() {
           <div className="flex flex-col gap-5 text-lg leading-relaxed text-gray-800 dark:text-slate-200">
             <p>
               The obstacle was never unwilling clinicians. It was patient privacy, liability and the
-              disruption of a working clinic — all of which are legitimate. Practices turn down cold
+              disruption of a working clinic, all of which are legitimate. Practices turn down cold
               emails from teenagers because an untrained minor is a real risk, and answering that
               email costs staff time they do not have.
             </p>
@@ -170,7 +170,7 @@ export function About() {
             {[
               [
                 'Access over connections',
-                'Shadowing has quietly run on social capital — a physician relative, or the money for a private enrichment camp. We partner directly with outpatient practices so a place is offered on interest and commitment, never on a family network or a zip code.',
+                'Shadowing has quietly run on social capital: a physician relative, or the money for a private enrichment camp. We partner directly with outpatient practices so a place is offered on interest and commitment, never on a family network or a zip code.',
               ],
               [
                 'Free, and non-commercial',

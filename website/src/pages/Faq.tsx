@@ -10,7 +10,7 @@ import { PublicFooter, PublicHeader } from '../components/PublicNav';
 const FAQS: { q: string; a: string }[] = [
   {
     q: 'Who can participate?',
-    a: 'High school and undergraduate students interested in exploring a healthcare career. You do not need any prior clinical experience or a connection to anyone in medicine — that is the whole point.',
+    a: 'High school and undergraduate students interested in exploring a healthcare career. You do not need any prior clinical experience or a connection to anyone in medicine. That is the whole point.',
   },
   {
     q: 'Is Shadow360 free?',
@@ -22,7 +22,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Can high-school students participate?',
-    a: 'Yes — high school students are exactly who Shadow360 was built for.',
+    a: 'Yes. High school students are exactly who Shadow360 was built for.',
   },
   {
     q: 'What is the Readiness Academy?',
@@ -34,7 +34,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Does completing the Readiness Academy guarantee an opportunity?',
-    a: 'No. It makes you eligible to apply — it does not reserve or guarantee a placement. Opportunities are limited by how many students each site can host.',
+    a: 'No. It makes you eligible to apply, but it does not reserve or guarantee a placement. Opportunities are limited by how many students each site can host.',
   },
   {
     q: 'How do I apply?',
@@ -42,7 +42,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'How are students selected?',
-    a: 'The program reviews each application — usually within about 48 hours. Each opportunity hosts a small number of students, so not every application can be approved.',
+    a: 'The program reviews each application, usually within about 48 hours. Each opportunity hosts a small number of students, so not every application can be approved.',
   },
   {
     q: 'How long is a shadowing experience?',
@@ -62,7 +62,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'What information can I discuss after shadowing?',
-    a: 'Nothing that could identify a patient — no names, no details, no photos, ever, including with friends and on social media. You can absolutely talk about what you learned and what the work is like. You sign a HIPAA agreement before your first shift, and the privacy module covers it thoroughly.',
+    a: 'Nothing that could identify a patient: no names, no details, no photos, ever, including with friends and on social media. You can absolutely talk about what you learned and what the work is like. You sign a HIPAA agreement before your first shift, and the privacy module covers it thoroughly.',
   },
   {
     q: 'Are parents required to give permission for minors?',

@@ -102,7 +102,7 @@ export function ConsentFormDoc() {
       title="Parent / Guardian Consent, Assumption of Risk & Release of Liability"
       subtitle="For voluntary, observation-only shadowing in a medical, dental, or allied health practice. Must be signed by the student and, if the student is under 18, by a parent or legal guardian."
     >
-      <DocSection title="Section 1 — Student Information">
+      <DocSection title="Section 1: Student Information">
         <p>
           Student Full Name: <Blank w={340} />
         </p>
@@ -120,7 +120,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 2 — Parent or Legal Guardian Information">
+      <DocSection title="Section 2: Parent or Legal Guardian Information">
         <p className="text-[12px] italic">
           Required if the student is under 18 years of age. Optional but recommended if the student
           is 18 or older and still resides with a parent or guardian.
@@ -139,7 +139,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 3 — Emergency Contact and Medical Information">
+      <DocSection title="Section 3: Emergency Contact and Medical Information">
         <p>
           Emergency Contact Name: <Blank w={260} />&emsp;Relationship: <Blank w={160} />
         </p>
@@ -161,7 +161,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 4 — Placement Information">
+      <DocSection title="Section 4: Placement Information">
         <p>
           This form applies to the placement described below and, if indicated, to any additional
           practice at which the student is placed through the Shadow 360 program during the term
@@ -185,7 +185,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 5 — Description of the Program and Voluntary Participation">
+      <DocSection title="Section 5: Description of the Program and Voluntary Participation">
         <p>
           Shadow 360 arranges voluntary, unpaid, observation-only shadowing opportunities that allow
           students to observe health care professionals at work in order to explore careers in
@@ -203,7 +203,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 6 — Acknowledgment and Assumption of Risk">
+      <DocSection title="Section 6: Acknowledgment and Assumption of Risk">
         <p>
           I understand that a working health care facility is not a risk-free environment and that
           participation involves inherent risks that cannot be eliminated regardless of the care
@@ -243,7 +243,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 7 — Release, Waiver, and Covenant Not to Sue">
+      <DocSection title="Section 7: Release, Waiver, and Covenant Not to Sue">
         <p>
           In consideration of the opportunity extended to the student, I, on behalf of myself, the
           student, and our respective heirs, executors, administrators, assigns, insurers, and next
@@ -267,7 +267,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 8 — Indemnification">
+      <DocSection title="Section 8: Indemnification">
         <p>
           I agree to indemnify, defend, and hold harmless the Released Parties from any loss,
           liability, damage, cost, or expense, including reasonable attorneys' fees, that they may
@@ -277,7 +277,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 9 — Health, Immunization, and Insurance Representations">
+      <DocSection title="Section 9: Health, Immunization, and Insurance Representations">
         <p>
           I represent that the student is in good general health and is physically and emotionally
           able to participate, and that the student has satisfied any immunization, tuberculosis
@@ -289,7 +289,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 10 — Authorization for Emergency Medical Treatment">
+      <DocSection title="Section 10: Authorization for Emergency Medical Treatment">
         <p>
           In the event of an accident, injury, illness, or exposure incident, I authorize the host
           practice and any emergency responder, physician, hospital, or licensed medical provider to
@@ -302,7 +302,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 11 — Confidentiality">
+      <DocSection title="Section 11: Confidentiality">
         <p>
           I acknowledge that the student may observe confidential patient information and that the
           student is bound by HIPAA and by the confidentiality policies of the host practice. I have
@@ -314,7 +314,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 12 — Conduct and Compliance">
+      <DocSection title="Section 12: Conduct and Compliance">
         <p>
           I agree that the student will comply with all rules, policies, dress codes, safety and
           infection control procedures, and directions of the host practice and its staff, and will
@@ -324,7 +324,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 13 — Photography and Media">
+      <DocSection title="Section 13: Photography and Media">
         <p>
           I GRANT permission for Shadow 360 to photograph the student in non-patient areas and to
           use the student's image, first name, and general comments in program materials, without
@@ -333,7 +333,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 14 — General Terms">
+      <DocSection title="Section 14: General Terms">
         <p>
           This Agreement is governed by the laws of the state in which the host practice is located.
           If any provision is held unenforceable, the remaining provisions remain in full force and
@@ -345,7 +345,7 @@ export function ConsentFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 15 — Signatures">
+      <DocSection title="Section 15: Signatures">
         <p className="font-bold uppercase">
           I have read this document in its entirety. I understand that it is a release of liability
           and a contract, and I sign it freely and voluntarily without any inducement.
@@ -397,7 +397,7 @@ export function HipaaFormDoc() {
       title="Student Observer Confidentiality & HIPAA Agreement"
       subtitle="To be completed by the student observer and the host practice before the first day of observation."
     >
-      <DocSection title="Section 1 — Participant and Placement Information">
+      <DocSection title="Section 1: Participant and Placement Information">
         <p>
           Student Observer (print full name): <Blank w={320} />
         </p>
@@ -419,7 +419,7 @@ export function HipaaFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 2 — Nature of the Observation">
+      <DocSection title="Section 2: Nature of the Observation">
         <p>
           I understand that my participation in this program is strictly observational. I am not an
           employee, contractor, agent, volunteer caregiver, student intern, or trainee of the host
@@ -453,21 +453,21 @@ export function HipaaFormDoc() {
         </ul>
       </DocSection>
 
-      <DocSection title="Section 3 — Confidentiality of Protected Health Information">
+      <DocSection title="Section 3: Confidentiality of Protected Health Information">
         <p>
           I understand that during my observation I may see or overhear Protected Health Information
-          ("PHI") — any information that identifies a patient or could reasonably be used to
+          ("PHI"), meaning any information that identifies a patient or could reasonably be used to
           identify a patient, including names, faces, voices, addresses, dates, contact information,
           insurance and financial information, medical histories, charts, images, test results,
-          diagnoses, and treatment plans — in spoken, written, printed, photographic, or electronic
+          diagnoses, and treatment plans, in spoken, written, printed, photographic, or electronic
           form. I further understand that I may be exposed to proprietary or confidential business
           information of the practice, including its employees, staff, finances, contracts, and
           operations.
         </p>
         <p>
           I agree to hold all such information in the strictest confidence. I will not use,
-          disclose, repeat, publish, or communicate any patient or practice information to anyone —
-          including my family, friends, classmates, instructors, or advisors — for any purpose, at
+          disclose, repeat, publish, or communicate any patient or practice information to anyone,
+          including my family, friends, classmates, instructors, or advisors, for any purpose, at
           any time, whether inside or outside the practice.
         </p>
         <p>
@@ -478,7 +478,7 @@ export function HipaaFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 4 — Access Limited to What I Am Shown">
+      <DocSection title="Section 4: Access Limited to What I Am Shown">
         <p>
           I will access only the information that my supervising provider expressly permits me to
           observe. I understand that curiosity is not authorization. Specifically, I will not:
@@ -486,7 +486,7 @@ export function HipaaFormDoc() {
         <ul className="list-disc space-y-1.5 pl-7">
           <li>
             Read, browse, open, or look through any chart, record, screen, schedule, file, or
-            document that I have not been directed to review — including the records of a family
+            document that I have not been directed to review, including the records of a family
             member, friend, acquaintance, public figure, or my own record.
           </li>
           <li>
@@ -507,18 +507,18 @@ export function HipaaFormDoc() {
         </ul>
       </DocSection>
 
-      <DocSection title="Section 5 — Devices, Photography, and Social Media">
+      <DocSection title="Section 5: Devices, Photography, and Social Media">
         <p>
           I will keep personal electronic devices silenced and put away while in patient care areas.
           I will not take photographs, video, or audio recordings of any kind on the premises, and I
           will not post, tweet, blog, stream, text, or otherwise share anything about my observation
-          experience on any social media or messaging platform — even if I believe the information
+          experience on any social media or messaging platform, even if I believe the information
           is anonymous, de-identified, general, or flattering to the practice. I understand that
           seemingly harmless details can identify a patient when combined.
         </p>
       </DocSection>
 
-      <DocSection title="Section 6 — Verbal and Physical Safeguards">
+      <DocSection title="Section 6: Verbal and Physical Safeguards">
         <p>
           I will not discuss patients in hallways, waiting rooms, elevators, restrooms, parking
           areas, or any other public or semi-public space. I will keep documents and screens out of
@@ -528,7 +528,7 @@ export function HipaaFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 7 — Patient Rights and Consent">
+      <DocSection title="Section 7: Patient Rights and Consent">
         <p>
           I understand that patients have an absolute right to refuse my presence. Before I enter
           any room, the patient must be informed that I am a student observer and must give
@@ -539,7 +539,7 @@ export function HipaaFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 8 — Professional Conduct">
+      <DocSection title="Section 8: Professional Conduct">
         <p>
           I will present myself professionally at all times: appropriate attire consistent with the
           practice's dress code, visible identification if provided, punctual attendance, and
@@ -551,7 +551,7 @@ export function HipaaFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 9 — Reporting">
+      <DocSection title="Section 9: Reporting">
         <p>
           I will immediately report to my supervising provider, the practice's Privacy or Security
           Officer, and the Shadow 360 program coordinator any actual, suspected, or accidental
@@ -561,7 +561,7 @@ export function HipaaFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 10 — Duration and Consequences">
+      <DocSection title="Section 10: Duration and Consequences">
         <p>
           My confidentiality obligations under this Agreement begin immediately, continue for the
           entire period of my observation, and survive indefinitely after my observation ends,
@@ -578,7 +578,7 @@ export function HipaaFormDoc() {
         </p>
       </DocSection>
 
-      <DocSection title="Section 11 — Acknowledgment">
+      <DocSection title="Section 11: Acknowledgment">
         <p>
           I certify that I have read this Agreement in full, that I have had the opportunity to ask
           questions and have had my questions answered, that I understand it, and that I agree to
