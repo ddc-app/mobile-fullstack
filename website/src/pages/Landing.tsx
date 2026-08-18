@@ -404,13 +404,13 @@ function Road({ shape }: { shape: RoadShape }) {
               }`}
               style={spot.caption.includes('-translate-x-1/2') ? { left: spot.left } : undefined}
             >
-              <p className="font-display text-sm font-bold tracking-wide text-gray-500 uppercase md:text-base dark:text-slate-400">
+              <p className="font-display text-sm font-bold tracking-wide text-gray-600 uppercase md:text-base dark:text-slate-300">
                 Step {s.n}
               </p>
               <h3 className="font-display mt-1 text-lg font-bold text-gray-900 md:text-xl dark:text-white">
                 {s.title}
               </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-gray-600 md:text-base dark:text-slate-400">
+              <p className="mt-1.5 text-sm leading-relaxed text-gray-600 md:text-base dark:text-slate-300">
                 {s.text}
               </p>
             </div>
@@ -574,9 +574,9 @@ export function Landing() {
             a narrow vertical strip once object-cover crops her to fit. */}
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pt-10 pb-12 md:grid-cols-[0.88fr_1.12fr] md:pt-16 md:pb-16">
           <div>
-            <p className="animate-enter mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3.5 py-1.5 text-[11px] font-bold text-blue-700 sm:px-4 sm:text-xs dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
-              <BadgeCheck size={14} />
-              Free for students · Real, in-person experiences
+            <p className="animate-enter mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-5 py-2 text-sm font-bold text-blue-700 sm:text-base dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
+              <BadgeCheck size={17} />
+              Free for students
             </p>
 
             <h1
@@ -596,7 +596,7 @@ export function Landing() {
             </p>
 
             <p
-              className="animate-enter mt-4 max-w-lg text-base leading-relaxed text-gray-600 dark:text-slate-400"
+              className="animate-enter mt-4 max-w-lg text-base leading-relaxed text-gray-600 dark:text-slate-300"
               style={{ animationDelay: '180ms' }}
             >
               Shadow 360 gives students a front-row seat to healthcare, matching you with real doctors, nurses, and specialists. You can explore what medicine looks like before you commit to it.
@@ -726,7 +726,7 @@ export function Landing() {
                         {s.title}
                       </p>
                     </div>
-                    <p className="mt-1.5 text-sm leading-relaxed text-gray-500 lg:text-xs dark:text-slate-400">
+                    <p className="mt-1.5 text-sm leading-relaxed text-gray-600 lg:text-xs dark:text-slate-300">
                       {s.text}
                     </p>
                   </div>
@@ -835,7 +835,7 @@ export function Landing() {
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
               Find Your Fit
             </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-gray-500 dark:text-slate-400">
+            <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-gray-600 dark:text-slate-300">
               Explore a career. Watch real professionals. Find shadowing opportunities.
             </p>
           </Reveal>
@@ -868,7 +868,7 @@ export function Landing() {
                           className={`shrink-0 opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100 ${p.text}`}
                         />
                       </h3>
-                      <p className="mt-1.5 text-base leading-relaxed text-gray-600 dark:text-slate-400">
+                      <p className="mt-1.5 text-base leading-relaxed text-gray-600 dark:text-slate-300">
                         {p.tagline}
                       </p>
                     </div>
@@ -890,7 +890,7 @@ export function Landing() {
               <h2 className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
                 The Readiness Academy
               </h2>
-              <p className="mt-4 text-base leading-relaxed text-gray-600 dark:text-slate-400">
+              <p className="mt-4 text-base leading-relaxed text-gray-600 dark:text-slate-300">
                 Nine short modules and a readiness assessment get you genuinely prepared — what to
                 expect, how to conduct yourself, and how to protect patient privacy. Finish it and
                 you earn your Readiness Certificate.
@@ -919,7 +919,7 @@ export function Landing() {
               <h2 className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
                 Explore opportunities
               </h2>
-              <p className="mt-4 text-base leading-relaxed text-gray-600 dark:text-slate-400">
+              <p className="mt-4 text-base leading-relaxed text-gray-600 dark:text-slate-300">
                 In-person shadowing at partner practices across Long Island — real clinical settings,
                 not videos or simulations.
               </p>
@@ -938,17 +938,17 @@ export function Landing() {
                       <p className="font-display truncate text-base font-bold text-gray-900 dark:text-white">
                         {o.title}
                       </p>
-                      <p className="mt-0.5 truncate text-sm text-gray-500 dark:text-slate-400">
+                      <p className="mt-0.5 truncate text-sm text-gray-600 dark:text-slate-300">
                         {o.location}
                       </p>
-                      <p className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-gray-500 dark:text-slate-400">
+                      <p className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-gray-600 dark:text-slate-300">
                         <Clock size={13} /> {o.length}
                       </p>
                     </div>
                   </div>
                 ))}
               </div>
-              <p className="mt-6 text-sm leading-relaxed font-medium text-gray-500 dark:text-slate-400">
+              <p className="mt-6 text-sm leading-relaxed font-medium text-gray-600 dark:text-slate-300">
                 Free for students. Applications are reviewed by the program — completing the
                 Readiness Academy does not guarantee a placement.
               </p>
@@ -974,7 +974,7 @@ export function Landing() {
                 <p className="font-display mt-4 text-3xl font-extrabold text-gray-900 dark:text-white">
                   <CountUp value={value} suffix={suffix} />
                 </p>
-                <p className="mt-1 text-sm font-medium text-gray-500 dark:text-slate-400">{label}</p>
+                <p className="mt-1 text-sm font-medium text-gray-600 dark:text-slate-300">{label}</p>
               </Reveal>
             ))}
           </div>
@@ -996,7 +996,7 @@ export function Landing() {
                 This was the most eye-opening experience of my high school career. I knew I wanted to
                 be an ER physician after this shift.
               </blockquote>
-              <p className="mt-6 text-sm font-bold text-gray-400 dark:text-slate-500">
+              <p className="mt-6 text-sm font-bold text-gray-500 dark:text-slate-400">
                 Maya T., Class of 2024
               </p>
             </div>
