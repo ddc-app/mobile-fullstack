@@ -712,21 +712,20 @@ export function Landing() {
                     className="animate-enter rounded-2xl border border-gray-100 bg-white p-4 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900"
                     style={{ animationDelay: `${340 + i * 110}ms` }}
                   >
-                    <div className="flex items-center gap-1.5">
+                    {/* Number, rule, icon and title on one line — the number
+                        was its own row for no reason, costing a line of height
+                        per card in a stack whose height sets the whole block. */}
+                    <div className="flex items-center gap-2">
                       <span className="font-display text-xs font-extrabold text-blue-600 dark:text-blue-400">
                         {s.n}
                       </span>
                       <span className="text-gray-200 dark:text-slate-700">|</span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-2">
-                      {/* Fixed-size, so it needs its own step down or it
-                          crowds an 11px title. */}
                       <s.icon size={16} className="shrink-0 text-gray-700 dark:text-slate-300" />
                       <p className="font-display text-[15px] leading-tight font-bold text-gray-900 dark:text-white">
                         {s.title}
                       </p>
                     </div>
-                    <p className="mt-1.5 text-sm leading-relaxed text-gray-600 lg:text-xs dark:text-slate-300">
+                    <p className="mt-2 text-base leading-relaxed text-gray-600 lg:text-sm dark:text-slate-300">
                       {s.text}
                     </p>
                   </div>
