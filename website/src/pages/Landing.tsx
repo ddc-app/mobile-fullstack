@@ -957,7 +957,7 @@ export function Landing() {
       </section>
 
       {/* Trust — real counts only. */}
-      <section className="py-10">
+      <section className="pt-10 pb-3">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
@@ -981,7 +981,7 @@ export function Landing() {
       </section>
 
       {/* Student voice */}
-      <section id="stories" className="py-10">
+      <section id="stories" className="pt-3 pb-10">
         {/* No heading: the quotation mark and the attribution already say what
             this is, and a label above them was only restating it. Wider than
             the 3xl it sat in, so the quote runs long on fewer lines. */}
