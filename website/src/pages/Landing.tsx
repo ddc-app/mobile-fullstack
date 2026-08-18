@@ -766,9 +766,11 @@ export function Landing() {
                 decides whether you get to see this world is that you wanted to.
               </p>
             </div>
-            {/* The quote is longer than the heading, so it takes its full size
-                one breakpoint later — at lg it would overflow the viewport. */}
-            <p className="font-display mt-10 text-lg font-bold text-gray-900 sm:text-xl lg:whitespace-nowrap xl:text-2xl dark:text-white">
+            {/* Same size as the heading above it, and NOT pinned to one line.
+                It is 74 characters against the heading's 42, so at text-4xl it
+                needs about 1600px — no breakpoint here has that. Matching the
+                size means accepting that it wraps. */}
+            <p className="font-display mt-10 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl lg:text-[2rem] xl:text-4xl dark:text-white">
               &ldquo;Every student deserves the opportunity to explore a future in healthcare.&rdquo;
             </p>
           </Reveal>
