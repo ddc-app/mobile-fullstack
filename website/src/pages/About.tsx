@@ -57,7 +57,7 @@ export function About() {
         </Link>
 
         {/* The strongest sentence opens the page, at the size it deserves. */}
-        <h1 className="font-display mt-10 max-w-3xl text-3xl leading-[1.12] font-extrabold tracking-tight text-gray-900 sm:text-4xl md:text-5xl dark:text-white">
+        <h1 className="font-display mt-10 max-w-2xl text-2xl leading-[1.15] font-extrabold tracking-tight text-gray-900 sm:text-3xl md:text-4xl dark:text-white">
           A healthcare career shouldn&apos;t depend on who you know, what your family can afford, or
           where you grew up.
         </h1>
@@ -137,7 +137,7 @@ export function About() {
           </div>
         </Block>
 
-        <Block label="Getting clinics to yes">
+        <Block label="Working with clinics">
           <div className="flex flex-col gap-5 text-lg leading-relaxed text-gray-800 dark:text-slate-200">
             <p>
               The obstacle was never unwilling clinicians. It was patient privacy, liability and the
