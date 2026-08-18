@@ -754,13 +754,13 @@ export function Landing() {
               Equal opportunity begins with equal access.
             </h2>
             <div className="mx-auto max-w-5xl">
-              <p className="mt-6 text-lg leading-relaxed text-gray-600 dark:text-slate-400">
+              <p className="mt-6 text-lg leading-relaxed text-gray-700 dark:text-slate-300">
                 Most students who are curious about medicine never get to see it up close. Not because
                 they lack the interest or the grades, but because shadowing has always run on personal
                 connections: a parent who is a physician, a neighbor who can make a call. If you do not
                 already know someone, the door never opens.
               </p>
-              <p className="mt-4 text-lg leading-relaxed text-gray-600 dark:text-slate-400">
+              <p className="mt-4 text-lg leading-relaxed text-gray-700 dark:text-slate-300">
                 Shadow360 exists to open those doors. We partner with real clinical practices, prepare
                 students properly beforehand, and make the whole thing free, so the only thing that
                 decides whether you get to see this world is that you wanted to.
@@ -770,8 +770,8 @@ export function Landing() {
                 It is 74 characters against the heading's 42, so at text-4xl it
                 needs about 1600px — no breakpoint here has that. Matching the
                 size means accepting that it wraps. */}
-            <p className="font-display mt-10 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl lg:text-[2rem] xl:text-4xl dark:text-white">
-              &ldquo;Every student deserves the opportunity to explore a future in healthcare.&rdquo;
+            <p className="font-display mt-10 text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl lg:text-[1.75rem] xl:text-3xl dark:text-white">
+              Every student deserves the opportunity to explore a future in healthcare.
             </p>
           </Reveal>
         </div>
