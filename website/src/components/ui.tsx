@@ -1,4 +1,5 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useId, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /** `lg` is for the site header, where the logo is the brand rather than a
@@ -160,19 +161,50 @@ export function Field({
   onChange?: (value: string) => void;
   name?: string;
 }) {
+  const [shown, setShown] = useState(false);
+  const isPassword = type === 'password';
+  const id = useId();
+
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">{label}</span>
-      <input
-        type={type}
-        name={name}
-        placeholder={placeholder ?? label}
-        defaultValue={defaultValue}
-        value={value}
-        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
-        className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-      />
-    </label>
+    // Not a <label> wrapper any more: the reveal button lives inside the
+    // field, and a button inside a label makes clicking it also focus the
+    // input, which fights the toggle. htmlFor keeps the caption associated.
+    <div className="flex flex-col gap-1.5">
+      <label
+        htmlFor={id}
+        className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400"
+      >
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type={isPassword && shown ? 'text' : type}
+          name={name}
+          placeholder={placeholder ?? label}
+          defaultValue={defaultValue}
+          value={value}
+          onChange={onChange ? (e) => onChange(e.target.value) : undefined}
+          className={`w-full rounded-xl bg-gray-100 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-800 ${
+            isPassword ? 'pr-11' : ''
+          }`}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShown((v) => !v)}
+            // Kept out of the tab order: someone tabbing email -> password ->
+            // submit should not land on a decoration in between.
+            tabIndex={-1}
+            aria-label={shown ? 'Hide password' : 'Show password'}
+            aria-pressed={shown}
+            className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center text-gray-500 transition-colors hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200"
+          >
+            {shown ? <EyeOff size={17} /> : <Eye size={17} />}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
