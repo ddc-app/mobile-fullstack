@@ -574,7 +574,7 @@ export function Landing() {
             a narrow vertical strip once object-cover crops her to fit. */}
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pt-10 pb-12 md:grid-cols-[0.88fr_1.12fr] md:pt-16 md:pb-16">
           <div>
-            <p className="animate-enter mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-5 py-2 text-sm font-bold text-blue-700 sm:text-base dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
+            <p className="animate-enter mb-6 inline-flex max-w-full items-center gap-2 text-sm font-bold tracking-wide text-blue-700 uppercase sm:text-base dark:text-blue-300">
               <BadgeCheck size={17} />
               Free for students
             </p>
@@ -607,7 +607,6 @@ export function Landing() {
               style={{ animationDelay: '200ms' }}
             >
               {[
-                { icon: BadgeCheck, text: 'Free for students' },
                 { icon: MapPin, text: 'Real, in-person opportunities' },
                 { icon: ShieldCheck, text: 'Prepare before you shadow' },
               ].map(({ icon: Icon, text }) => (
