@@ -1,5 +1,5 @@
 import { Check, GraduationCap, Stethoscope, UserCog } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -16,6 +16,14 @@ import {
   updateProfile,
   type FocusCode,
 } from '../lib/api';
+import {
+  guessLevel,
+  LEVELS,
+  SCHOOL_FIELD_LABEL,
+  YEAR_FIELD_LABEL,
+  YEAR_OPTIONS,
+  type EducationLevel,
+} from '../lib/education';
 import { TRACKS, type TrackId } from '../lib/data';
 import { ROLE_HOME, setRole, type Role } from '../lib/session';
 import { clearUser } from '../lib/user';
@@ -173,17 +181,34 @@ export function SignUp() {
   const [school, setSchool] = useState('');
   const [grade, setGrade] = useState('');
   const [dob, setDob] = useState('');
+  const [level, setLevel] = useState<EducationLevel | ''>('');
+  // Once the student picks a level themselves, their choice is never
+  // overridden — the date of birth only fills the likely default.
+  const levelTouched = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const changeDob = (value: string) => {
+    setDob(value);
+    if (!levelTouched.current && value) setLevel(guessLevel(ageFrom(value)));
+  };
+
+  const chooseLevel = (next: EducationLevel) => {
+    levelTouched.current = true;
+    if (next !== level) setGrade(''); // the year choices change with the level
+    setLevel(next);
+  };
 
   const submit = async () => {
     setError(null);
     if (password !== confirm) return setError('Passwords do not match.');
     if (password.length < 8) return setError('Password must be at least 8 characters.');
-    if (!grade) return setError('Please select your grade.');
     if (!dob) return setError('Please enter your date of birth.');
     if (ageFrom(dob) < 13)
       return setError('You must be at least 13 years old to create a shadow360 account.');
+    if (!level) return setError('Please select whether you are in high school or college.');
+    if (!grade)
+      return setError(level === 'high_school' ? 'Please select your grade.' : 'Please select your year.');
     if (!agreed) return setError('Please agree to the Terms to continue.');
 
     setBusy(true);
@@ -193,8 +218,8 @@ export function SignUp() {
         password,
         full_name: `${first} ${last}`.trim(),
         school_name: school,
-        education_level: 'high_school',
-        grade_or_year: parseInt(grade, 10), // '11th Grade' -> 11
+        education_level: level,
+        grade_or_year: parseInt(grade, 10),
         dob,
       });
       setToken(access_token, refresh_token ?? null);
@@ -220,13 +245,12 @@ export function SignUp() {
           <Field label="Password" type="password" value={password} onChange={setPassword} />
           <Field label="Confirm Password" type="password" value={confirm} onChange={setConfirm} />
         </div>
-        <Field label="School Name" value={school} onChange={setSchool} />
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Date of Birth</span>
           <input
             type="date"
             value={dob}
-            onChange={(e) => setDob(e.target.value)}
+            onChange={(e) => changeDob(e.target.value)}
             min="1920-01-01"
             max={yearsAgoISO(13)}
             className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
@@ -235,16 +259,46 @@ export function SignUp() {
             Used to check whether a parent or guardian consent form is needed.
           </span>
         </label>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">I am a</span>
+          <div className="grid grid-cols-2 gap-2">
+            {LEVELS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => chooseLevel(opt.value)}
+                className={`rounded-xl border-2 px-4 py-3 text-sm font-semibold transition-colors ${
+                  level === opt.value
+                    ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                    : 'border-transparent bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <Field
+          label={level ? SCHOOL_FIELD_LABEL[level] : 'School Name'}
+          value={school}
+          onChange={setSchool}
+        />
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Grade</span>
+          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">
+            {level ? YEAR_FIELD_LABEL[level] : 'Grade'}
+          </span>
           <select
             value={grade}
             onChange={(e) => setGrade(e.target.value)}
             className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
           >
-            <option value="">Select grade</option>
-            {['9th Grade', '10th Grade', '11th Grade', '12th Grade'].map((g) => (
-              <option key={g}>{g}</option>
+            <option value="">
+              {level === 'undergraduate' ? 'Select year' : 'Select grade'}
+            </option>
+            {YEAR_OPTIONS[level || 'high_school'].map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
             ))}
           </select>
         </label>

@@ -258,6 +258,7 @@ export function getMe(): Promise<Me> {
 export function updateProfile(fields: {
   full_name?: string;
   school_name?: string;
+  education_level?: 'high_school' | 'undergraduate';
   grade_or_year?: number;
   parent_name?: string;
   parent_email?: string;

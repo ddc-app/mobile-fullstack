@@ -5,6 +5,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Av, Btn, Card, PageTitle, ProgressBar, SectionLabel, Tag } from '../components/ui';
 import { ACADEMY_MODULES, useAcademyProgress } from '../lib/academy';
 import { TRACKS } from '../lib/data';
+import {
+  LEVELS,
+  SCHOOL_FIELD_LABEL,
+  YEAR_FIELD_LABEL,
+  YEAR_OPTIONS,
+  type EducationLevel,
+} from '../lib/education';
 import { ALL_HEALTH_REQUIREMENTS, useHealthDocs } from '../lib/health';
 import { loadResult } from '../lib/assessment';
 import {
@@ -180,15 +187,14 @@ function BeforeYourFirstShift() {
   );
 }
 
-const GRADES = ['9th Grade', '10th Grade', '11th Grade', '12th Grade'];
-
 export function EditProfile() {
   const navigate = useNavigate();
   const user = useUser();
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [school, setSchool] = useState('');
-  const [grade, setGrade] = useState('');
+  const [level, setLevel] = useState<EducationLevel | ''>('');
+  const [grade, setGrade] = useState(''); // numeric string: grade 9-12 or college year 1-4
   const [minor, setMinor] = useState(false);
   const [parentName, setParentName] = useState('');
   const [parentEmail, setParentEmail] = useState('');
@@ -202,13 +208,15 @@ export function EditProfile() {
     setFirst(f);
     setLast(rest.join(' '));
     setSchool(user.school);
-    setGrade(user.grade);
   }, [user]);
 
-  // Parent contact lives on the full profile, not the cached identity.
+  // Level, year, and parent contact live on the full profile, not the
+  // cached identity.
   useEffect(() => {
     getMe()
       .then((me) => {
+        setLevel((me.profile?.education_level as EducationLevel) ?? '');
+        setGrade(me.profile?.grade_or_year ? String(me.profile.grade_or_year) : '');
         setMinor(me.profile?.is_minor ?? false);
         setParentName(me.profile?.parent_name ?? '');
         setParentEmail(me.profile?.parent_email ?? '');
@@ -216,14 +224,22 @@ export function EditProfile() {
       .catch(() => undefined);
   }, []);
 
+  const chooseLevel = (next: EducationLevel) => {
+    if (next !== level) setGrade(''); // a grade number isn't a college year
+    setLevel(next);
+  };
+
   const save = async () => {
     setError(null);
+    if (level && !grade)
+      return setError(level === 'high_school' ? 'Please select your grade.' : 'Please select your year.');
     setBusy(true);
     try {
       const gradeNum = parseInt(grade, 10);
       await updateProfile({
         full_name: `${first} ${last}`.trim(),
         school_name: school.trim() || undefined,
+        education_level: level || undefined,
         grade_or_year: Number.isNaN(gradeNum) ? undefined : gradeNum,
         parent_name: minor && parentName.trim() ? parentName.trim() : undefined,
         parent_email: minor && parentEmail.trim() ? parentEmail.trim() : undefined,
@@ -259,19 +275,47 @@ export function EditProfile() {
             <input value={last} onChange={(e) => setLast(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
           </label>
         </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">I am a</span>
+          <div className="grid grid-cols-2 gap-2">
+            {LEVELS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => chooseLevel(opt.value)}
+                className={`rounded-xl border-2 px-4 py-3 text-sm font-semibold transition-colors ${
+                  level === opt.value
+                    ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                    : 'border-transparent bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">School Name</span>
+          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">
+            {level ? SCHOOL_FIELD_LABEL[level] : 'School Name'}
+          </span>
           <input value={school} onChange={(e) => setSchool(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Grade</span>
+          <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">
+            {level ? YEAR_FIELD_LABEL[level] : 'Grade'}
+          </span>
           <select
             value={grade}
             onChange={(e) => setGrade(e.target.value)}
             className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500"
           >
-            {GRADES.map((g) => (
-              <option key={g}>{g}</option>
+            <option value="">
+              {level === 'undergraduate' ? 'Select year' : 'Select grade'}
+            </option>
+            {YEAR_OPTIONS[level || 'high_school'].map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
             ))}
           </select>
         </label>

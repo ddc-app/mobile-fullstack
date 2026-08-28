@@ -36,9 +36,11 @@ const initialsOf = (name: string) =>
     .join('')
     .toUpperCase() || '?';
 
+const COLLEGE_YEARS = ['First Year', 'Second Year', 'Third Year', 'Fourth Year', 'Fifth Year'];
+
 function gradeLabel(level: string | null | undefined, n: number | null | undefined): string {
   if (!n) return '';
-  if (level === 'undergraduate') return `Year ${n}`;
+  if (level === 'undergraduate') return `College ${COLLEGE_YEARS[n - 1] ?? `Year ${n}`}`;
   const suffix = n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
   return `${n}${suffix} Grade`;
 }
