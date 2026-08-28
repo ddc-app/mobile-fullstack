@@ -36,7 +36,10 @@ export interface Account {
   email: string;
   role: string; // student | mentor | admin
   school: string;
-  grade: string; // display label, e.g. "11th Grade" or "Year 2"
+  grade: string; // display label, e.g. "11th Grade" or "College Second Year"
+  /** Raw values behind `grade` — what the edit form round-trips. */
+  educationLevel: string;
+  gradeOrYear: number | null;
   emailVerified: boolean;
   /** Server-computed from DOB — drives the parent/guardian steps. */
   minor: boolean;
@@ -66,9 +69,11 @@ const initialsOf = (name: string) =>
     .join('')
     .toUpperCase() || '?';
 
+const COLLEGE_YEARS = ['First Year', 'Second Year', 'Third Year', 'Fourth Year', 'Fifth Year'];
+
 function gradeLabel(level: string | null | undefined, n: number | null | undefined): string {
   if (!n) return '';
-  if (level === 'undergraduate') return `Year ${n}`;
+  if (level === 'undergraduate') return `College ${COLLEGE_YEARS[n - 1] ?? `Year ${n}`}`;
   const suffix = n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
   return `${n}${suffix} Grade`;
 }
@@ -82,6 +87,8 @@ function toAccount(me: Me): Account {
     role: me.user.role,
     school: me.profile?.school ?? '',
     grade: gradeLabel(me.profile?.education_level, me.profile?.grade_or_year),
+    educationLevel: me.profile?.education_level ?? '',
+    gradeOrYear: me.profile?.grade_or_year ?? null,
     emailVerified: me.user.email_verified,
     minor: me.profile?.is_minor ?? false,
     parentName: me.profile?.parent_name ?? '',

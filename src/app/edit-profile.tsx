@@ -5,9 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Av, BackHeader, Btn, Field, SectionLabel } from '@/components/ui';
 import { primeAccount, useAccount } from '@/constants/account-store';
+import {
+  LEVELS,
+  SCHOOL_FIELD_LABEL,
+  YEAR_FIELD_LABEL,
+  YEAR_OPTIONS,
+  type EducationLevel,
+} from '@/constants/education';
 import { ApiError, updateProfile } from '@/lib/api';
-
-const GRADES = ['9th Grade', '10th Grade', '11th Grade', '12th Grade'];
 
 export default function EditProfileScreen() {
   const router = useRouter();
@@ -16,7 +21,8 @@ export default function EditProfileScreen() {
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [school, setSchool] = useState('');
-  const [grade, setGrade] = useState('');
+  const [level, setLevel] = useState<EducationLevel | ''>('');
+  const [grade, setGrade] = useState<number | null>(null);
   const [gradeOpen, setGradeOpen] = useState(false);
   // Parent contact only exists for minors — same gate the website's EditProfile
   // applies, from the SERVER-computed `profile.is_minor`.
@@ -33,20 +39,29 @@ export default function EditProfileScreen() {
     setFirst(f);
     setLast(rest.join(' '));
     setSchool(account.school);
-    setGrade(account.grade);
+    setLevel((account.educationLevel as EducationLevel) || '');
+    setGrade(account.gradeOrYear);
     setParentName(account.parentName);
     setParentEmail(account.parentEmail);
   }, [account]);
 
+  const chooseLevel = (next: EducationLevel) => {
+    if (next !== level) setGrade(null); // a grade number isn't a college year
+    setLevel(next);
+    setGradeOpen(false);
+  };
+
   const save = async () => {
     setError(null);
+    if (level && !grade)
+      return setError(level === 'high_school' ? 'Please select your grade.' : 'Please select your year.');
     setBusy(true);
     try {
-      const gradeNum = parseInt(grade, 10); // '11th Grade' -> 11
       const me = await updateProfile({
         full_name: `${first} ${last}`.trim(),
         school_name: school.trim() || undefined,
-        grade_or_year: Number.isNaN(gradeNum) ? undefined : gradeNum,
+        education_level: level || undefined,
+        grade_or_year: grade ?? undefined,
         parent_name: minor && parentName.trim() ? parentName.trim() : undefined,
         parent_email: minor && parentEmail.trim() ? parentEmail.trim() : undefined,
       });
@@ -73,26 +88,59 @@ export default function EditProfileScreen() {
         </View>
         <Field label="First Name" value={first} onChangeText={setFirst} />
         <Field label="Last Name" value={last} onChangeText={setLast} />
-        <Field label="School Name" value={school} onChangeText={setSchool} />
         <View className="gap-1.5">
-          <Text className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">Grade</Text>
+          <Text className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">I am a</Text>
+          <View className="flex-row gap-2">
+            {LEVELS.map((opt) => (
+              <Pressable
+                key={opt.value}
+                className={`flex-1 items-center rounded-xl border-2 px-3 py-3 ${
+                  level === opt.value
+                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40'
+                    : 'border-transparent bg-gray-100 dark:bg-slate-800'
+                }`}
+                onPress={() => chooseLevel(opt.value)}
+              >
+                <Text
+                  className={`text-center text-sm font-semibold ${
+                    level === opt.value
+                      ? 'text-blue-700 dark:text-blue-300'
+                      : 'text-gray-600 dark:text-slate-400'
+                  }`}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        <Field
+          label={level ? SCHOOL_FIELD_LABEL[level] : 'School Name'}
+          value={school}
+          onChangeText={setSchool}
+        />
+        <View className="gap-1.5">
+          <Text className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">
+            {level ? YEAR_FIELD_LABEL[level] : 'Grade'}
+          </Text>
           <Pressable className="rounded-xl bg-gray-100 px-4 py-3 dark:bg-slate-800" onPress={() => setGradeOpen((o) => !o)}>
             <Text className={`text-sm ${grade ? 'text-gray-900 dark:text-slate-100' : 'text-gray-400 dark:text-slate-500'}`}>
-              {grade || 'Select grade'}
+              {YEAR_OPTIONS[level || 'high_school'].find((o) => o.value === grade)?.label ??
+                (level === 'undergraduate' ? 'Select year' : 'Select grade')}
             </Text>
           </Pressable>
           {gradeOpen && (
             <View className="overflow-hidden rounded-xl border border-gray-200 dark:border-slate-700">
-              {GRADES.map((g, i) => (
+              {YEAR_OPTIONS[level || 'high_school'].map((o, i, all) => (
                 <Pressable
-                  key={g}
-                  className={`px-4 py-3 ${i < GRADES.length - 1 ? 'border-b border-gray-200 dark:border-slate-700' : ''}`}
+                  key={o.value}
+                  className={`px-4 py-3 ${i < all.length - 1 ? 'border-b border-gray-200 dark:border-slate-700' : ''}`}
                   onPress={() => {
-                    setGrade(g);
+                    setGrade(o.value);
                     setGradeOpen(false);
                   }}
                 >
-                  <Text className="text-sm text-gray-900 dark:text-slate-100">{g}</Text>
+                  <Text className="text-sm text-gray-900 dark:text-slate-100">{o.label}</Text>
                 </Pressable>
               ))}
             </View>
