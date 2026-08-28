@@ -180,14 +180,16 @@ export default function ExploreScreen() {
           {EXPERIENCES.map((e) => {
             const active = tier === e.id;
             return (
-              <View key={e.id} className="relative">
-                {/* The "you are here" bubble: a soft halo in the tier's own
-                    color, sitting behind the active box. */}
-                <View
-                  pointerEvents="none"
-                  className={`absolute -inset-2 rounded-3xl ${e.bg} ${active ? 'opacity-100' : 'opacity-0'}`}
-                />
-                <Pressable
+              <View key={e.id}>
+                <View className="relative">
+                  {/* The "you are here" bubble: a soft halo in the tier's own
+                      color, sitting behind the active box (and only the box —
+                      not the shifts list that opens beneath it). */}
+                  <View
+                    pointerEvents="none"
+                    className={`absolute -inset-2 rounded-3xl ${e.bg} ${active ? 'opacity-100' : 'opacity-0'}`}
+                  />
+                  <Pressable
                   onPress={() => setTier((t) => (t === e.id ? null : e.id))}
                   className={`rounded-2xl border bg-white p-4 shadow-sm dark:bg-slate-900 ${
                     active ? 'border-2 border-blue-600' : 'border-gray-100 dark:border-slate-800'
@@ -207,47 +209,50 @@ export default function ExploreScreen() {
                     {active ? 'Hide shifts' : 'View shifts'}
                   </Text>
                 </Pressable>
+                </View>
+
+                {/* The open tier's shifts sit INSIDE its slot, directly under
+                    the tapped card — not appended after the whole tier list. */}
+                {active && (
+                  <View className="mt-4">
+                    <SectionLabel>{tierName} shifts</SectionLabel>
+                    {load === 'loading' ? (
+                      <Card>
+                        <Text className="text-sm text-gray-500 dark:text-slate-400">Loading…</Text>
+                      </Card>
+                    ) : load === 'error' ? (
+                      <Card>
+                        <Text className="text-sm text-gray-500 dark:text-slate-400">
+                          Could not load shifts. Check your connection and{' '}
+                          <Text
+                            className="font-bold text-blue-600 underline dark:text-blue-400"
+                            onPress={() => void refreshShifts()}
+                          >
+                            try again
+                          </Text>
+                          .
+                        </Text>
+                      </Card>
+                    ) : shown.length === 0 ? (
+                      <Card>
+                        <Text className="text-sm text-gray-500 dark:text-slate-400">
+                          No {tierName.toLowerCase()} shifts are open right now — check back soon,
+                          new ones post all the time.
+                        </Text>
+                      </Card>
+                    ) : (
+                      <View className="gap-3">
+                        {shown.map((s) => (
+                          <ShiftCard key={s.id} shift={s} />
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                )}
               </View>
             );
           })}
         </View>
-
-        {tier !== null && (
-          <View>
-            <SectionLabel>{tierName} shifts</SectionLabel>
-            {load === 'loading' ? (
-              <Card>
-                <Text className="text-sm text-gray-500 dark:text-slate-400">Loading…</Text>
-              </Card>
-            ) : load === 'error' ? (
-              <Card>
-                <Text className="text-sm text-gray-500 dark:text-slate-400">
-                  Could not load shifts. Check your connection and{' '}
-                  <Text
-                    className="font-bold text-blue-600 underline dark:text-blue-400"
-                    onPress={() => void refreshShifts()}
-                  >
-                    try again
-                  </Text>
-                  .
-                </Text>
-              </Card>
-            ) : shown.length === 0 ? (
-              <Card>
-                <Text className="text-sm text-gray-500 dark:text-slate-400">
-                  No {tierName.toLowerCase()} shifts are open right now — check back soon, new ones
-                  post all the time.
-                </Text>
-              </Card>
-            ) : (
-              <View className="gap-3">
-                {shown.map((s) => (
-                  <ShiftCard key={s.id} shift={s} />
-                ))}
-              </View>
-            )}
-          </View>
-        )}
       </ScrollView>
 
       {/* The schedule toggle floats over everything — one tap away whether or
