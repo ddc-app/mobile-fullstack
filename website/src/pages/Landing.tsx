@@ -18,6 +18,10 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 
 import heroStudent from '../assets/hero-student.png';
+import logoDdc from '../assets/logos/ddc_logo_final.png.webp';
+import logoNortheastEndoscopy from '../assets/logos/ne.png';
+import logoNhpSurgery from '../assets/logos/nhpelogo.png';
+import logoNortheastPrimary from '../assets/logos/northeast_primary_care_white_bg.png';
 import { PublicFooter, PublicHeader } from '../components/PublicNav';
 import { Reveal } from '../components/Reveal';
 import { CAREER_PATHS } from '../lib/careerPaths';
@@ -497,6 +501,15 @@ const HERO_STEPS = [
   },
 ];
 
+/** The practices students actually shadow at — each logo links to the
+ *  practice's own site, because "verified partner" should be checkable. */
+const PARTNERS = [
+  { name: 'Digestive Disease Care', logo: logoDdc, url: 'https://digestivediseasecare.com/' },
+  { name: 'Northeast Endoscopy', logo: logoNortheastEndoscopy, url: 'https://northeastendoscopyny.com/' },
+  { name: 'NHP Surgery Center', logo: logoNhpSurgery, url: 'https://nhpsurgerycenter.com/' },
+  { name: 'Northeast Primary Care', logo: logoNortheastPrimary, url: 'https://northeastprimarycare.com/' },
+];
+
 // The nine Readiness Academy modules, as students meet them.
 const ACADEMY_TOPICS = [
   { label: 'HIPAA & Privacy', icon: ShieldCheck },
@@ -588,7 +601,14 @@ export function Landing() {
             </h1>
 
             <p
-              className="font-display animate-enter mt-6 max-w-lg text-xl leading-snug font-bold tracking-tight text-gray-900 md:text-2xl dark:text-white"
+              className="animate-enter mt-4 text-base font-bold text-blue-600 md:text-lg dark:text-blue-400"
+              style={{ animationDelay: '120ms' }}
+            >
+              Real clinical experiences. Verified partner sites.
+            </p>
+
+            <p
+              className="font-display animate-enter mt-4 max-w-lg text-xl leading-snug font-bold tracking-tight text-gray-900 md:text-2xl dark:text-white"
               style={{ animationDelay: '140ms' }}
             >
               Healthcare shadowing shouldn&apos;t depend on{' '}
@@ -628,7 +648,7 @@ export function Landing() {
                 to={exploreHref}
                 className="inline-flex max-w-full items-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:-translate-y-0.5 hover:bg-blue-700 sm:px-8 sm:py-4 sm:text-base"
               >
-                <Search size={18} /> Find Shadowing Opportunities
+                <Search size={18} /> Explore Shadowing Opportunities
               </Link>
               <a
                 href="#how"
@@ -637,6 +657,12 @@ export function Landing() {
                 How It Works
               </a>
             </div>
+            <p
+              className="animate-enter mt-3 text-sm text-gray-500 dark:text-slate-400"
+              style={{ animationDelay: '260ms' }}
+            >
+              Explore careers, complete preparation modules, and unlock clinical experiences.
+            </p>
           </div>
 
           {/* The student, with the journey stepping away from her: a ring node
@@ -979,6 +1005,40 @@ export function Landing() {
         </div>
       </section>
 
+      {/* Partner practices — the logos behind "verified partner sites". */}
+      <section id="partners" className="pt-8 pb-10">
+        <div className="mx-auto max-w-6xl px-6">
+          <Reveal>
+            <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
+              Our Partner Practices
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-gray-600 dark:text-slate-300">
+              Real medical practices where shadow360 students shadow. Tap a logo to visit them.
+            </p>
+          </Reveal>
+          <div className="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {PARTNERS.map((p, i) => (
+              <Reveal key={p.name} delay={i * 70}>
+                <a
+                  href={p.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={p.name}
+                  className="flex h-28 items-center justify-center rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-gray-200 hover:shadow-lg dark:border-slate-300/20 dark:hover:shadow-white/10"
+                >
+                  <img
+                    src={p.logo}
+                    alt={`${p.name} logo`}
+                    className="max-h-full max-w-full object-contain"
+                    loading="lazy"
+                  />
+                </a>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Student voice */}
       <section id="stories" className="pt-3 pb-10">
         {/* No heading: the quotation mark and the attribution already say what
@@ -1004,6 +1064,53 @@ export function Landing() {
             >
               Read more student stories <ArrowRight size={15} />
             </Link>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Parents: FAQ */}
+      <section className="py-10">
+        <div className="mx-auto max-w-4xl px-6">
+          <Reveal>
+            <Link
+              to="/parent-faq"
+              className="group flex items-center gap-5 rounded-3xl border border-gray-100 bg-white p-7 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-white/10"
+            >
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+                <Users size={26} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                  Parents: have questions?
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-slate-300">
+                  What shadow360 is, how experiences work, consent, safety, and what you can see.
+                </p>
+              </div>
+              <ArrowRight
+                size={20}
+                className="shrink-0 text-blue-600 transition-transform group-hover:translate-x-0.5 dark:text-blue-400"
+              />
+            </Link>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Why shadow360 — the closing thought. */}
+      <section className="py-10">
+        <div className="mx-auto max-w-3xl px-6 text-center">
+          <Reveal>
+            <h2 className="font-display text-3xl leading-snug font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
+              Give them the opportunity to explore before they have to decide.
+            </h2>
+            <p className="mt-5 text-lg leading-relaxed text-gray-600 dark:text-slate-300">
+              Shadow360 helps students gain real-world exposure, understand their options, and make
+              more informed decisions about their future in healthcare.
+            </p>
+            <p className="mt-4 text-lg leading-relaxed text-gray-600 dark:text-slate-300">
+              Build the next generation of healthcare professionals without managing spreadsheets,
+              emails, training modules, and shadowing logs manually.
+            </p>
           </Reveal>
         </div>
       </section>

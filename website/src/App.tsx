@@ -45,6 +45,7 @@ import {
 import { Testimonials } from './pages/Testimonials';
 import { Support } from './pages/Support';
 import { Faq } from './pages/Faq';
+import { ParentFaq } from './pages/ParentFaq';
 import { About } from './pages/About';
 
 export default function App() {
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="/testimonials" element={<Testimonials />} />
         <Route path="/support" element={<Support />} />
         <Route path="/faq" element={<Faq />} />
+        <Route path="/parent-faq" element={<ParentFaq />} />
         <Route path="/about" element={<About />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />

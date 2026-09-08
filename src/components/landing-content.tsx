@@ -16,7 +16,7 @@ import {
   Users,
 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { Animated, Image, Linking, Pressable, Text, View } from 'react-native';
 
 import { Logo } from '@/components/ui';
 import { CAREER_PATHS } from '@/constants/career-paths';
@@ -93,6 +93,15 @@ const FEATURES = [
   { icon: Stethoscope, title: 'Shadow real professionals', text: 'Gain firsthand experience through supervised clinical shadowing in real healthcare settings.', chip: 'bg-emerald-50 dark:bg-emerald-950/50', tint: '#059669' },
   { icon: Users, title: 'Connect with Mentors', text: 'Get practical guidance and answers directly from experienced healthcare professionals.', chip: 'bg-amber-50 dark:bg-amber-950/50', tint: '#d97706' },
   { icon: MessageCircle, title: 'AI Career Advisor', text: 'Receive personalized, on-demand guidance tailored to your interests, goals, and progress.', chip: 'bg-violet-50 dark:bg-violet-950/50', tint: '#7c3aed' },
+];
+
+/** The practices students actually shadow at — each logo opens the
+ *  practice's own site, because "verified partner" should be checkable. */
+const PARTNERS = [
+  { name: 'Digestive Disease Care', logo: require('../../assets/logos/ddc_logo_final.png.webp'), url: 'https://digestivediseasecare.com/' },
+  { name: 'Northeast Endoscopy', logo: require('../../assets/logos/ne.png'), url: 'https://northeastendoscopyny.com/' },
+  { name: 'NHP Surgery Center', logo: require('../../assets/logos/nhpelogo.png'), url: 'https://nhpsurgerycenter.com/' },
+  { name: 'Northeast Primary Care', logo: require('../../assets/logos/northeast_primary_care_white_bg.png'), url: 'https://northeastprimarycare.com/' },
 ];
 
 const STEPS = [
@@ -244,6 +253,28 @@ export function LandingContent() {
             Why I chose shadow360: a student&apos;s story
           </Text>
           <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</Text>
+        </View>
+      </View>
+
+      {/* Partner practices — the logos behind "verified partner sites". */}
+      <View className="bg-canvas px-6 py-14 dark:bg-slate-900/50">
+        <Text className="font-display text-center text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+          Our Partner Practices
+        </Text>
+        <Text className="mx-auto mt-3 max-w-xs text-center text-sm text-gray-500 dark:text-slate-400">
+          Real medical practices where shadow360 students shadow. Tap a logo to visit them.
+        </Text>
+        <View className="mt-8 flex-row flex-wrap justify-between gap-y-4">
+          {PARTNERS.map((p) => (
+            <Pressable
+              key={p.name}
+              onPress={() => void Linking.openURL(p.url)}
+              accessibilityLabel={`Visit ${p.name}`}
+              className="h-24 w-[48.5%] items-center justify-center rounded-2xl border border-gray-100 bg-white p-4 active:opacity-70 dark:border-slate-300/20"
+            >
+              <Image source={p.logo} resizeMode="contain" className="h-full w-full" />
+            </Pressable>
+          ))}
         </View>
       </View>
 

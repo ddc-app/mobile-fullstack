@@ -172,6 +172,11 @@ export function PublicFooter() {
                 </Link>
               </li>
               <li>
+                <Link to="/parent-faq" className="transition-colors hover:text-gray-900 dark:hover:text-white">
+                  FAQ for Parents
+                </Link>
+              </li>
+              <li>
                 <Link to="/support" className="transition-colors hover:text-gray-900 dark:hover:text-white">
                   Help &amp; support
                 </Link>
@@ -239,7 +244,7 @@ export function PublicFooter() {
         </div>
 
         <p className="mt-12 border-t border-gray-100/70 pt-6 text-xs text-gray-400 dark:border-white/8 dark:text-slate-500">
-          © 2026 shadow360 · Expanding access to healthcare shadowing opportunities.
+          © 2026 shadow360 · Built for the next generation of healthcare professionals.
         </p>
       </div>
     </footer>
