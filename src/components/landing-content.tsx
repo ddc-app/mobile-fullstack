@@ -7,8 +7,6 @@
 import { useRouter } from 'expo-router';
 import {
   BookOpen,
-  Calendar,
-  HeartPulse,
   MessageCircle,
   Play,
   Sparkles,
@@ -91,16 +89,16 @@ const STATS = [
 ];
 
 const FEATURES = [
-  { icon: BookOpen, title: 'Learn the fundamentals', text: 'Bite-sized modules checked by real clinicians. No 40-page PDFs, we promise.', chip: 'bg-blue-50 dark:bg-blue-950/50', tint: '#2563eb' },
-  { icon: Stethoscope, title: 'Shadow real professionals', text: 'Real shifts at real hospitals. Check in on-site, log hours, collect stories.', chip: 'bg-emerald-50 dark:bg-emerald-950/50', tint: '#059669' },
-  { icon: Users, title: 'Ask actual humans', text: 'Mentors who do the job answer the questions Google can’t.', chip: 'bg-amber-50 dark:bg-amber-950/50', tint: '#d97706' },
-  { icon: MessageCircle, title: 'AI Career Advisor', text: 'A 24/7 advisor that knows your progress and never judges a 2am question.', chip: 'bg-violet-50 dark:bg-violet-950/50', tint: '#7c3aed' },
+  { icon: BookOpen, title: 'Learn the fundamentals', text: 'Build essential knowledge through concise, clinician-reviewed learning modules.', chip: 'bg-blue-50 dark:bg-blue-950/50', tint: '#2563eb' },
+  { icon: Stethoscope, title: 'Shadow real professionals', text: 'Gain firsthand experience through supervised clinical shadowing in real healthcare settings.', chip: 'bg-emerald-50 dark:bg-emerald-950/50', tint: '#059669' },
+  { icon: Users, title: 'Connect with Mentors', text: 'Get practical guidance and answers directly from experienced healthcare professionals.', chip: 'bg-amber-50 dark:bg-amber-950/50', tint: '#d97706' },
+  { icon: MessageCircle, title: 'AI Career Advisor', text: 'Receive personalized, on-demand guidance tailored to your interests, goals, and progress.', chip: 'bg-violet-50 dark:bg-violet-950/50', tint: '#7c3aed' },
 ];
 
 const STEPS = [
-  { n: '01', title: 'Pick your path', text: 'Doctor, nurse, PA, medical assistant, technician, or health IT/data. Not sure? That’s literally what we’re for.' },
-  { n: '02', title: 'Learn, then unlock', text: 'Short lessons and quizzes unlock real shadowing opportunities that match your level.' },
-  { n: '03', title: 'Build proof it happened', text: 'Shifts, reflections, and letters of recommendation stack into a portfolio colleges can see.' },
+  { n: '01', title: 'Pick your path', text: 'Explore careers in medicine, nursing, PA, medical assisting, healthcare technology, and more. Not sure where you fit? We’ll help you find the right path.' },
+  { n: '02', title: 'Learn, then unlock', text: 'Complete short lessons and quizzes to unlock real-world shadowing opportunities matched to your interests and experience level.' },
+  { n: '03', title: 'Build your portfolio', text: 'Track shadowing experiences, reflections, and letters of recommendation in one portfolio you can use for college and future applications.' },
 ];
 
 export function LandingContent() {
@@ -125,51 +123,22 @@ export function LandingContent() {
           </Text>
           ?{'\n'}Start here.
         </Text>
-        <Text className="mt-5 text-base leading-relaxed text-slate-300">
+        <Text className="mt-3 text-base font-bold text-blue-300">
+          Real clinical experiences. Verified partner sites.
+        </Text>
+        <Text className="mt-4 text-base leading-relaxed text-slate-300">
           Learn the fundamentals, shadow real professionals at real hospitals, and build a portfolio that opens
           doors, all before you graduate.
         </Text>
 
-        <View className="mt-7 gap-3">
-          <LightBtn label="Get Started" onPress={() => router.push('/sign-up')} />
-          <Pressable
-            onPress={() => router.push('/log-in')}
-            className="items-center rounded-2xl border border-white/20 py-3.5 active:bg-white/5"
-          >
-            <Text className="text-sm font-bold text-white">Log In</Text>
+        <View className="mt-7 gap-2.5">
+          <LightBtn label="Explore Shadowing Opportunities" onPress={() => router.push('/sign-up')} />
+          <Text className="text-center text-xs leading-relaxed text-slate-400">
+            Explore careers, complete preparation modules, and unlock clinical experiences.
+          </Text>
+          <Pressable onPress={() => router.push('/log-in')} className="mt-1 self-center px-4 py-1.5 active:opacity-70">
+            <Text className="text-sm font-bold text-white underline">Log In</Text>
           </Pressable>
-        </View>
-
-        {/* Floating app preview cards */}
-        <View className="mt-9 gap-4">
-          <View className="rounded-2xl bg-white p-5 shadow-lg">
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="text-sm font-bold text-gray-900">ER Shadow Shift</Text>
-                <Text className="text-xs text-gray-500">St. Mary&apos;s Medical Center</Text>
-              </View>
-              <View className="rounded-full bg-emerald-50 px-2.5 py-1">
-                <Text className="text-xs font-semibold text-emerald-600">Confirmed</Text>
-              </View>
-            </View>
-            <View className="mt-3 flex-row gap-4">
-              <View className="flex-row items-center gap-1">
-                <Calendar size={11} color="#9ca3af" />
-                <Text className="text-xs text-gray-400">Jul 15</Text>
-              </View>
-              <View className="flex-row items-center gap-1">
-                <HeartPulse size={11} color="#9ca3af" />
-                <Text className="text-xs text-gray-400">Emergency</Text>
-              </View>
-            </View>
-          </View>
-          <View className="rounded-2xl bg-white p-5 shadow-lg">
-            <Text className="text-xs font-bold text-blue-600">🏆 Achievement Unlocked</Text>
-            <Text className="mt-1 text-sm font-semibold text-gray-900">Doctor Track, Module 1 Complete</Text>
-            <View className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100">
-              <View className="h-2 w-[72%] rounded-full bg-blue-600" />
-            </View>
-          </View>
         </View>
       </View>
 
@@ -278,19 +247,55 @@ export function LandingContent() {
         </View>
       </View>
 
-      {/* Get started CTA */}
+      {/* Parents: FAQ */}
       <View className="px-6 pb-14">
+        <Pressable
+          onPress={() => router.push('/parent-faq')}
+          className="flex-row items-center gap-4 rounded-3xl border-2 border-gray-100 bg-white p-6 active:bg-gray-50 dark:border-slate-800 dark:bg-slate-900 dark:active:bg-slate-800"
+        >
+          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50">
+            <Users size={20} color="#2563eb" />
+          </View>
+          <View className="flex-1">
+            <Text className="font-display font-bold text-gray-900 dark:text-white">
+              Parents: have questions?
+            </Text>
+            <Text className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">
+              What shadow360 is, how experiences work, consent, safety, and what you can see.
+            </Text>
+          </View>
+          <Text className="text-lg font-bold text-blue-600 dark:text-blue-400">›</Text>
+        </Pressable>
+      </View>
+
+      {/* Why shadow360 */}
+      <View className="bg-canvas px-6 py-14 dark:bg-slate-900/50">
+        <Text className="font-display text-center text-2xl leading-snug font-extrabold tracking-tight text-gray-900 dark:text-white">
+          Give them the opportunity to explore before they have to decide.
+        </Text>
+        <Text className="mt-4 text-center text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+          Shadow360 helps students gain real-world exposure, understand their options, and make more informed
+          decisions about their future in healthcare.
+        </Text>
+        <Text className="mt-3 text-center text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+          Build the next generation of healthcare professionals without managing spreadsheets, emails, training
+          modules, and shadowing logs manually.
+        </Text>
+      </View>
+
+      {/* Get started CTA */}
+      <View className="px-6 py-14">
         <View className="overflow-hidden rounded-[2rem] bg-[#0B1220] p-8">
           <View pointerEvents="none" className="absolute -top-10 right-0 h-40 w-40 rounded-full bg-blue-600/25" />
           <View className="mb-3 flex-row items-center gap-2 self-start rounded-full border border-white/15 bg-white/5 px-4 py-1.5">
             <Sparkles size={13} color="#ffffff" />
             <Text className="text-xs font-bold tracking-widest text-white">GET STARTED</Text>
           </View>
-          <Text className="font-display text-2xl font-extrabold tracking-tight text-white">
-            Take shadow360 with you
+          <Text className="font-display text-2xl leading-snug font-extrabold tracking-tight text-white">
+            Equal access. Real opportunity. A first step into healthcare for every student.
           </Text>
           <Text className="mt-3 leading-relaxed text-slate-300">
-            Check in to shifts on-site, chat with your AI advisor, and log reflections right after your shift.
+            Turn curiosity into reality and begin building tomorrow, today.
           </Text>
           <View className="mt-6 gap-3">
             <LightBtn label="Get Started" onPress={() => router.push('/sign-up')} />
@@ -317,7 +322,7 @@ export function LandingContent() {
           </Pressable>
         </View>
         <Text className="text-xs text-gray-400 dark:text-slate-600">
-          © 2026 shadow360 · Made for future healthcare heroes
+          © 2026 shadow360 · Built for the next generation of healthcare professionals.
         </Text>
       </View>
     </>
