@@ -330,6 +330,9 @@ export function completeModule(code: string): Promise<unknown> {
 
 export interface AttemptQuestion {
   question_id: number;
+  /** Scenario paragraph for situational questions — the prompt alone reads
+   *  as a non sequitur without it ("You should: ..."). */
+  situation?: string | null;
   prompt: string;
   options: string[];
   selected_index: number | null;

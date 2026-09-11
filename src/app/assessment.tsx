@@ -308,6 +308,16 @@ export default function AssessmentScreen() {
 
       <ScrollView contentContainerClassName="gap-3.5 px-5 py-5">
         <Card className="!p-4">
+          {q.situation ? (
+            <View className="mb-3 rounded-xl bg-emerald-50 p-3.5 dark:bg-emerald-950/40">
+              <Text className="text-xs font-extrabold tracking-widest text-emerald-600 uppercase dark:text-emerald-400">
+                Scenario
+              </Text>
+              <Text className="mt-1 text-sm leading-relaxed text-gray-700 dark:text-slate-300">
+                {q.situation}
+              </Text>
+            </View>
+          ) : null}
           <Text className="text-base leading-snug font-extrabold text-gray-900 dark:text-slate-100">{q.prompt}</Text>
           <View className="mt-3 gap-2">
             {q.options.map((opt, idx) => {
