@@ -93,7 +93,15 @@ export function Login() {
         serverRole === 'admin' ? '/admin' : serverRole === 'mentor' ? ROLE_HOME.mentor : '/account',
       );
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Something went wrong. Is the backend running on :8000?');
+      // 401 = wrong credentials; 422 = the email wasn't even email-shaped.
+      // Same remedy for the user either way — say it plainly.
+      setError(
+        e instanceof ApiError
+          ? e.status === 401 || e.status === 422
+            ? 'Incorrect email or password.'
+            : e.message
+          : 'Something went wrong. Is the backend running on :8000?',
+      );
     } finally {
       setBusy(false);
     }

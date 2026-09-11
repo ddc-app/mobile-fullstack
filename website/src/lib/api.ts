@@ -114,7 +114,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data = text ? JSON.parse(text) : null;
   if (!resp.ok) {
     const detail = data?.detail ?? data?.message ?? `Request failed (${resp.status})`;
-    let message = typeof detail === 'string' ? detail : JSON.stringify(detail);
+    // FastAPI validation errors arrive as an array of {loc, msg, type} — show
+    // the human sentences, never raw JSON.
+    let message =
+      typeof detail === 'string'
+        ? detail
+        : Array.isArray(detail)
+          ? detail.map((d: { msg?: string }) => d?.msg).filter(Boolean).join(' ') ||
+            `Request failed (${resp.status})`
+          : JSON.stringify(detail);
     // 500s carry a correlation id — surfacing it is what makes a report traceable.
     if (data?.error_id) message += ` (ref: ${data.error_id})`;
     throw new ApiError(resp.status, message);

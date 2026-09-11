@@ -30,8 +30,14 @@ export default function LogInScreen() {
       setLoggedIn(stayLoggedIn);
       router.replace(me.onboarding.completed ? '/(tabs)/home' : '/onboarding/step-1');
     } catch (e) {
+      // 401 = wrong credentials; 422 = the email wasn't even email-shaped.
+      // Same remedy for the user either way — say it plainly.
       setError(
-        e instanceof ApiError ? e.message : 'Something went wrong. Check your connection and try again.',
+        e instanceof ApiError
+          ? e.status === 401 || e.status === 422
+            ? 'Incorrect email or password.'
+            : e.message
+          : 'Something went wrong. Check your connection and try again.',
       );
     } finally {
       setBusy(false);
