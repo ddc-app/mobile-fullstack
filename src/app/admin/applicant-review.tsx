@@ -1,116 +1,218 @@
-import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+/**
+ * Applications queue: approve or decline pending requests, resend the consent
+ * packet on parked (awaiting-consent) placements. Mirrors the website's
+ * /admin/applications with the same endpoints.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Av, BackHeader, Btn, Tag } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { Av, BackHeader, Card, Tag, statusTone } from '@/components/ui';
+import { formatPickedDates } from '@/constants/dates';
+import {
+  adminSendPacket,
+  ApiError,
+  getAdminApplications,
+  reviewApplication,
+  type AdminApplication,
+} from '@/lib/api';
 
-const SECTIONS = [
-  {
-    label: 'PERSONAL STATEMENT',
-    text: "I've always been drawn to emergency medicine because of its fast-paced environment and the direct impact it has on patients' lives. This shadowing experience will help me understand what that path looks like.",
-  },
-  {
-    label: 'RELEVANT EXPERIENCE',
-    text: 'Volunteered at a local hospital for 6 months. Completed CPR certification. Participated in health science club for 2 years.',
-  },
-  {
-    label: 'WHY THIS OPPORTUNITY',
-    text: "St. Mary's has an excellent reputation for student mentorship and I'm eager to learn from the emergency team specifically.",
-  },
-];
+const FILTERS = [
+  { id: 'pending', label: 'Pending' },
+  { id: 'awaiting_consent', label: 'Awaiting consent' },
+  { id: 'approved', label: 'Approved' },
+  { id: 'all', label: 'All' },
+] as const;
 
-export default function ApplicantReviewScreen() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
+const initialsOf = (name: string) =>
+  name.split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+
+function AppCard({
+  app,
+  onChanged,
+}: {
+  app: AdminApplication;
+  onChanged: (next: AdminApplication) => void;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [showAnswers, setShowAnswers] = useState(false);
+
+  const act = async (fn: () => Promise<AdminApplication>, label: string, doneNote: string) => {
+    setBusy(label);
+    setNote(null);
+    try {
+      onChanged(await fn());
+      setNote(doneNote);
+    } catch (e) {
+      setNote(e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const when = app.shift.requested_dates.length
+    ? formatPickedDates(app.shift.requested_dates)
+    : (app.shift.date ?? 'Date on file');
+
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <BackHeader title="Applicant Review" />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.applicant}>
-          <Av size={52} initials="MT" color={C.amber} />
-          <View style={styles.applicantBody}>
-            <Text style={styles.applicantName}>Maya Thompson</Text>
-            <Text style={styles.applicantSub}>10th Grade · Westside High</Text>
-          </View>
-          <Tag label="Score: 87" bg={C.primaryLight} color={C.primary} />
+    <Card className="!p-5">
+      <View className="flex-row items-center gap-3">
+        <Av initials={initialsOf(app.student.name)} />
+        <View className="flex-1">
+          <Text className="font-display font-bold text-gray-900 dark:text-slate-100">
+            {app.student.name}
+          </Text>
+          <Text className="text-xs text-gray-500 dark:text-slate-400">
+            {app.student.school ?? app.student.email}
+          </Text>
         </View>
-        {SECTIONS.map((s) => (
-          <View key={s.label}>
-            <Text style={styles.sectionLabel}>{s.label}</Text>
-            <Text style={styles.sectionText}>{s.text}</Text>
+        <Tag label={app.status.replace('_', ' ')} tone={statusTone(app.status)} />
+      </View>
+      <Text className="mt-3 text-sm font-semibold text-gray-800 dark:text-slate-200">
+        {app.shift.title}
+      </Text>
+      <Text className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">{when}</Text>
+
+      {app.answers.length > 0 && (
+        <Pressable onPress={() => setShowAnswers((v) => !v)} className="mt-2 active:opacity-70">
+          <Text className="text-xs font-bold text-blue-600 dark:text-blue-400">
+            {showAnswers ? 'Hide answers' : `Answers (${app.answers.length})`}
+          </Text>
+        </Pressable>
+      )}
+      {showAnswers &&
+        app.answers.map((a) => (
+          <View key={a.q} className="mt-2 rounded-xl bg-gray-50 p-3 dark:bg-slate-800/60">
+            <Text className="text-xs font-bold text-gray-500 dark:text-slate-400">{a.q}</Text>
+            <Text className="mt-0.5 text-sm text-gray-800 dark:text-slate-200">{a.a}</Text>
           </View>
         ))}
-      </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={styles.footerBtn}>
-          <Btn label="Decline" variant="danger" onPress={() => router.back()} />
+
+      {note && (
+        <Text className="mt-2 text-xs font-semibold text-gray-600 dark:text-slate-300">{note}</Text>
+      )}
+
+      {app.status === 'pending' && (
+        <View className="mt-4 flex-row gap-2.5">
+          <Pressable
+            disabled={busy !== null}
+            onPress={() =>
+              void act(() => reviewApplication(app.id, 'approve'), 'approve', 'Approved.')
+            }
+            className={`flex-1 items-center rounded-xl bg-blue-600 py-2.5 ${busy ? 'opacity-40' : 'active:opacity-80'}`}
+          >
+            <Text className="text-sm font-bold text-white">
+              {busy === 'approve' ? 'Approving…' : 'Approve'}
+            </Text>
+          </Pressable>
+          <Pressable
+            disabled={busy !== null}
+            onPress={() =>
+              void act(() => reviewApplication(app.id, 'decline'), 'decline', 'Declined.')
+            }
+            className={`flex-1 items-center rounded-xl border border-gray-200 py-2.5 dark:border-slate-700 ${busy ? 'opacity-40' : 'active:opacity-70'}`}
+          >
+            <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
+              {busy === 'decline' ? 'Declining…' : 'Decline'}
+            </Text>
+          </Pressable>
         </View>
-        <View style={styles.footerBtn}>
-          <Btn label="Approve" onPress={() => router.back()} />
-        </View>
-      </View>
-    </View>
+      )}
+
+      {app.status === 'awaiting_consent' && (
+        <Pressable
+          disabled={busy !== null}
+          onPress={() =>
+            void act(
+              () => adminSendPacket(app.id),
+              'packet',
+              'Packet sent — the signing email is on its way.',
+            )
+          }
+          className={`mt-4 items-center rounded-xl bg-blue-600 py-2.5 ${busy ? 'opacity-40' : 'active:opacity-80'}`}
+        >
+          <Text className="text-sm font-bold text-white">
+            {busy === 'packet' ? 'Sending…' : 'Resend consent packet'}
+          </Text>
+        </Pressable>
+      )}
+    </Card>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 20,
-  },
-  applicant: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: C.gray50,
-    borderWidth: 1.5,
-    borderColor: C.gray200,
-  },
-  applicantBody: {
-    flex: 1,
-  },
-  applicantName: {
-    fontWeight: '700',
-    fontSize: 16,
-    color: C.gray900,
-  },
-  applicantSub: {
-    fontSize: 12,
-    color: C.gray500,
-    fontWeight: '500',
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: C.gray400,
-    letterSpacing: 2,
-    marginBottom: 6,
-  },
-  sectionText: {
-    fontSize: 14,
-    color: C.gray700,
-    lineHeight: 22,
-  },
-  footer: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: C.gray200,
-  },
-  footerBtn: {
-    flex: 1,
-  },
-});
+export default function AdminApplicationsScreen() {
+  const insets = useSafeAreaInsets();
+  const [apps, setApps] = useState<AdminApplication[] | null>(null);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('pending');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(
+    () =>
+      getAdminApplications()
+        .then(setApps)
+        .catch(() => setApps((a) => a ?? [])),
+    [],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const shown = (apps ?? []).filter((a) => filter === 'all' || a.status === filter);
+
+  return (
+    <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
+      <BackHeader title="Applications" />
+      <View className="flex-row gap-2 bg-white px-4 py-3 dark:bg-slate-900">
+        {FILTERS.map((f) => (
+          <Pressable
+            key={f.id}
+            onPress={() => setFilter(f.id)}
+            className={`rounded-full px-3 py-1.5 ${filter === f.id ? 'bg-blue-600' : 'bg-gray-100 dark:bg-slate-800'}`}
+          >
+            <Text
+              className={`text-xs font-bold ${filter === f.id ? 'text-white' : 'text-gray-600 dark:text-slate-300'}`}
+            >
+              {f.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <ScrollView
+        contentContainerClassName="gap-3.5 px-5 py-4"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              void load().finally(() => setRefreshing(false));
+            }}
+          />
+        }
+      >
+        {apps === null ? (
+          <Card>
+            <Text className="text-sm text-gray-500 dark:text-slate-400">Loading…</Text>
+          </Card>
+        ) : shown.length === 0 ? (
+          <Card>
+            <Text className="text-sm text-gray-500 dark:text-slate-400">
+              Nothing here right now.
+            </Text>
+          </Card>
+        ) : (
+          shown.map((a) => (
+            <AppCard
+              key={a.id}
+              app={a}
+              onChanged={(next) =>
+                setApps((cur) => (cur ?? []).map((x) => (x.id === next.id ? next : x)))
+              }
+            />
+          ))
+        )}
+      </ScrollView>
+    </View>
+  );
+}

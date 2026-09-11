@@ -1,124 +1,89 @@
+/**
+ * Student questions, program-wide: everything asked to any mentor, so the
+ * program can answer whatever mentors haven't.
+ */
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Av, BackHeader, Tag } from '@/components/ui-kit';
-import { Palette as C } from '@/constants/design';
+import { Av, BackHeader, Card, Tag } from '@/components/ui';
+import { getAdminQuestions, type Question } from '@/lib/api';
 
-const QUESTIONS = [
-  {
-    id: 'jr',
-    name: 'Jordan Rivera',
-    preview: "What's a typical day like for an ER physician?",
-    time: '2h ago',
-    status: 'New',
-    color: C.primary,
-  },
-  {
-    id: 'cv',
-    name: 'Carlos Vega',
-    preview: 'Do I need research experience before applying to med school?',
-    time: '5h ago',
-    status: 'New',
-    color: C.green,
-  },
-  {
-    id: 'aw',
-    name: 'Aisha Williams',
-    preview: 'How do I decide between NP and MD?',
-    time: '1d ago',
-    status: 'Replied',
-    color: C.amber,
-  },
-  {
-    id: 'sp',
-    name: 'Sam Park',
-    preview: 'What specialties offer the best work-life balance?',
-    time: '2d ago',
-    status: 'Replied',
-    color: C.purple,
-  },
-];
+const initialsOf = (name: string) =>
+  name.split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
 
-export default function MentorQuestionsScreen() {
+export default function AdminQuestionsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [rows, setRows] = useState<Question[] | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(
+    () =>
+      getAdminQuestions()
+        .then(setRows)
+        .catch(() => setRows((r) => r ?? [])),
+    [],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const sorted = [...(rows ?? [])].sort((a, b) => Number(!!a.answer) - Number(!!b.answer));
+
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
       <BackHeader title="Student Questions" />
-      <ScrollView style={styles.scroll}>
-        {QUESTIONS.map((q) => (
-          <Pressable
-            key={q.name}
-            style={styles.row}
-            onPress={() => router.push(`/admin/question/${q.id}`)}
-          >
-            <Av
-              size={42}
-              initials={q.name
-                .split(' ')
-                .map((n) => n[0])
-                .join('')}
-              color={q.color}
-            />
-            <View style={styles.rowBody}>
-              <Text style={styles.name}>{q.name}</Text>
-              <Text style={styles.preview} numberOfLines={1}>
-                {q.preview}
-              </Text>
-            </View>
-            <View style={styles.rowRight}>
-              <Text style={styles.time}>{q.time}</Text>
-              <Tag
-                label={q.status}
-                bg={q.status === 'New' ? C.primaryLight : C.gray100}
-                color={q.status === 'New' ? C.primary : C.gray400}
-              />
-            </View>
-          </Pressable>
-        ))}
+      <ScrollView
+        contentContainerClassName="gap-3.5 px-5 py-4"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              void load().finally(() => setRefreshing(false));
+            }}
+          />
+        }
+      >
+        {rows === null ? (
+          <Card>
+            <Text className="text-sm text-gray-500 dark:text-slate-400">Loading…</Text>
+          </Card>
+        ) : sorted.length === 0 ? (
+          <Card>
+            <Text className="text-sm text-gray-500 dark:text-slate-400">No questions yet.</Text>
+          </Card>
+        ) : (
+          sorted.map((q) => (
+            <Pressable key={q.id} onPress={() => router.push(`/admin/question/${q.id}`)}>
+              <Card className="!p-5">
+                <View className="flex-row items-center gap-3">
+                  <Av initials={initialsOf(q.student_name ?? '?')} />
+                  <View className="flex-1">
+                    <Text className="font-display font-bold text-gray-900 dark:text-slate-100">
+                      {q.student_name ?? 'Student'}
+                    </Text>
+                    <Text className="text-xs text-gray-500 dark:text-slate-400">
+                      {q.student_school ?? ''}
+                      {q.mentor_name ? ` · asked ${q.mentor_name}` : ''}
+                    </Text>
+                  </View>
+                  <Tag
+                    label={q.answer ? 'Answered' : 'Waiting'}
+                    tone={q.answer ? 'green' : 'amber'}
+                  />
+                </View>
+                <Text className="mt-3 text-sm leading-relaxed text-gray-800 dark:text-slate-200">
+                  {q.text}
+                </Text>
+              </Card>
+            </Pressable>
+          ))
+        )}
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.white,
-  },
-  scroll: {
-    flex: 1,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: C.gray100,
-  },
-  rowBody: {
-    flex: 1,
-    minWidth: 0,
-  },
-  name: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  preview: {
-    fontSize: 12,
-    color: C.gray500,
-  },
-  rowRight: {
-    alignItems: 'flex-end',
-    gap: 6,
-  },
-  time: {
-    fontSize: 12,
-    color: C.gray400,
-    fontWeight: '500',
-  },
-});

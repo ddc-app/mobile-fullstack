@@ -1,253 +1,207 @@
+/**
+ * Admin dashboard — live counts of everything waiting on a human, each card
+ * opening the queue it counts. The phone version of the website's /admin:
+ * built for the between-patients minute, not the desk session.
+ */
 import { useRouter } from 'expo-router';
-import { ArrowLeft, BarChart2, ChevronRight, FileText } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  CalendarCheck,
+  ClipboardList,
+  HeartPulse,
+  LogOut,
+  MessageCircle,
+  PlusCircle,
+  Users,
+} from 'lucide-react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Palette as C } from '@/constants/design';
+import { Card } from '@/components/ui';
+import { logout, useAccount } from '@/constants/account-store';
+import {
+  getAdminApplications,
+  getAdminHealthQueue,
+  getAdminQuestions,
+  shiftHasPassed,
+  type AdminApplication,
+} from '@/lib/api';
 
-const STATS = [
-  { label: 'Applicants', v: '24' },
-  { label: 'Open Slots', v: '6' },
-  { label: 'This Week', v: '3' },
-];
+function lastDate(app: AdminApplication): string | null {
+  if (app.shift.requested_dates.length) return app.shift.requested_dates.at(-1) ?? null;
+  return null;
+}
 
-const ACTIONS = [
-  { title: 'Maya Thompson applied', sub: 'ER Shadow Shift · Review required' },
-  { title: 'Shift confirmation pending', sub: 'James Wu · Jul 15' },
-  { title: 'Reflection submitted', sub: 'Priya Patel · needs review' },
-];
-
-const SHIFTS = [
-  { title: 'ER Shadow Shift', info: 'Jul 15 · 9 AM · 2 students' },
-  { title: 'Pediatrics Observation', info: 'Jul 18 · 1 PM · 1 student' },
-  { title: 'Surgery Tour', info: 'Jul 22 · 10 AM · 3 students' },
-];
+/** Approved and every attended day is behind us — awaiting confirm/missed. */
+function needsAttendance(app: AdminApplication): boolean {
+  if (app.status !== 'approved') return false;
+  const iso = lastDate(app);
+  if (iso) return iso < new Date().toISOString().slice(0, 10);
+  return shiftHasPassed({ shift_date: null });
+}
 
 export default function AdminDashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const account = useAccount();
+  const [counts, setCounts] = useState<{
+    pending: number;
+    awaiting: number;
+    attendance: number;
+    health: number;
+    questions: number;
+  } | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [apps, health, questions] = await Promise.all([
+        getAdminApplications(),
+        getAdminHealthQueue(true),
+        getAdminQuestions(),
+      ]);
+      setCounts({
+        pending: apps.filter((a) => a.status === 'pending').length,
+        awaiting: apps.filter((a) => a.status === 'awaiting_consent').length,
+        attendance: apps.filter(needsAttendance).length,
+        health: health.length,
+        questions: questions.filter((q) => !q.answer).length,
+      });
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const QUEUES = [
+    {
+      icon: ClipboardList,
+      tint: '#2563eb',
+      chip: 'bg-blue-50 dark:bg-blue-950/50',
+      title: 'Applications',
+      sub: counts
+        ? `${counts.pending} pending · ${counts.awaiting} awaiting consent`
+        : 'Review, approve, resend packets',
+      href: '/admin/applicant-review' as const,
+      badge: counts ? counts.pending + counts.awaiting : 0,
+    },
+    {
+      icon: HeartPulse,
+      tint: '#059669',
+      chip: 'bg-emerald-50 dark:bg-emerald-950/50',
+      title: 'Health records',
+      sub: counts ? `${counts.health} waiting for review` : 'Accept or reject uploads',
+      href: '/admin/health-queue' as const,
+      badge: counts?.health ?? 0,
+    },
+    {
+      icon: CalendarCheck,
+      tint: '#d97706',
+      chip: 'bg-amber-50 dark:bg-amber-950/50',
+      title: 'Attendance',
+      sub: counts
+        ? `${counts.attendance} past shift${counts.attendance === 1 ? '' : 's'} to confirm`
+        : 'Confirm attended or missed',
+      href: '/admin/confirm-attendance' as const,
+      badge: counts?.attendance ?? 0,
+    },
+    {
+      icon: MessageCircle,
+      tint: '#7c3aed',
+      chip: 'bg-violet-50 dark:bg-violet-950/50',
+      title: 'Student questions',
+      sub: counts ? `${counts.questions} unanswered` : 'Answer as the program',
+      href: '/admin/mentor-questions' as const,
+      badge: counts?.questions ?? 0,
+    },
+    {
+      icon: Users,
+      tint: '#0891b2',
+      chip: 'bg-cyan-50 dark:bg-cyan-950/50',
+      title: 'Student pipeline',
+      sub: 'Progress, certification, hours',
+      href: '/admin/talent-pipeline' as const,
+      badge: 0,
+    },
+    {
+      icon: PlusCircle,
+      tint: '#dc2626',
+      chip: 'bg-red-50 dark:bg-red-950/50',
+      title: 'Shifts',
+      sub: 'Post a site shift, close one down',
+      href: '/admin/post-slot' as const,
+      badge: 0,
+    },
+  ];
+
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.headerLeft}>
-          <Pressable style={styles.menuBtn} onPress={() => router.back()}>
-            <ArrowLeft size={18} color={C.gray900} />
-          </Pressable>
-          <Text style={styles.headerTitle}>Admin</Text>
+    <View className="flex-1 bg-canvas dark:bg-slate-950">
+      <View
+        className="flex-row items-center justify-between border-b border-gray-100 bg-white px-5 pb-4 dark:border-slate-800 dark:bg-slate-900"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <View>
+          <Text className="font-display text-xl font-extrabold text-gray-900 dark:text-slate-100">
+            Admin
+          </Text>
+          <Text className="text-xs text-gray-500 dark:text-slate-400">
+            {account?.email ?? ''}
+          </Text>
         </View>
-        <Pressable style={styles.postBtn} onPress={() => router.push('/admin/post-slot')}>
-          <Text style={styles.postBtnText}>+ Post Slot</Text>
+        <Pressable
+          onPress={() => void logout()}
+          className="flex-row items-center gap-1.5 rounded-xl bg-gray-100 px-3 py-2 active:opacity-70 dark:bg-slate-800"
+        >
+          <LogOut size={14} color="#6b7280" />
+          <Text className="text-xs font-bold text-gray-600 dark:text-slate-300">Log out</Text>
         </Pressable>
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.statsRow}>
-          {STATS.map((s) => (
-            <View key={s.label} style={styles.statCard}>
-              <Text style={styles.statValue}>{s.v}</Text>
-              <Text style={styles.statLabel}>{s.label}</Text>
-            </View>
-          ))}
-        </View>
-        <View style={styles.card}>
-          <Text style={styles.cardHeader}>Action Needed</Text>
-          {ACTIONS.map((r, i) => (
-            <Pressable
-              key={r.title}
-              onPress={() => router.push('/admin/applicant-review')}
-              style={[styles.actionRow, i < ACTIONS.length - 1 && styles.rowBorder]}
-            >
-              <View style={styles.rowBody}>
-                <Text style={styles.rowTitle}>{r.title}</Text>
-                <Text style={styles.rowSub}>{r.sub}</Text>
+
+      <ScrollView
+        contentContainerClassName="gap-3.5 px-5 py-4"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              void load().finally(() => setRefreshing(false));
+            }}
+          />
+        }
+      >
+        {error && (
+          <Card>
+            <Text className="text-sm text-gray-500 dark:text-slate-400">
+              Could not load the queues. Pull down to retry.
+            </Text>
+          </Card>
+        )}
+        {QUEUES.map(({ icon: Icon, tint, chip, title, sub, href, badge }) => (
+          <Pressable key={title} onPress={() => router.push(href)}>
+            <Card className="flex-row items-center gap-4 !p-5">
+              <View className={`h-11 w-11 items-center justify-center rounded-2xl ${chip}`}>
+                <Icon size={20} color={tint} />
               </View>
-              <ChevronRight size={16} color={C.gray300} />
-            </Pressable>
-          ))}
-        </View>
-        <View style={styles.card}>
-          <Text style={styles.cardHeader}>Upcoming Shifts</Text>
-          {SHIFTS.map((r, i) => (
-            <View key={r.title} style={[styles.shiftRow, i < SHIFTS.length - 1 && styles.rowBorder]}>
-              <View>
-                <Text style={styles.rowTitle}>{r.title}</Text>
-                <Text style={styles.rowSub}>{r.info}</Text>
+              <View className="flex-1">
+                <Text className="font-display font-bold text-gray-900 dark:text-slate-100">
+                  {title}
+                </Text>
+                <Text className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">{sub}</Text>
               </View>
-              <Pressable
-                style={styles.confirmBtn}
-                onPress={() => router.push('/admin/confirm-attendance')}
-              >
-                <Text style={styles.confirmBtnText}>Confirm</Text>
-              </Pressable>
-            </View>
-          ))}
-        </View>
-        <View style={styles.quickRow}>
-          <Pressable style={styles.quickBtn} onPress={() => router.push('/admin/mentor-questions')}>
-            <FileText size={15} color={C.gray700} />
-            <Text style={styles.quickBtnText}>Questions</Text>
+              {badge > 0 && (
+                <View className="h-7 min-w-7 items-center justify-center rounded-full bg-blue-600 px-2">
+                  <Text className="text-xs font-extrabold text-white">{badge}</Text>
+                </View>
+              )}
+            </Card>
           </Pressable>
-          <Pressable style={styles.quickBtn} onPress={() => router.push('/admin/talent-pipeline')}>
-            <BarChart2 size={15} color={C.gray700} />
-            <Text style={styles.quickBtnText}>Pipeline</Text>
-          </Pressable>
-        </View>
+        ))}
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.screenBg,
-  },
-  header: {
-    backgroundColor: C.white,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  menuBtn: {
-    padding: 8,
-    borderRadius: 12,
-    backgroundColor: C.gray100,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: C.gray900,
-  },
-  postBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    backgroundColor: C.primary,
-  },
-  postBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.white,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 20,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 12,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: C.primary,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: C.gray500,
-    fontWeight: '500',
-  },
-  card: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  },
-  cardHeader: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontWeight: '700',
-    fontSize: 14,
-    color: C.gray900,
-    borderBottomWidth: 1,
-    borderBottomColor: C.gray200,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  shiftRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: C.gray200,
-  },
-  rowBody: {
-    flex: 1,
-  },
-  rowTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: C.gray900,
-  },
-  rowSub: {
-    fontSize: 12,
-    color: C.gray500,
-  },
-  confirmBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: C.primaryLight,
-  },
-  confirmBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: C.primary,
-  },
-  quickRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  quickBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: 16,
-    backgroundColor: C.white,
-    borderWidth: 1.5,
-    borderColor: C.gray200,
-  },
-  quickBtnText: {
-    fontWeight: '700',
-    fontSize: 14,
-    color: C.gray700,
-  },
-});

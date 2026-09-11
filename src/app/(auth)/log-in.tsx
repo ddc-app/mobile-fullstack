@@ -28,7 +28,9 @@ export default function LogInScreen() {
       // the questionnaire resumes it instead of landing on a half-set-up Home.
       const me = await getMe();
       setLoggedIn(stayLoggedIn);
-      router.replace(me.onboarding.completed ? '/(tabs)/home' : '/onboarding/step-1');
+      // Admins land on the admin portal; students route by onboarding state.
+      if (me.user.role === 'admin') router.replace('/admin');
+      else router.replace(me.onboarding.completed ? '/(tabs)/home' : '/onboarding/step-1');
     } catch (e) {
       // 401 = wrong credentials; 422 = the email wasn't even email-shaped.
       // Same remedy for the user either way — say it plainly.

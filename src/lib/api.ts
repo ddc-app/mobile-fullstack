@@ -694,6 +694,9 @@ export interface Question {
   answered_by: string | null;
   mentor_slug: string | null;
   mentor_name: string | null;
+  /** Present on the admin listing only. */
+  student_name?: string | null;
+  student_school?: string | null;
 }
 
 export function askQuestion(mentorSlug: string, text: string): Promise<Question> {
@@ -719,4 +722,121 @@ export function sendAdvisorMessage(
   history: AdvisorTurn[],
 ): Promise<{ reply: string }> {
   return request('POST', '/me/advisor/chat', { message, history });
+}
+
+// ── Admin portal (requires an admin account) ────────────────────────────────
+// Mirrors website/src/lib/api.ts — same endpoints, same shapes.
+
+export function getSites(): Promise<ApiSite[]> {
+  return request<ApiSite[]>('GET', '/sites');
+}
+
+export interface AdminApplication {
+  id: number;
+  status: string; // pending | approved | awaiting_consent | declined | canceled | missed | completed
+  applied_at: string;
+  reviewed_at: string | null;
+  student: { id: number; name: string; email: string; school: string | null };
+  shift: {
+    id: string;
+    title: string;
+    location: string | null;
+    day: string | null;
+    block: string | null;
+    date: string | null;
+    /** The days the student picked (site shifts), sorted. Empty on one-offs. */
+    requested_dates: string[];
+  };
+  answers: { q: string; a: string }[];
+  consent_packet: string | null;
+}
+
+export function getAdminApplications(): Promise<AdminApplication[]> {
+  return request<AdminApplication[]>('GET', '/admin/applications');
+}
+
+/** Approve consumes a spot; a full shift returns 409. */
+export function reviewApplication(
+  id: number,
+  action: 'approve' | 'decline' | 'confirm' | 'missed',
+): Promise<AdminApplication> {
+  return request<AdminApplication>('PATCH', `/applications/${id}`, { action });
+}
+
+/** Send (or resend) the consent packet for a parked placement. */
+export function adminSendPacket(id: number): Promise<AdminApplication> {
+  return request<AdminApplication>('POST', `/applications/${id}/send-packet`);
+}
+
+export interface AdminHealthUpload {
+  id: number;
+  student_id: number;
+  student_name: string;
+  requirement_id: string;
+  requirement_name: string;
+  file_name: string;
+  size_bytes: number;
+  mime_type: string;
+  status: string; // pending | accepted | rejected
+  review_note: string | null;
+  uploaded_at: string;
+  reviewed_at: string | null;
+  /** A Drive link the reviewer opens under their own Workspace login. */
+  view_url: string;
+}
+
+export function getAdminHealthQueue(pendingOnly = true): Promise<AdminHealthUpload[]> {
+  return request<AdminHealthUpload[]>('GET', `/admin/health?pending_only=${pendingOnly}`);
+}
+
+/** Accept or reject one record. A rejection without a note is a 422. */
+export function reviewHealthUpload(
+  uploadId: number,
+  accept: boolean,
+  note?: string,
+): Promise<AdminHealthUpload> {
+  return request<AdminHealthUpload>('POST', `/admin/health/${uploadId}/review`, {
+    accept,
+    note: note ?? null,
+  });
+}
+
+export function getAdminQuestions(): Promise<Question[]> {
+  return request<Question[]>('GET', '/admin/questions');
+}
+
+export function answerQuestion(id: number, text: string): Promise<Question> {
+  return request<Question>('POST', `/questions/${id}/answer`, { text });
+}
+
+export interface PipelineStudent {
+  id: number;
+  name: string;
+  email: string;
+  school: string | null;
+  modules_completed: number;
+  certified: boolean;
+  eligible: boolean;
+  applications: Record<string, number>;
+  total_hours: number;
+}
+
+export function getPipeline(): Promise<PipelineStudent[]> {
+  return request<PipelineStudent[]>('GET', '/admin/pipeline');
+}
+
+export interface AdminShiftCreate {
+  site_id?: string; // site slug — the current model
+  available_from?: string;
+  available_until?: string;
+  experience: string;
+  spots?: number;
+}
+
+export function adminPostShift(fields: AdminShiftCreate): Promise<ApiShift> {
+  return request<ApiShift>('POST', '/shifts', fields);
+}
+
+export function adminDeleteShift(slug: string): Promise<{ slug: string; canceled_bookings: number }> {
+  return request('DELETE', `/shifts/${slug}`);
 }
