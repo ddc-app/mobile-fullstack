@@ -81,11 +81,12 @@ function LightBtn({ label, onPress }: { label: string; onPress: () => void }) {
 
 // ─── Content ─────────────────────────────────────────────────────────────────
 
+// Real counts only — matches the website's trust section.
 const STATS = [
-  { value: 1200, suffix: '+', label: 'Students' },
-  { value: 85, suffix: '', label: 'Partner sites' },
-  { value: 9400, suffix: '', label: 'Hours shadowed' },
-  { value: 96, suffix: '%', label: 'Would recommend' },
+  { value: 8, suffix: '', label: 'Partner locations' },
+  { value: 24, suffix: '', label: 'Open opportunities' },
+  { value: 9, suffix: '', label: 'Readiness modules' },
+  { value: 41, suffix: '', label: 'Clinicians hosting' },
 ];
 
 const FEATURES = [
@@ -149,16 +150,6 @@ export function LandingContent() {
             <Text className="text-sm font-bold text-white underline">Log In</Text>
           </Pressable>
         </View>
-      </View>
-
-      {/* Stats */}
-      <View className="flex-row flex-wrap gap-y-7 bg-white px-6 py-10 dark:bg-slate-950">
-        {STATS.map((s) => (
-          <View key={s.label} className="w-1/2 items-center">
-            <CountUp value={s.value} suffix={s.suffix} />
-            <Text className="mt-1 text-sm font-medium text-gray-500 dark:text-slate-400">{s.label}</Text>
-          </View>
-        ))}
       </View>
 
       {/* Paths */}
@@ -254,6 +245,16 @@ export function LandingContent() {
           </Text>
           <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</Text>
         </View>
+      </View>
+
+      {/* Stats — real counts, right above the practices they describe. */}
+      <View className="flex-row flex-wrap gap-y-7 bg-white px-6 py-10 dark:bg-slate-950">
+        {STATS.map((s) => (
+          <View key={s.label} className="w-1/2 items-center">
+            <CountUp value={s.value} suffix={s.suffix} />
+            <Text className="mt-1 text-sm font-medium text-gray-500 dark:text-slate-400">{s.label}</Text>
+          </View>
+        ))}
       </View>
 
       {/* Partner practices — the logos behind "verified partner sites". */}

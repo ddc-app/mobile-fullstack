@@ -68,7 +68,11 @@ export function BackHeader({
       className={`flex-row items-center gap-3 px-4 py-4 ${light ? '' : 'border-b border-gray-100 bg-white dark:border-slate-800 dark:bg-slate-900'}`}
     >
       <Pressable
-        onPress={onBack ?? (() => router.replace('/(tabs)/home'))}
+        // Default: actually go back; with no history, land on "/" — the
+        // public landing when logged out, which itself redirects to Home
+        // when logged in. The old hardcoded "/(tabs)/home" dropped
+        // logged-out visitors (e.g. parent FAQ readers) into the portal.
+        onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))}
         className={`rounded-xl p-2 active:opacity-70 ${light ? 'bg-white/20' : 'bg-gray-100 dark:bg-slate-800'}`}
       >
         <ArrowLeft size={18} color={iconColor} />
