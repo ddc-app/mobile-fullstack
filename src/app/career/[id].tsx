@@ -5,7 +5,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Btn } from '@/components/ui';
@@ -25,7 +25,6 @@ export default function CareerPathScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const path = careerPathById(id);
-  const Icon = path.icon;
   const others = CAREER_PATHS.filter((p) => p.id !== path.id);
 
   return (
@@ -37,9 +36,7 @@ export default function CareerPathScreen() {
         </Pressable>
 
         <View className="mt-5 flex-row items-center gap-3.5">
-          <View className={`h-14 w-14 items-center justify-center rounded-2xl ${path.solid}`}>
-            <Icon size={26} color="#ffffff" />
-          </View>
+          <Image source={path.image} resizeMode="contain" style={{ width: 56, height: 56 }} />
           <View className="flex-1">
             <Text className={`text-xs font-extrabold tracking-widest uppercase ${path.text}`}>Career Path</Text>
             <Text className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">

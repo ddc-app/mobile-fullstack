@@ -23,7 +23,15 @@ import { CAREER_PATHS } from '@/constants/career-paths';
 
 // ─── Cycling hero word ───────────────────────────────────────────────────────
 
-const WORDS = ['doctor', 'nurse', 'surgeon', 'paramedic', 'health techie', 'data scientist'];
+const WORDS = [
+  'doctor',
+  'nurse',
+  'nurse practitioner',
+  'physician assistant',
+  'medical assistant',
+  'technician',
+  'health techie',
+];
 
 function CyclingWord() {
   const [i, setI] = useState(0);
@@ -69,16 +77,6 @@ function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
   );
 }
 
-/** A white pill with dark text, for CTAs against the hero's dark background.
- *  Btn's variants don't cover this combination (primary is always white-on-blue). */
-function LightBtn({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} className="items-center rounded-2xl bg-white py-3.5 active:bg-blue-50">
-      <Text className="text-sm font-bold text-slate-900">{label}</Text>
-    </Pressable>
-  );
-}
-
 // ─── Content ─────────────────────────────────────────────────────────────────
 
 // Real counts only — matches the website's trust section.
@@ -117,7 +115,7 @@ export function LandingContent() {
   return (
     <>
       {/* Hero */}
-      <View className="overflow-hidden bg-[#0B1220] px-6 pt-10 pb-16">
+      <View className="overflow-hidden bg-[#0B1220] px-6 pt-10 pb-10">
         <View pointerEvents="none" className="absolute -top-16 -left-12 h-64 w-64 rounded-full bg-blue-600/20" />
         <View pointerEvents="none" className="absolute top-12 right-0 h-56 w-56 rounded-full bg-violet-600/15" />
 
@@ -126,34 +124,27 @@ export function LandingContent() {
           <Text className="text-xs font-bold text-slate-200">From Curiosity to Clinical Experience</Text>
         </View>
 
-        <Text className="font-display text-4xl leading-[1.1] font-extrabold tracking-tight text-white">
+        {/* min-height fits the 3-line case ("Future physician assistant" wraps),
+            so shorter words don't let the page bounce as the word cycles. */}
+        <Text className="font-display min-h-[124px] text-4xl leading-[1.1] font-extrabold tracking-tight text-white">
           Future{' '}
           <Text>
             <CyclingWord />
           </Text>
-          ?{'\n'}Start here.
+          {'\n'}Start here.
         </Text>
         <Text className="mt-3 text-base font-bold text-blue-300">
           Real clinical experiences. Verified partner sites.
         </Text>
         <Text className="mt-4 text-base leading-relaxed text-slate-300">
-          Learn the fundamentals, shadow real professionals at real hospitals, and build a portfolio that opens
-          doors, all before you graduate.
+          Equal access. Real opportunity. A first step into healthcare for every student. Turn
+          curiosity into reality and begin building tomorrow, today.
         </Text>
 
-        <View className="mt-7 gap-2.5">
-          <LightBtn label="Explore Shadowing Opportunities" onPress={() => router.push('/sign-up')} />
-          <Text className="text-center text-xs leading-relaxed text-slate-400">
-            Explore careers, complete preparation modules, and unlock clinical experiences.
-          </Text>
-          <Pressable onPress={() => router.push('/log-in')} className="mt-1 self-center px-4 py-1.5 active:opacity-70">
-            <Text className="text-sm font-bold text-white underline">Log In</Text>
-          </Pressable>
-        </View>
       </View>
 
       {/* Paths */}
-      <View className="bg-canvas px-6 py-14 dark:bg-slate-900/50">
+      <View className="bg-canvas px-6 pt-8 pb-14 dark:bg-slate-900/50">
         <Text className="font-display text-center text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
           Explore Your Path
         </Text>
@@ -162,13 +153,10 @@ export function LandingContent() {
         </Text>
         <View className="mt-8 gap-4">
           {CAREER_PATHS.map((p) => {
-            const Icon = p.icon;
             return (
               <Pressable key={p.id} onPress={() => router.push(`/career/${p.id}`)}>
                 <View className="rounded-3xl border-2 border-gray-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                  <View className={`h-11 w-11 items-center justify-center rounded-2xl ${p.solid}`}>
-                    <Icon size={20} color="#ffffff" />
-                  </View>
+                  <Image source={p.image} resizeMode="contain" style={{ width: 44, height: 44 }} />
                   <Text className="font-display mt-3 font-bold text-gray-900 dark:text-white">{p.shortName}</Text>
                   <Text className="mt-1 text-xs leading-relaxed font-medium text-gray-500 dark:text-slate-400">
                     {p.tagline}
@@ -183,7 +171,7 @@ export function LandingContent() {
       {/* Features */}
       <View className="px-6 py-14">
         <Text className="font-display text-center text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-          Everything around the shift
+          What we offer
         </Text>
         <View className="mt-8 gap-4">
           {FEATURES.map(({ icon: Icon, title, text, chip, tint }) => (
@@ -247,14 +235,25 @@ export function LandingContent() {
         </View>
       </View>
 
-      {/* Stats — real counts, right above the practices they describe. */}
-      <View className="flex-row flex-wrap gap-y-7 bg-white px-6 py-10 dark:bg-slate-950">
-        {STATS.map((s) => (
-          <View key={s.label} className="w-1/2 items-center">
-            <CountUp value={s.value} suffix={s.suffix} />
-            <Text className="mt-1 text-sm font-medium text-gray-500 dark:text-slate-400">{s.label}</Text>
+      {/* Parents: FAQ */}
+      <View className="px-6 pb-14">
+        <Pressable
+          onPress={() => router.push('/parent-faq')}
+          className="flex-row items-center gap-4 rounded-3xl border-2 border-gray-100 bg-white p-6 active:bg-gray-50 dark:border-slate-800 dark:bg-slate-900 dark:active:bg-slate-800"
+        >
+          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50">
+            <Users size={20} color="#2563eb" />
           </View>
-        ))}
+          <View className="flex-1">
+            <Text className="font-display font-bold text-gray-900 dark:text-white">
+              Parent resources
+            </Text>
+            <Text className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">
+              What shadow360 is, how experiences work, consent, safety, and what you can see.
+            </Text>
+          </View>
+          <Text className="text-lg font-bold text-blue-600 dark:text-blue-400">›</Text>
+        </Pressable>
       </View>
 
       {/* Partner practices — the logos behind "verified partner sites". */}
@@ -263,7 +262,7 @@ export function LandingContent() {
           Our Partner Practices
         </Text>
         <Text className="mx-auto mt-3 max-w-xs text-center text-sm text-gray-500 dark:text-slate-400">
-          Real medical practices where shadow360 students shadow. Tap a logo to visit them.
+          Verified medical practices where shadow360 students shadow. Tap a logo to visit them.
         </Text>
         <View className="mt-8 flex-row flex-wrap justify-between gap-y-4">
           {PARTNERS.map((p) => (
@@ -279,25 +278,14 @@ export function LandingContent() {
         </View>
       </View>
 
-      {/* Parents: FAQ */}
-      <View className="px-6 pb-14">
-        <Pressable
-          onPress={() => router.push('/parent-faq')}
-          className="flex-row items-center gap-4 rounded-3xl border-2 border-gray-100 bg-white p-6 active:bg-gray-50 dark:border-slate-800 dark:bg-slate-900 dark:active:bg-slate-800"
-        >
-          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50">
-            <Users size={20} color="#2563eb" />
+      {/* Stats — real counts, right under the practices they describe. */}
+      <View className="flex-row flex-wrap gap-y-7 bg-white px-6 py-10 dark:bg-slate-950">
+        {STATS.map((s) => (
+          <View key={s.label} className="w-1/2 items-center">
+            <CountUp value={s.value} suffix={s.suffix} />
+            <Text className="mt-1 text-sm font-medium text-gray-500 dark:text-slate-400">{s.label}</Text>
           </View>
-          <View className="flex-1">
-            <Text className="font-display font-bold text-gray-900 dark:text-white">
-              Parents: have questions?
-            </Text>
-            <Text className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-slate-400">
-              What shadow360 is, how experiences work, consent, safety, and what you can see.
-            </Text>
-          </View>
-          <Text className="text-lg font-bold text-blue-600 dark:text-blue-400">›</Text>
-        </Pressable>
+        ))}
       </View>
 
       {/* Why shadow360 */}
@@ -313,32 +301,6 @@ export function LandingContent() {
           Build the next generation of healthcare professionals without managing spreadsheets, emails, training
           modules, and shadowing logs manually.
         </Text>
-      </View>
-
-      {/* Get started CTA */}
-      <View className="px-6 py-14">
-        <View className="overflow-hidden rounded-[2rem] bg-[#0B1220] p-8">
-          <View pointerEvents="none" className="absolute -top-10 right-0 h-40 w-40 rounded-full bg-blue-600/25" />
-          <View className="mb-3 flex-row items-center gap-2 self-start rounded-full border border-white/15 bg-white/5 px-4 py-1.5">
-            <Sparkles size={13} color="#ffffff" />
-            <Text className="text-xs font-bold tracking-widest text-white">GET STARTED</Text>
-          </View>
-          <Text className="font-display text-2xl leading-snug font-extrabold tracking-tight text-white">
-            Equal access. Real opportunity. A first step into healthcare for every student.
-          </Text>
-          <Text className="mt-3 leading-relaxed text-slate-300">
-            Turn curiosity into reality and begin building tomorrow, today.
-          </Text>
-          <View className="mt-6 gap-3">
-            <LightBtn label="Get Started" onPress={() => router.push('/sign-up')} />
-            <Pressable
-              onPress={() => router.push('/log-in')}
-              className="items-center rounded-2xl border border-white/25 py-3.5 active:bg-white/5"
-            >
-              <Text className="text-sm font-bold text-white">Log In</Text>
-            </Pressable>
-          </View>
-        </View>
       </View>
 
       {/* Footer */}

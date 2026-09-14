@@ -3,6 +3,12 @@
  * Content sourced from the Shadow360 program docs (module list + career pathway list).
  * Distinct from `TRACKS` in data.ts, which drives the in-app Learn/Onboarding flows.
  */
+import iconHealthIt from '../assets/newicons/health-it.png';
+import iconTechnician from '../assets/newicons/lab-technician.png';
+import iconMa from '../assets/newicons/medical-assistant.png';
+import iconNurse from '../assets/newicons/nurse.png';
+import iconPa from '../assets/newicons/physician-assistant.png';
+import iconPhysician from '../assets/newicons/physician.png';
 import {
   Activity,
   Cpu,
@@ -21,6 +27,8 @@ export interface CareerPath {
   shortName: string;
   tagline: string;
   icon: LucideIcon;
+  /** Illustrated icon (round, transparent corners). */
+  image: string;
   text: string;
   bg: string;
   solid: string;
@@ -38,6 +46,7 @@ export const CAREER_PATHS: CareerPath[] = [
     shortName: 'Physician',
     tagline: 'Diagnose the problem. Build the plan. Lead the care.',
     icon: Stethoscope,
+    image: iconPhysician,
     text: 'text-blue-600 dark:text-blue-400',
     bg: 'bg-blue-50 dark:bg-blue-950/40',
     solid: 'bg-blue-600',
@@ -60,6 +69,7 @@ export const CAREER_PATHS: CareerPath[] = [
     shortName: 'Nurse / Nurse Practitioner',
     tagline: 'Monitor, treat, educate, and care for patients every step of the way.',
     icon: HeartPulse,
+    image: iconNurse,
     text: 'text-emerald-600 dark:text-emerald-400',
     bg: 'bg-emerald-50 dark:bg-emerald-950/40',
     solid: 'bg-emerald-500',
@@ -82,6 +92,7 @@ export const CAREER_PATHS: CareerPath[] = [
     shortName: 'Physician Assistant',
     tagline: 'Evaluate, diagnose, and treat patients alongside the medical team.',
     icon: UserPlus,
+    image: iconPa,
     text: 'text-cyan-600 dark:text-cyan-400',
     bg: 'bg-cyan-50 dark:bg-cyan-950/40',
     solid: 'bg-cyan-500',
@@ -104,6 +115,7 @@ export const CAREER_PATHS: CareerPath[] = [
     shortName: 'Medical Assistant',
     tagline: 'Prepare patients, support clinicians, and keep every visit moving.',
     icon: Activity,
+    image: iconMa,
     text: 'text-rose-600 dark:text-rose-400',
     bg: 'bg-rose-50 dark:bg-rose-950/40',
     solid: 'bg-rose-500',
@@ -126,6 +138,7 @@ export const CAREER_PATHS: CareerPath[] = [
     shortName: 'Technician',
     tagline: 'Operate the tools and perform the tests behind critical clinical decisions.',
     icon: Microscope,
+    image: iconTechnician,
     text: 'text-amber-600 dark:text-amber-400',
     bg: 'bg-amber-50 dark:bg-amber-950/40',
     solid: 'bg-amber-500',
@@ -148,6 +161,7 @@ export const CAREER_PATHS: CareerPath[] = [
     shortName: 'Health IT / Data',
     tagline: 'Keep healthcare systems running and turn data into better decisions.',
     icon: Cpu,
+    image: iconHealthIt,
     text: 'text-violet-600 dark:text-violet-400',
     bg: 'bg-violet-50 dark:bg-violet-950/40',
     solid: 'bg-violet-500',

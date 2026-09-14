@@ -24,10 +24,10 @@ import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-nat
 
 import { useIsDark } from '@/constants/theme-store';
 
-export function Logo({ dark }: { dark?: boolean }) {
+export function Logo({ dark, big }: { dark?: boolean; big?: boolean }) {
   return (
     <View className="flex-row items-center gap-2">
-      <View className="h-9 w-9 items-center justify-center rounded-xl bg-white p-1">
+      <View className={`items-center justify-center rounded-xl bg-white p-1 ${big ? 'h-11 w-11' : 'h-9 w-9'}`}>
         <Image
           source={require('@/assets/images/logo-mark.png')}
           style={{ width: '100%', height: '100%' }}
@@ -35,7 +35,7 @@ export function Logo({ dark }: { dark?: boolean }) {
         />
       </View>
       <Text
-        className={`font-display text-lg font-extrabold tracking-tight ${dark ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}
+        className={`font-display font-extrabold tracking-tight ${big ? 'text-xl' : 'text-lg'} ${dark ? 'text-white' : 'text-gray-900 dark:text-slate-100'}`}
       >
         shadow360
       </Text>
@@ -137,7 +137,14 @@ export function PageTitle({
     <View className="mb-6 flex-row items-end justify-between gap-4">
       {left}
       <View className="flex-1">
-        <Text className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-slate-100">
+        {/* One line always: squeezed between header buttons on a phone, a
+            title must shrink slightly rather than wrap mid-word ("Profil/e"). */}
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-slate-100"
+        >
           {title}
         </Text>
         {sub ? <Text className="mt-1 text-sm text-gray-500 dark:text-slate-400">{sub}</Text> : null}

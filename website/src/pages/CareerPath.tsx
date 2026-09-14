@@ -17,7 +17,6 @@ function Section({ label, tone, children }: { label: string; tone: string; child
 export function CareerPath() {
   const { id } = useParams();
   const path = careerPathById(id);
-  const Icon = path.icon;
   const others = CAREER_PATHS.filter((p) => p.id !== path.id);
 
   return (
@@ -35,9 +34,7 @@ export function CareerPath() {
           </Link>
 
           <div className="mt-6 flex items-center gap-4">
-            <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm ${path.solid}`}>
-              <Icon size={26} />
-            </span>
+            <img src={path.image} alt="" className="h-14 w-14 shrink-0" />
             <div>
               <p className={`text-xs font-extrabold tracking-widest uppercase ${path.text}`}>Career Path</p>
               <h1 className="font-display text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">

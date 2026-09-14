@@ -40,19 +40,25 @@ export default function LandingScreen() {
         className="flex-row items-center justify-between border-b border-white/10 bg-[#0B1220] px-5 pb-4"
         style={{ paddingTop: insets.top + 12 }}
       >
-        <Logo dark />
-        <View className="flex-row items-center gap-1">
+        <Logo dark big />
+        <View className="flex-row items-center gap-2">
           <Pressable
             onPress={toggleTheme}
             className="h-9 w-9 items-center justify-center rounded-xl active:bg-white/10"
           >
             {dark ? <Sun size={16} color="#cbd5e1" /> : <Moon size={16} color="#cbd5e1" />}
           </Pressable>
-          <Pressable onPress={() => router.push('/log-in')} className="px-3 py-2">
-            <Text className="text-sm font-semibold text-slate-300">Log in</Text>
+          <Pressable
+            onPress={() => router.push('/sign-up')}
+            className="rounded-xl bg-blue-600 px-3.5 py-2 active:opacity-80"
+          >
+            <Text className="text-sm font-bold text-white">Get Started</Text>
           </Pressable>
-          <Pressable onPress={() => router.push('/sign-up')} className="rounded-xl bg-white px-3.5 py-2 active:bg-blue-50">
-            <Text className="text-sm font-bold text-slate-900">Get Started</Text>
+          <Pressable
+            onPress={() => router.push('/log-in')}
+            className="rounded-xl bg-white px-3.5 py-2 active:bg-blue-50"
+          >
+            <Text className="text-sm font-bold text-slate-900">Log in</Text>
           </Pressable>
         </View>
       </View>
