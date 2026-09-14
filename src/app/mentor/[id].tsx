@@ -126,17 +126,15 @@ export default function MentorProfileScreen() {
         <View>
           <SectionLabel>About</SectionLabel>
           <Text className="text-sm leading-relaxed text-gray-700 dark:text-slate-300">
-            {mentor.full_name} hosts shadowing shifts through Shadow360 at{' '}
-            {mentor.practice ?? 'Digestive Disease Care'}. Watch Explore for open slots — shift
-            listings show the day, time block, and what you&apos;ll observe.
+            {mentor.bio ??
+              `${mentor.full_name} hosts shadowing shifts through Shadow360 at ${mentor.practice ?? 'Digestive Disease Care'}. Watch Explore for open slots — shift listings show the day, time block, and what you'll observe.`}
           </Text>
         </View>
 
         <View className="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
           <Text className="text-sm text-gray-600 dark:text-slate-400">
-            Mentor profiles are being expanded — bios and specialties are coming. For now, the best
-            way to learn about a mentor&apos;s work is to shadow a shift or ask them a question
-            directly.
+            The best way to learn about a mentor&apos;s work is to shadow a shift or ask them a
+            question directly.
           </Text>
         </View>
 

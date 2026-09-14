@@ -256,16 +256,14 @@ export function MentorProfile() {
         <div className="mt-8">
           <SectionLabel>About</SectionLabel>
           <p className="leading-relaxed text-gray-700 dark:text-slate-300">
-            {mentor.full_name} hosts shadowing shifts through Shadow360 at{' '}
-            {mentor.practice ?? 'Digestive Disease Care'}. Watch Explore for open slots — shift
-            listings show the day, time block, and what you&apos;ll observe.
+            {mentor.bio ??
+              `${mentor.full_name} hosts shadowing shifts through Shadow360 at ${mentor.practice ?? 'Digestive Disease Care'}. Watch Explore for open slots — shift listings show the day, time block, and what you'll observe.`}
           </p>
         </div>
 
         <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50 p-5 dark:border-slate-700 dark:bg-slate-800/50">
           <p className="text-sm text-gray-600 dark:text-slate-400">
-            Mentor profiles are being expanded — bios and specialties are coming. For now, the
-            best way to learn about a mentor&apos;s work is to shadow a shift or ask them a
+            The best way to learn about a mentor&apos;s work is to shadow a shift or ask them a
             question directly.
           </p>
         </div>

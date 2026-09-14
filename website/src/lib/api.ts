@@ -990,6 +990,8 @@ export interface DirectoryMentor {
   role_title: string;
   practice: string | null;
   location: string | null;
+  /** A few sentences from the practice's own team page; null = none. */
+  bio: string | null;
 }
 
 export function getMentorDirectory(): Promise<DirectoryMentor[]> {
