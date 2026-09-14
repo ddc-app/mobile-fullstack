@@ -314,6 +314,9 @@ export function LandingContent() {
           <Pressable onPress={() => router.push('/sign-up')}>
             <Text className="text-sm font-semibold text-gray-500 dark:text-slate-400">Get started</Text>
           </Pressable>
+          <Pressable onPress={() => router.push('/credits')}>
+            <Text className="text-sm font-semibold text-gray-500 dark:text-slate-400">Credits</Text>
+          </Pressable>
         </View>
         <Text className="text-xs text-gray-400 dark:text-slate-600">
           © 2026 shadow360 · Built for the next generation of healthcare professionals.
