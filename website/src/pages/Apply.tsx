@@ -15,6 +15,8 @@ import {
   type ApiShiftDetail,
 } from '../lib/api';
 import { APPLICATION_QUESTIONS } from '../lib/program';
+import { sanitizeName } from '../lib/name-input';
+import { stripEmojis } from '../lib/strip-emoji';
 import {
   VISIT_BOUNDS,
   experienceById,
@@ -337,7 +339,7 @@ export function ApplyForm() {
                 <input
                   value={parentName}
                   onChange={(e) => {
-                    setParentName(e.target.value);
+                    setParentName(sanitizeName(e.target.value));
                     setParentPrefilled(false);
                   }}
                   className={`rounded-2xl border-2 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:bg-slate-800/50 ${
@@ -355,7 +357,7 @@ export function ApplyForm() {
                   type="email"
                   value={parentEmail}
                   onChange={(e) => {
-                    setParentEmail(e.target.value);
+                    setParentEmail(stripEmojis(e.target.value));
                     setParentPrefilled(false);
                   }}
                   className={`rounded-2xl border-2 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:bg-slate-800/50 ${

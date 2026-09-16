@@ -24,6 +24,8 @@ import {
 } from '../lib/api';
 import { useMyApps } from '../lib/myApps';
 import { clearUser, useUser } from '../lib/user';
+import { sanitizeName } from '../lib/name-input';
+import { stripEmojis } from '../lib/strip-emoji';
 
 export function Profile() {
   const user = useUser();
@@ -268,11 +270,11 @@ export function EditProfile() {
         <div className="grid grid-cols-2 gap-4">
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">First Name</span>
-            <input value={first} onChange={(e) => setFirst(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <input value={first} onChange={(e) => setFirst(sanitizeName(e.target.value))} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Last Name</span>
-            <input value={last} onChange={(e) => setLast(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <input value={last} onChange={(e) => setLast(sanitizeName(e.target.value))} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
           </label>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -298,7 +300,7 @@ export function EditProfile() {
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">
             {level ? SCHOOL_FIELD_LABEL[level] : 'School Name'}
           </span>
-          <input value={school} onChange={(e) => setSchool(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input value={school} onChange={(e) => setSchool(stripEmojis(e.target.value))} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">
@@ -329,11 +331,11 @@ export function EditProfile() {
               <div className="grid grid-cols-2 gap-4">
                 <label className="flex flex-col gap-1.5">
                   <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Name</span>
-                  <input value={parentName} onChange={(e) => setParentName(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  <input value={parentName} onChange={(e) => setParentName(sanitizeName(e.target.value))} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
                 </label>
                 <label className="flex flex-col gap-1.5">
                   <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Email</span>
-                  <input type="email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                  <input type="email" value={parentEmail} onChange={(e) => setParentEmail(stripEmojis(e.target.value))} className="rounded-xl bg-gray-100 dark:bg-slate-800 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
                 </label>
               </div>
             </div>
@@ -438,11 +440,11 @@ export function AccountSettings() {
           </p>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">New Email</span>
-            <input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={inputCls} />
+            <input type="email" value={newEmail} onChange={(e) => setNewEmail(stripEmojis(e.target.value))} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Current Password</span>
-            <input type="password" value={emailPw} onChange={(e) => setEmailPw(e.target.value)} className={inputCls} autoComplete="current-password" />
+            <input type="password" value={emailPw} onChange={(e) => setEmailPw(stripEmojis(e.target.value))} className={inputCls} autoComplete="current-password" />
           </label>
           {msg(emailMsg)}
           <Btn
@@ -454,16 +456,16 @@ export function AccountSettings() {
           <SectionLabel>Password</SectionLabel>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Current Password</span>
-            <input type="password" value={curPw} onChange={(e) => setCurPw(e.target.value)} className={inputCls} autoComplete="current-password" />
+            <input type="password" value={curPw} onChange={(e) => setCurPw(stripEmojis(e.target.value))} className={inputCls} autoComplete="current-password" />
           </label>
           <div className="grid grid-cols-2 gap-4">
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">New Password</span>
-              <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} className={inputCls} autoComplete="new-password" />
+              <input type="password" value={newPw} onChange={(e) => setNewPw(stripEmojis(e.target.value))} className={inputCls} autoComplete="new-password" />
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Confirm New</span>
-              <input type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} className={inputCls} autoComplete="new-password" />
+              <input type="password" value={confirmPw} onChange={(e) => setConfirmPw(stripEmojis(e.target.value))} className={inputCls} autoComplete="new-password" />
             </label>
           </div>
           <p className="text-xs text-gray-500 dark:text-slate-400">

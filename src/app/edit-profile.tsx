@@ -13,6 +13,8 @@ import {
   type EducationLevel,
 } from '@/constants/education';
 import { ApiError, updateProfile } from '@/lib/api';
+import { sanitizeName } from '@/lib/name-input';
+import { stripEmojis } from '@/lib/strip-emoji';
 
 export default function EditProfileScreen() {
   const router = useRouter();
@@ -86,8 +88,18 @@ export default function EditProfileScreen() {
             <Text className="text-sm font-semibold text-blue-600 dark:text-blue-400">Change Photo</Text>
           </Pressable>
         </View>
-        <Field label="First Name" value={first} onChangeText={setFirst} />
-        <Field label="Last Name" value={last} onChangeText={setLast} />
+        <Field
+          label="First Name"
+          value={first}
+          onChangeText={(t) => setFirst(sanitizeName(t))}
+          autoCapitalize="words"
+        />
+        <Field
+          label="Last Name"
+          value={last}
+          onChangeText={(t) => setLast(sanitizeName(t))}
+          autoCapitalize="words"
+        />
         <View className="gap-1.5">
           <Text className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">I am a</Text>
           <View className="flex-row gap-2">
@@ -117,7 +129,7 @@ export default function EditProfileScreen() {
         <Field
           label={level ? SCHOOL_FIELD_LABEL[level] : 'School Name'}
           value={school}
-          onChangeText={setSchool}
+          onChangeText={(t) => setSchool(stripEmojis(t))}
         />
         <View className="gap-1.5">
           <Text className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">
@@ -154,11 +166,16 @@ export default function EditProfileScreen() {
                 Where the consent packet is sent when a shift is approved.
               </Text>
             </View>
-            <Field label="Name" value={parentName} onChangeText={setParentName} />
+            <Field
+              label="Name"
+              value={parentName}
+              onChangeText={(t) => setParentName(sanitizeName(t))}
+              autoCapitalize="words"
+            />
             <Field
               label="Email"
               value={parentEmail}
-              onChangeText={setParentEmail}
+              onChangeText={(t) => setParentEmail(stripEmojis(t))}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}

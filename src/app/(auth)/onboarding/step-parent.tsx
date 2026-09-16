@@ -19,6 +19,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn, Field } from '@/components/ui';
 import { primeAccount, useAccount } from '@/constants/account-store';
 import { ApiError, updateProfile } from '@/lib/api';
+import { sanitizeName } from '@/lib/name-input';
+import { stripEmojis } from '@/lib/strip-emoji';
 
 /** Minors are the only ones who see this screen, so the flow is always 4 long. */
 const TOTAL_STEPS = 4;
@@ -86,11 +88,16 @@ export default function OnboardingParentScreen() {
         once. One signature covers all your shifts for the year. Nothing to print.
       </Text>
       <ScrollView className="flex-1" contentContainerClassName="gap-4">
-        <Field label="Parent/guardian full name" value={parentName} onChangeText={setParentName} />
+        <Field
+          label="Parent/guardian full name"
+          value={parentName}
+          onChangeText={(t) => setParentName(sanitizeName(t))}
+          autoCapitalize="words"
+        />
         <Field
           label="Parent/guardian email"
           value={parentEmail}
-          onChangeText={setParentEmail}
+          onChangeText={(t) => setParentEmail(stripEmojis(t))}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}

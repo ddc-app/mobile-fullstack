@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader, Btn, Field } from '@/components/ui';
 import { forgotPassword } from '@/lib/api';
+import { stripEmojis } from '@/lib/strip-emoji';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -62,7 +63,7 @@ export default function ForgotPasswordScreen() {
         <Field
           label="Email"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(t) => setEmail(stripEmojis(t))}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}

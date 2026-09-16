@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackHeader, Btn, Card, Field, PageTitle, SectionLabel } from '@/components/ui';
 import { clearAccount, loadAccount, useAccount } from '@/constants/account-store';
 import { ApiError, changeEmail, changePassword } from '@/lib/api';
+import { stripEmojis } from '@/lib/strip-emoji';
 
 interface Msg {
   ok: boolean;
@@ -125,7 +126,7 @@ export default function AccountScreen() {
           <Field
             label="New Email"
             value={newEmail}
-            onChangeText={setNewEmail}
+            onChangeText={(t) => setNewEmail(stripEmojis(t))}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -133,7 +134,7 @@ export default function AccountScreen() {
           <Field
             label="Current Password"
             value={emailPw}
-            onChangeText={setEmailPw}
+            onChangeText={(t) => setEmailPw(stripEmojis(t))}
             secureTextEntry
             autoCapitalize="none"
           />
@@ -150,7 +151,7 @@ export default function AccountScreen() {
           <Field
             label="Current Password"
             value={curPw}
-            onChangeText={setCurPw}
+            onChangeText={(t) => setCurPw(stripEmojis(t))}
             secureTextEntry
             autoCapitalize="none"
           />
@@ -159,7 +160,7 @@ export default function AccountScreen() {
               <Field
                 label="New Password"
                 value={newPw}
-                onChangeText={setNewPw}
+                onChangeText={(t) => setNewPw(stripEmojis(t))}
                 secureTextEntry
                 autoCapitalize="none"
               />
@@ -168,7 +169,7 @@ export default function AccountScreen() {
               <Field
                 label="Confirm New"
                 value={confirmPw}
-                onChangeText={setConfirmPw}
+                onChangeText={(t) => setConfirmPw(stripEmojis(t))}
                 secureTextEntry
                 autoCapitalize="none"
               />

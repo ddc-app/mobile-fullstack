@@ -16,6 +16,8 @@ import {
   type EducationLevel,
 } from '@/constants/education';
 import { ApiError, setPersistSession, signup } from '@/lib/api';
+import { sanitizeName } from '@/lib/name-input';
+import { stripEmojis } from '@/lib/strip-emoji';
 
 export default function SignUpScreen() {
   const router = useRouter();
@@ -102,21 +104,37 @@ export default function SignUpScreen() {
       <BackHeader onBack={() => router.back()} />
       <View className="gap-4 px-5">
         <Text className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Sign Up</Text>
-        <Field label="First Name" value={first} onChangeText={setFirst} />
-        <Field label="Last Name" value={last} onChangeText={setLast} />
+        <Field
+          label="First Name"
+          value={first}
+          onChangeText={(t) => setFirst(sanitizeName(t))}
+          autoCapitalize="words"
+        />
+        <Field
+          label="Last Name"
+          value={last}
+          onChangeText={(t) => setLast(sanitizeName(t))}
+          autoCapitalize="words"
+        />
         <Field
           label="Email"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(t) => setEmail(stripEmojis(t))}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
         />
-        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
+        <Field
+          label="Password"
+          value={password}
+          onChangeText={(t) => setPassword(stripEmojis(t))}
+          secureTextEntry
+          autoCapitalize="none"
+        />
         <Field
           label="Confirm Password"
           value={confirm}
-          onChangeText={setConfirm}
+          onChangeText={(t) => setConfirm(stripEmojis(t))}
           secureTextEntry
           autoCapitalize="none"
         />
@@ -191,7 +209,7 @@ export default function SignUpScreen() {
         <Field
           label={level ? SCHOOL_FIELD_LABEL[level] : 'School Name'}
           value={school}
-          onChangeText={setSchool}
+          onChangeText={(t) => setSchool(stripEmojis(t))}
         />
 
         <View className="gap-1.5">

@@ -9,6 +9,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 
 import { Btn, Card, Logo } from '../components/ui';
 import { ApiError, forgotPassword, resetPassword, verifyEmail } from '../lib/api';
+import { stripEmojis } from '../lib/strip-emoji';
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -141,7 +142,7 @@ export function ResetPassword() {
           <input
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => setPassword(stripEmojis(e.target.value))}
             className="rounded-2xl border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800/50"
           />
         </label>
@@ -150,7 +151,7 @@ export function ResetPassword() {
           <input
             type="password"
             value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
+            onChange={(e) => setConfirm(stripEmojis(e.target.value))}
             className="rounded-2xl border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800/50"
           />
         </label>
@@ -210,7 +211,7 @@ export function ForgotPassword() {
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => setEmail(stripEmojis(e.target.value))}
               onKeyDown={(e) => e.key === 'Enter' && submit()}
               className="rounded-2xl border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800/50"
             />

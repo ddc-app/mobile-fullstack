@@ -27,6 +27,8 @@ import {
 import { TRACKS, type TrackId } from '../lib/data';
 import { ROLE_HOME, setRole, type Role } from '../lib/session';
 import { clearUser } from '../lib/user';
+import { sanitizeName } from '../lib/name-input';
+import { stripEmojis } from '../lib/strip-emoji';
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
@@ -135,8 +137,8 @@ export function Login() {
         })}
       </div>
       <div className="mt-4 flex flex-col gap-4">
-        <Field label="Email" type="email" value={email} onChange={setEmail} />
-        <Field label="Password" type="password" value={password} onChange={setPassword} />
+        <Field label="Email" type="email" value={email} onChange={(t) => setEmail(stripEmojis(t))} />
+        <Field label="Password" type="password" value={password} onChange={(t) => setPassword(stripEmojis(t))} />
         <Link
           to="/forgot-password"
           className="-mt-1 text-right text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
@@ -245,13 +247,18 @@ export function SignUp() {
       <h1 className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">Sign Up</h1>
       <div className="mt-6 flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
-          <Field label="First Name" value={first} onChange={setFirst} />
-          <Field label="Last Name" value={last} onChange={setLast} />
+          <Field label="First Name" value={first} onChange={(t) => setFirst(sanitizeName(t))} />
+          <Field label="Last Name" value={last} onChange={(t) => setLast(sanitizeName(t))} />
         </div>
-        <Field label="Email" type="email" value={email} onChange={setEmail} />
+        <Field label="Email" type="email" value={email} onChange={(t) => setEmail(stripEmojis(t))} />
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Password" type="password" value={password} onChange={setPassword} />
-          <Field label="Confirm Password" type="password" value={confirm} onChange={setConfirm} />
+          <Field label="Password" type="password" value={password} onChange={(t) => setPassword(stripEmojis(t))} />
+          <Field
+            label="Confirm Password"
+            type="password"
+            value={confirm}
+            onChange={(t) => setConfirm(stripEmojis(t))}
+          />
         </div>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">Date of Birth</span>
@@ -289,7 +296,7 @@ export function SignUp() {
         <Field
           label={level ? SCHOOL_FIELD_LABEL[level] : 'School Name'}
           value={school}
-          onChange={setSchool}
+          onChange={(t) => setSchool(stripEmojis(t))}
         />
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold tracking-wider text-gray-500 dark:text-slate-400 uppercase">
@@ -558,12 +565,16 @@ export function Onboarding() {
             shifts for the year. Nothing to print.
           </p>
           <div className="flex flex-col gap-4">
-            <Field label="Parent/guardian full name" value={parentName} onChange={setParentName} />
+            <Field
+              label="Parent/guardian full name"
+              value={parentName}
+              onChange={(t) => setParentName(sanitizeName(t))}
+            />
             <Field
               label="Parent/guardian email"
               type="email"
               value={parentEmail}
-              onChange={setParentEmail}
+              onChange={(t) => setParentEmail(stripEmojis(t))}
             />
             <p className="-mt-2 text-xs text-gray-400 dark:text-slate-500">
               Must be different from your own email — this is how the program

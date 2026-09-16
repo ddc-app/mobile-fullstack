@@ -7,6 +7,7 @@ import { BackHeader, Btn, Field } from '@/components/ui';
 import { clearAccount } from '@/constants/account-store';
 import { setLoggedIn } from '@/constants/auth-store';
 import { ApiError, getMe, login, setPersistSession } from '@/lib/api';
+import { stripEmojis } from '@/lib/strip-emoji';
 
 export default function LogInScreen() {
   const router = useRouter();
@@ -58,7 +59,7 @@ export default function LogInScreen() {
           <Field
             label="Email"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(t) => setEmail(stripEmojis(t))}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -66,7 +67,7 @@ export default function LogInScreen() {
           <Field
             label="Password"
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(t) => setPassword(stripEmojis(t))}
             secureTextEntry
             autoCapitalize="none"
           />
