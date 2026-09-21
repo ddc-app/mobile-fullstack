@@ -593,7 +593,7 @@ export function Landing() {
         {/* The visual column takes the larger share: four stacked step cards
             make a tall frame, and an even split would squeeze the student into
             a narrow vertical strip once object-cover crops her to fit. */}
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pt-10 pb-12 md:grid-cols-[0.88fr_1.12fr] md:pt-16 md:pb-16">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pt-10 pb-6 md:grid-cols-[0.88fr_1.12fr] md:pt-16 md:pb-6">
           <div>
             <p className="animate-enter mb-6 inline-flex max-w-full items-center gap-2 text-sm font-bold tracking-wide text-blue-700 uppercase sm:text-base dark:text-blue-300">
               <BadgeCheck size={17} />
@@ -748,7 +748,7 @@ export function Landing() {
       </section>
 
       {/* Mission / the problem — sits high on purpose. */}
-      <section id="about" className="py-10">
+      <section id="about" className="pt-4 pb-10">
         {/* Wider than the old max-w-3xl so the two headline lines have room to
             sit on ONE line each. The body copy is re-narrowed below — a
             paragraph set to the full width would run past a comfortable
