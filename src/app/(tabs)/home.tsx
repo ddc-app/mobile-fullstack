@@ -128,11 +128,11 @@ export default function HomeScreen() {
         <View className="flex-row gap-3">
           {[
             { label: 'Modules', value: `${modulesDone}/${modules.length}` },
-            { label: 'Shadowing hours', value: `${hours}h` },
             {
               label: 'Upcoming shifts',
               value: String(apps.filter((a) => a.status === 'approved' && !a.completedAt).length),
             },
+            { label: 'Shadowing hours', value: `${hours}h` },
           ].map((s) => (
             <Card key={s.label} className="flex-1 items-center gap-1 !p-3">
               <Text className="font-display text-2xl font-extrabold text-blue-600 dark:text-blue-400">

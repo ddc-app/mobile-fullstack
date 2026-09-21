@@ -58,7 +58,15 @@ function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
   );
 }
 
-const WORDS = ['doctor', 'nurse', 'surgeon', 'paramedic', 'health techie', 'data scientist'];
+const WORDS = [
+  'doctor',
+  'nurse',
+  'nurse practitioner',
+  'physician assistant',
+  'medical assistant',
+  'technician',
+  'health techie',
+];
 
 function CyclingWord() {
   const [i, setI] = useState(0);
@@ -72,7 +80,7 @@ function CyclingWord() {
     // page. The "?" rides INSIDE each cell rather than after the whole
     // component: the cell is as wide as "data scientist", so a "?" outside it
     // hangs at that width no matter which word is showing.
-    <span className="relative inline-grid align-bottom text-left" aria-label={`${WORDS[i]}?`}>
+    <span className="relative inline-grid align-bottom text-left" aria-label={WORDS[i]}>
       {WORDS.map((w, idx) => (
         <span
           key={w}
@@ -84,7 +92,7 @@ function CyclingWord() {
           {/* The "?" is inside the gradient span on purpose, so it takes the
               gradient with the word: background-clip:text masks from every
               descendant glyph, which means anything in here gets painted. */}
-          <span className="text-gradient">{w}?</span>
+          <span className="text-gradient">{w}</span>
         </span>
       ))}
     </span>
@@ -619,7 +627,7 @@ export function Landing() {
               className="animate-enter mt-4 max-w-lg text-base leading-relaxed text-gray-600 dark:text-slate-300"
               style={{ animationDelay: '180ms' }}
             >
-              Shadow 360 gives students a front-row seat to healthcare, matching you with real doctors, nurses, and specialists. You can explore what medicine looks like before you commit to it.
+              Equal access. Real opportunity. A first step into healthcare for every student. Turn curiosity into reality and begin building tomorrow, today.
             </p>
 
             <ul
@@ -839,19 +847,6 @@ export function Landing() {
         </div>
       </section>
 
-      {/* How Shadow360 Works — Discover, Prepare, Apply, Shadow. */}
-      <section id="how" className="py-10">
-        <div className="mx-auto max-w-6xl px-6">
-          <Reveal>
-            <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
-              How Shadow360 Works
-            </h2>
-          </Reveal>
-          <HowItWorksRoad />
-
-        </div>
-      </section>
-
       {/* Paths */}
       <section id="paths" className="py-10">
         <div className="mx-auto max-w-6xl px-6">
@@ -980,27 +975,91 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Trust — real counts only. */}
-      <section className="pt-10 pb-3">
+      {/* How Shadow360 Works — Discover, Prepare, Apply, Shadow. */}
+      <section id="how" className="py-10">
         <div className="mx-auto max-w-6xl px-6">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
-              Built for trust. Designed for impact.
+              How Shadow360 Works
             </h2>
           </Reveal>
-          <div className="mt-8 grid grid-cols-2 gap-8 md:grid-cols-4">
-            {TRUST_STATS.map(({ icon: Icon, value, suffix, label }, i) => (
-              <Reveal key={label} delay={i * 90} className="text-center">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
-                  <Icon size={22} />
-                </span>
-                <p className="font-display mt-4 text-3xl font-extrabold text-gray-900 dark:text-white">
-                  <CountUp value={value} suffix={suffix} />
+          <HowItWorksRoad />
+
+        </div>
+      </section>
+
+      {/* Student voice */}
+      <section id="stories" className="pt-3 pb-10">
+        {/* No heading: the quotation mark and the attribution already say what
+            this is, and a label above them was only restating it. Wider than
+            the 3xl it sat in, so the quote runs long on fewer lines. */}
+        <div className="mx-auto max-w-4xl px-6 text-center">
+          <Reveal>
+            <div className="rounded-3xl border border-gray-100 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <span className="font-display text-3xl leading-none font-extrabold text-blue-200 dark:text-blue-900">
+                &ldquo;
+              </span>
+              <blockquote className="font-display mt-1 text-lg leading-snug font-bold tracking-tight text-gray-900 md:text-xl dark:text-white">
+                This was the most eye-opening experience of my high school career. I knew I wanted to
+                be an ER physician after this shift.
+              </blockquote>
+              <p className="mt-4 text-sm font-bold text-gray-500 dark:text-slate-400">
+                Maya T., Class of 2024
+              </p>
+            </div>
+            <Link
+              to="/testimonials"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400"
+            >
+              Read more student stories <ArrowRight size={15} />
+            </Link>
+          </Reveal>
+
+          {/* Student story video — same placeholder the app carries until the
+              recorded content lands. */}
+          <Reveal>
+            <div className="mt-8 flex aspect-video flex-col items-center justify-center gap-2 rounded-3xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden>
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </span>
+              <p className="text-sm font-bold text-gray-700 dark:text-slate-300">
+                Why I chose shadow360: a student&apos;s story
+              </p>
+              <p className="text-xs font-medium text-gray-400 dark:text-slate-500">
+                Video coming soon
+              </p>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Parents: FAQ */}
+      <section className="py-10">
+        <div className="mx-auto max-w-4xl px-6">
+          <Reveal>
+            <Link
+              to="/parent-faq"
+              className="group flex items-center gap-5 rounded-3xl border border-gray-100 bg-white p-7 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-white/10"
+            >
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+                <Users size={26} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                  Parent resources
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-slate-300">
+                  What shadow360 is, how experiences work, consent, safety, and what you can see.
                 </p>
-                <p className="mt-1 text-sm font-medium text-gray-600 dark:text-slate-300">{label}</p>
-              </Reveal>
-            ))}
-          </div>
+              </div>
+              <ArrowRight
+                size={20}
+                className="shrink-0 text-blue-600 transition-transform group-hover:translate-x-0.5 dark:text-blue-400"
+              />
+            </Link>
+          </Reveal>
         </div>
       </section>
 
@@ -1038,60 +1097,27 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Student voice */}
-      <section id="stories" className="pt-3 pb-10">
-        {/* No heading: the quotation mark and the attribution already say what
-            this is, and a label above them was only restating it. Wider than
-            the 3xl it sat in, so the quote runs long on fewer lines. */}
-        <div className="mx-auto max-w-4xl px-6 text-center">
+      {/* Trust — real counts only. */}
+      <section className="pt-10 pb-3">
+        <div className="mx-auto max-w-6xl px-6">
           <Reveal>
-            <div className="rounded-3xl border border-gray-100 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <span className="font-display text-3xl leading-none font-extrabold text-blue-200 dark:text-blue-900">
-                &ldquo;
-              </span>
-              <blockquote className="font-display mt-1 text-lg leading-snug font-bold tracking-tight text-gray-900 md:text-xl dark:text-white">
-                This was the most eye-opening experience of my high school career. I knew I wanted to
-                be an ER physician after this shift.
-              </blockquote>
-              <p className="mt-4 text-sm font-bold text-gray-500 dark:text-slate-400">
-                Maya T., Class of 2024
-              </p>
-            </div>
-            <Link
-              to="/testimonials"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400"
-            >
-              Read more student stories <ArrowRight size={15} />
-            </Link>
+            <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
+              Built for trust. Designed for impact.
+            </h2>
           </Reveal>
-        </div>
-      </section>
-
-      {/* Parents: FAQ */}
-      <section className="py-10">
-        <div className="mx-auto max-w-4xl px-6">
-          <Reveal>
-            <Link
-              to="/parent-faq"
-              className="group flex items-center gap-5 rounded-3xl border border-gray-100 bg-white p-7 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-white/10"
-            >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
-                <Users size={26} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="font-display text-xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-                  Parents: have questions?
-                </h2>
-                <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-slate-300">
-                  What shadow360 is, how experiences work, consent, safety, and what you can see.
+          <div className="mt-8 grid grid-cols-2 gap-8 md:grid-cols-4">
+            {TRUST_STATS.map(({ icon: Icon, value, suffix, label }, i) => (
+              <Reveal key={label} delay={i * 90} className="text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+                  <Icon size={22} />
+                </span>
+                <p className="font-display mt-4 text-3xl font-extrabold text-gray-900 dark:text-white">
+                  <CountUp value={value} suffix={suffix} />
                 </p>
-              </div>
-              <ArrowRight
-                size={20}
-                className="shrink-0 text-blue-600 transition-transform group-hover:translate-x-0.5 dark:text-blue-400"
-              />
-            </Link>
-          </Reveal>
+                <p className="mt-1 text-sm font-medium text-gray-600 dark:text-slate-300">{label}</p>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 

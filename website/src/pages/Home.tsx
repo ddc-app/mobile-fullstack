@@ -68,9 +68,12 @@ export function Home() {
         <div className="flex flex-col gap-6 lg:col-span-2">
           <div className="grid grid-cols-3 gap-4">
             {[
-              { label: 'Shadowing hours', value: `${verifiedHours}h` },
               { label: 'Modules', value: `${modulesDone}/${modules.length}` },
-              { label: 'Applications', value: String(myApps.length) },
+              {
+                label: 'Upcoming shifts',
+                value: String(myApps.filter((a) => a.status === 'approved' && !a.completedAt).length),
+              },
+              { label: 'Shadowing hours', value: `${verifiedHours}h` },
             ].map((s) => (
               <Card
                 key={s.label}
