@@ -648,29 +648,6 @@ export function Landing() {
               ))}
             </ul>
 
-            <div
-              className="animate-enter mt-9 flex flex-wrap items-center gap-4"
-              style={{ animationDelay: '240ms' }}
-            >
-              <Link
-                to={exploreHref}
-                className="inline-flex max-w-full items-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:-translate-y-0.5 hover:bg-blue-700 sm:px-8 sm:py-4 sm:text-base"
-              >
-                <Search size={18} /> Explore Shadowing Opportunities
-              </Link>
-              <a
-                href="#how"
-                className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-bold text-gray-800 transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md dark:border-slate-700 dark:hover:shadow-white/10 dark:bg-slate-900 dark:text-slate-200"
-              >
-                How It Works
-              </a>
-            </div>
-            <p
-              className="animate-enter mt-3 text-sm text-gray-500 dark:text-slate-400"
-              style={{ animationDelay: '260ms' }}
-            >
-              Explore careers, complete preparation modules, and unlock clinical experiences.
-            </p>
           </div>
 
           {/* The student, with the journey stepping away from her: a ring node
