@@ -2,10 +2,11 @@
  * Career path detail — native mirror of website/src/pages/CareerPath.tsx.
  * Reached from the landing page's "Explore Your Path" cards, before signup.
  */
+import { useEvent } from 'expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { ChevronLeft, ChevronRight, Play } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,40 +22,94 @@ function Section({ label, tone, children }: { label: string; tone: string; child
   );
 }
 
-/** One streamed clip, or a carousel — chevrons overlaid on the video switch
- *  clips; the player is re-pointed with replaceAsync. */
+/** One streamed clip, or a carousel with chevrons to switch clips.
+ *
+ *  Netflix-style chrome: no native controls — a big translucent play/pause
+ *  circle sits center-screen, always there while paused, and while playing
+ *  the whole chrome fades away after a beat until the video is tapped. */
 function DayInTheLife({ videos, title, tone }: { videos: string[]; title: string; tone: string }) {
   const [i, setI] = useState(0);
+  const [chrome, setChrome] = useState(true);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const player = useVideoPlayer(videos[0]);
+  const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
+
+  const scheduleHide = () => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setChrome(false), 2200);
+  };
+  useEffect(() => () => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+  }, []);
+
+  const toggle = () => {
+    if (isPlaying) {
+      player.pause();
+      setChrome(true);
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    } else {
+      player.play();
+      scheduleHide();
+    }
+  };
   const pick = (idx: number) => {
     setI(idx);
     void player.replaceAsync(videos[idx]);
+    setChrome(true);
+    if (isPlaying) scheduleHide();
   };
+  const surfaceTap = () => {
+    if (!chrome) {
+      setChrome(true);
+      if (isPlaying) scheduleHide();
+    } else {
+      toggle();
+    }
+  };
+
   return (
     <View>
-      <View className="relative">
+      <View className="relative overflow-hidden rounded-2xl">
         <VideoView
           player={player}
-          style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#000' }}
+          nativeControls={false}
+          style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' }}
           contentFit="contain"
         />
-        {i > 0 && (
-          <Pressable
-            onPress={() => pick(i - 1)}
-            accessibilityLabel="Previous video"
-            className="absolute top-1/2 left-3 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 active:bg-black/70"
-          >
-            <ChevronLeft size={22} color="#ffffff" />
-          </Pressable>
-        )}
-        {i < videos.length - 1 && (
-          <Pressable
-            onPress={() => pick(i + 1)}
-            accessibilityLabel="Next video"
-            className="absolute top-1/2 right-3 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 active:bg-black/70"
-          >
-            <ChevronRight size={22} color="#ffffff" />
-          </Pressable>
+        {/* Tap surface: reveals the chrome, or toggles playback when shown. */}
+        <Pressable onPress={surfaceTap} className="absolute inset-0" />
+        {chrome && (
+          <>
+            <Pressable
+              onPress={toggle}
+              accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
+              className="absolute top-1/2 left-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 active:bg-black/80"
+            >
+              {isPlaying ? (
+                <Pause size={28} color="#ffffff" fill="#ffffff" />
+              ) : (
+                <Play size={28} color="#ffffff" fill="#ffffff" style={{ marginLeft: 3 }} />
+              )}
+            </Pressable>
+            {i > 0 && (
+              <Pressable
+                onPress={() => pick(i - 1)}
+                accessibilityLabel="Previous video"
+                className="absolute top-1/2 left-3 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 active:bg-black/70"
+              >
+                <ChevronLeft size={22} color="#ffffff" />
+              </Pressable>
+            )}
+            {i < videos.length - 1 && (
+              <Pressable
+                onPress={() => pick(i + 1)}
+                accessibilityLabel="Next video"
+                className="absolute top-1/2 right-3 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 active:bg-black/70"
+              >
+                <ChevronRight size={22} color="#ffffff" />
+              </Pressable>
+            )}
+          </>
         )}
       </View>
       <Text className={`mt-3 text-sm font-bold ${tone}`}>{title}</Text>
