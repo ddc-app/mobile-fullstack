@@ -4,7 +4,7 @@
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Play } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,8 +21,8 @@ function Section({ label, tone, children }: { label: string; tone: string; child
   );
 }
 
-/** One streamed clip, or a small Part 1 / Part 2 carousel. The player is
- *  re-pointed with replaceAsync when a Part is tapped. */
+/** One streamed clip, or a carousel — chevrons overlaid on the video switch
+ *  clips; the player is re-pointed with replaceAsync. */
 function DayInTheLife({ videos, title, tone }: { videos: string[]; title: string; tone: string }) {
   const [i, setI] = useState(0);
   const player = useVideoPlayer(videos[0]);
@@ -32,29 +32,32 @@ function DayInTheLife({ videos, title, tone }: { videos: string[]; title: string
   };
   return (
     <View>
-      <VideoView
-        player={player}
-        style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#000' }}
-        contentFit="contain"
-      />
-      <View className="mt-3 flex-row items-center justify-between">
-        <Text className={`flex-1 text-sm font-bold ${tone}`}>{title}</Text>
-        {videos.length > 1 && (
-          <View className="flex-row gap-2">
-            {videos.map((v, idx) => (
-              <Pressable
-                key={v}
-                onPress={() => pick(idx)}
-                className={`rounded-full px-3 py-1.5 ${i === idx ? 'bg-blue-600' : 'bg-gray-100 dark:bg-slate-800'}`}
-              >
-                <Text className={`text-xs font-bold ${i === idx ? 'text-white' : 'text-gray-600 dark:text-slate-300'}`}>
-                  Part {idx + 1}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+      <View className="relative">
+        <VideoView
+          player={player}
+          style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#000' }}
+          contentFit="contain"
+        />
+        {i > 0 && (
+          <Pressable
+            onPress={() => pick(i - 1)}
+            accessibilityLabel="Previous video"
+            className="absolute top-1/2 left-3 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 active:bg-black/70"
+          >
+            <ChevronLeft size={22} color="#ffffff" />
+          </Pressable>
+        )}
+        {i < videos.length - 1 && (
+          <Pressable
+            onPress={() => pick(i + 1)}
+            accessibilityLabel="Next video"
+            className="absolute top-1/2 right-3 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 active:bg-black/70"
+          >
+            <ChevronRight size={22} color="#ffffff" />
+          </Pressable>
         )}
       </View>
+      <Text className={`mt-3 text-sm font-bold ${tone}`}>{title}</Text>
     </View>
   );
 }

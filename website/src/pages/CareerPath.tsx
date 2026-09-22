@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
@@ -15,41 +15,35 @@ function Section({ label, tone, children }: { label: string; tone: string; child
   );
 }
 
-/** One clip, or a small carousel of them — Part buttons swap the source.
+/** One clip, or a carousel — chevrons overlaid on the video switch clips.
  *  key on the src so the <video> element actually reloads when swapped. */
 function DayInTheLife({ videos, title, tone }: { videos: string[]; title: string; tone: string }) {
   const [i, setI] = useState(0);
+  const arrow =
+    'absolute top-1/2 -translate-y-1/2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70';
   return (
     <div>
-      <video
-        key={videos[i]}
-        src={videos[i]}
-        controls
-        playsInline
-        preload="metadata"
-        className="aspect-video w-full rounded-2xl border border-black/5 bg-black object-contain dark:border-white/5"
-      />
-      <div className="mt-3 flex items-center justify-between">
-        <p className={`text-sm font-bold ${tone}`}>{title}</p>
-        {videos.length > 1 && (
-          <div className="flex gap-2">
-            {videos.map((v, idx) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setI(idx)}
-                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-                  i === idx
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300'
-                }`}
-              >
-                Part {idx + 1}
-              </button>
-            ))}
-          </div>
+      <div className="relative">
+        <video
+          key={videos[i]}
+          src={videos[i]}
+          controls
+          playsInline
+          preload="metadata"
+          className="aspect-video w-full rounded-2xl border border-black/5 bg-black object-contain dark:border-white/5"
+        />
+        {i > 0 && (
+          <button type="button" aria-label="Previous video" onClick={() => setI(i - 1)} className={`${arrow} left-3`}>
+            <ChevronLeft size={22} />
+          </button>
+        )}
+        {i < videos.length - 1 && (
+          <button type="button" aria-label="Next video" onClick={() => setI(i + 1)} className={`${arrow} right-3`}>
+            <ChevronRight size={22} />
+          </button>
         )}
       </div>
+      <p className={`mt-3 text-sm font-bold ${tone}`}>{title}</p>
     </div>
   );
 }
