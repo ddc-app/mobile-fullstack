@@ -25,6 +25,8 @@ export interface CareerPath {
   /** Custom illustrated icon (assets/images/newicons) — preferred over `icon`
    *  wherever an image fits; the lucide glyph stays as the vector fallback. */
   image: number;
+  /** Day-in-the-life clips (streamed), played in order; empty = coming soon. */
+  videos: string[];
   /** Tailwind classes. */
   text: string;
   bg: string;
@@ -44,6 +46,7 @@ export const CAREER_PATHS: CareerPath[] = [
     tagline: 'Diagnose the problem. Build the plan. Lead the care.',
     icon: Stethoscope,
     image: require('../../assets/images/newicons/physician.png'),
+    videos: ['https://shadow360.app/videos/doctor.mp4'],
     text: 'text-blue-600 dark:text-blue-400',
     bg: 'bg-blue-50 dark:bg-blue-950/40',
     solid: 'bg-blue-600',
@@ -67,6 +70,7 @@ export const CAREER_PATHS: CareerPath[] = [
     tagline: 'Monitor, treat, educate, and care for patients every step of the way.',
     icon: HeartPulse,
     image: require('../../assets/images/newicons/nurse.png'),
+    videos: ['https://shadow360.app/videos/nurse.mp4'],
     text: 'text-emerald-600 dark:text-emerald-400',
     bg: 'bg-emerald-50 dark:bg-emerald-950/40',
     solid: 'bg-emerald-500',
@@ -90,6 +94,7 @@ export const CAREER_PATHS: CareerPath[] = [
     tagline: 'Evaluate, diagnose, and treat patients alongside the medical team.',
     icon: UserPlus,
     image: require('../../assets/images/newicons/physician-assistant.png'),
+    videos: [],
     text: 'text-cyan-600 dark:text-cyan-400',
     bg: 'bg-cyan-50 dark:bg-cyan-950/40',
     solid: 'bg-cyan-500',
@@ -113,6 +118,7 @@ export const CAREER_PATHS: CareerPath[] = [
     tagline: 'Prepare patients, support clinicians, and keep every visit moving.',
     icon: Activity,
     image: require('../../assets/images/newicons/medical-assistant.png'),
+    videos: ['https://shadow360.app/videos/med-assistant-1.mp4', 'https://shadow360.app/videos/med-assistant-2.mp4'],
     text: 'text-rose-600 dark:text-rose-400',
     bg: 'bg-rose-50 dark:bg-rose-950/40',
     solid: 'bg-rose-500',
@@ -136,6 +142,7 @@ export const CAREER_PATHS: CareerPath[] = [
     tagline: 'Operate the tools and perform the tests behind critical clinical decisions.',
     icon: Microscope,
     image: require('../../assets/images/newicons/lab-technician.png'),
+    videos: ['https://shadow360.app/videos/technician-1.mp4', 'https://shadow360.app/videos/technician-2.mp4'],
     text: 'text-amber-600 dark:text-amber-400',
     bg: 'bg-amber-50 dark:bg-amber-950/40',
     solid: 'bg-amber-500',
@@ -159,6 +166,7 @@ export const CAREER_PATHS: CareerPath[] = [
     tagline: 'Keep healthcare systems running and turn data into better decisions.',
     icon: Cpu,
     image: require('../../assets/images/newicons/health-it.png'),
+    videos: [],
     text: 'text-violet-600 dark:text-violet-400',
     bg: 'bg-violet-50 dark:bg-violet-950/40',
     solid: 'bg-violet-500',

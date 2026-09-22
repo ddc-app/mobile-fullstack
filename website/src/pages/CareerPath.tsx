@@ -1,4 +1,5 @@
 import { Play } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { PublicFooter, PublicHeader } from '../components/PublicNav';
@@ -10,6 +11,45 @@ function Section({ label, tone, children }: { label: string; tone: string; child
     <div className="border-t border-gray-100 py-8 first:border-t-0 first:pt-0 dark:border-slate-800">
       <p className={`mb-3 text-xs font-extrabold tracking-widest uppercase ${tone}`}>{label}</p>
       {children}
+    </div>
+  );
+}
+
+/** One clip, or a small carousel of them — Part buttons swap the source.
+ *  key on the src so the <video> element actually reloads when swapped. */
+function DayInTheLife({ videos, title, tone }: { videos: string[]; title: string; tone: string }) {
+  const [i, setI] = useState(0);
+  return (
+    <div>
+      <video
+        key={videos[i]}
+        src={videos[i]}
+        controls
+        playsInline
+        preload="metadata"
+        className="aspect-video w-full rounded-2xl border border-black/5 bg-black object-contain dark:border-white/5"
+      />
+      <div className="mt-3 flex items-center justify-between">
+        <p className={`text-sm font-bold ${tone}`}>{title}</p>
+        {videos.length > 1 && (
+          <div className="flex gap-2">
+            {videos.map((v, idx) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setI(idx)}
+                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                  i === idx
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                Part {idx + 1}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -47,18 +87,26 @@ export function CareerPath() {
       </section>
 
       <div className="mx-auto max-w-2xl px-6 py-10">
-        {/* Video placeholder, branded to the path */}
-        <div
-          className={`group flex aspect-video w-full cursor-default flex-col items-center justify-center gap-3 rounded-2xl ${path.bg} border border-black/5 dark:border-white/5`}
-        >
-          <span
-            className={`flex h-14 w-14 items-center justify-center rounded-full text-white shadow-md transition-transform duration-200 group-hover:scale-105 ${path.solid}`}
+        {path.videos.length > 0 ? (
+          <DayInTheLife
+            videos={path.videos}
+            title={`A Day in the Life: ${path.shortName}`}
+            tone={path.text}
+          />
+        ) : (
+          /* Video placeholder, branded to the path — kept until content lands. */
+          <div
+            className={`group flex aspect-video w-full cursor-default flex-col items-center justify-center gap-3 rounded-2xl ${path.bg} border border-black/5 dark:border-white/5`}
           >
-            <Play size={22} className="ml-0.5" fill="currentColor" />
-          </span>
-          <p className={`text-sm font-bold ${path.text}`}>A Day in the Life: {path.shortName}</p>
-          <p className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</p>
-        </div>
+            <span
+              className={`flex h-14 w-14 items-center justify-center rounded-full text-white shadow-md transition-transform duration-200 group-hover:scale-105 ${path.solid}`}
+            >
+              <Play size={22} className="ml-0.5" fill="currentColor" />
+            </span>
+            <p className={`text-sm font-bold ${path.text}`}>A Day in the Life: {path.shortName}</p>
+            <p className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</p>
+          </div>
+        )}
 
         <Section label="Overview" tone={path.text}>
           <p className="leading-relaxed text-gray-700 dark:text-slate-300">{path.summary}</p>

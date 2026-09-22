@@ -185,3 +185,7 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Raw day-in-the-life camera files — the compressed web versions live in
+# website/public/videos; keep the 40MB originals out of the repo.
+assets/videos/

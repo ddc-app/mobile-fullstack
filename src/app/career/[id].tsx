@@ -3,8 +3,9 @@
  * Reached from the landing page's "Explore Your Path" cards, before signup.
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { Play } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,6 +17,44 @@ function Section({ label, tone, children }: { label: string; tone: string; child
     <View className="border-t border-gray-100 py-6 first:border-t-0 first:pt-0 dark:border-slate-800">
       <Text className={`mb-3 text-xs font-extrabold tracking-widest uppercase ${tone}`}>{label}</Text>
       {children}
+    </View>
+  );
+}
+
+/** One streamed clip, or a small Part 1 / Part 2 carousel. The player is
+ *  re-pointed with replaceAsync when a Part is tapped. */
+function DayInTheLife({ videos, title, tone }: { videos: string[]; title: string; tone: string }) {
+  const [i, setI] = useState(0);
+  const player = useVideoPlayer(videos[0]);
+  const pick = (idx: number) => {
+    setI(idx);
+    void player.replaceAsync(videos[idx]);
+  };
+  return (
+    <View>
+      <VideoView
+        player={player}
+        style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#000' }}
+        contentFit="contain"
+      />
+      <View className="mt-3 flex-row items-center justify-between">
+        <Text className={`flex-1 text-sm font-bold ${tone}`}>{title}</Text>
+        {videos.length > 1 && (
+          <View className="flex-row gap-2">
+            {videos.map((v, idx) => (
+              <Pressable
+                key={v}
+                onPress={() => pick(idx)}
+                className={`rounded-full px-3 py-1.5 ${i === idx ? 'bg-blue-600' : 'bg-gray-100 dark:bg-slate-800'}`}
+              >
+                <Text className={`text-xs font-bold ${i === idx ? 'text-white' : 'text-gray-600 dark:text-slate-300'}`}>
+                  Part {idx + 1}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -48,14 +87,22 @@ export default function CareerPathScreen() {
       </View>
 
       <ScrollView className="flex-1" contentContainerClassName="px-6 py-6">
-        {/* Video placeholder, branded to the path */}
-        <View className={`aspect-video items-center justify-center gap-2 rounded-2xl border border-black/5 dark:border-white/5 ${path.bg}`}>
-          <View className={`h-14 w-14 items-center justify-center rounded-full ${path.solid}`}>
-            <Play size={22} color="#ffffff" fill="#ffffff" />
+        {path.videos.length > 0 ? (
+          <DayInTheLife
+            videos={path.videos}
+            title={`A Day in the Life: ${path.shortName}`}
+            tone={path.text}
+          />
+        ) : (
+          /* Video placeholder, branded to the path — kept until content lands. */
+          <View className={`aspect-video items-center justify-center gap-2 rounded-2xl border border-black/5 dark:border-white/5 ${path.bg}`}>
+            <View className={`h-14 w-14 items-center justify-center rounded-full ${path.solid}`}>
+              <Play size={22} color="#ffffff" fill="#ffffff" />
+            </View>
+            <Text className={`text-sm font-bold ${path.text}`}>A Day in the Life: {path.shortName}</Text>
+            <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</Text>
           </View>
-          <Text className={`text-sm font-bold ${path.text}`}>A Day in the Life: {path.shortName}</Text>
-          <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</Text>
-        </View>
+        )}
 
         <Section label="Overview" tone={path.text}>
           <Text className="leading-relaxed text-gray-700 dark:text-slate-300">{path.summary}</Text>
