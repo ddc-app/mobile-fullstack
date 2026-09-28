@@ -63,7 +63,7 @@ export const CAREER_PATHS: CareerPath[] = [
     ],
     education:
       '4 years undergrad, then 4 years of medical school (MD/DO), then 3 to 7 years of residency, plus an optional fellowship for subspecialties.',
-    roles: ['Primary Care Physician', 'Gastroenterologist', 'Emergency Physician', 'Surgeon', 'Pediatrician'],
+    roles: ['Primary Care Physician', 'Gastroenterologist', 'Surgeon', 'Pathologist', 'Cardiologist', 'Endocrinologist', 'Physical Medicine & Rehab (PM&R)'],
     skills: ['Clinical decision-making', 'Patient communication', 'Reading diagnostics', 'Working under pressure'],
   },
   {
@@ -87,13 +87,13 @@ export const CAREER_PATHS: CareerPath[] = [
     ],
     education:
       '2 to 4 year nursing degree (ADN or BSN), then the RN licensure exam (NCLEX). NPs go on to earn a Master’s or Doctorate (MSN/DNP) plus additional certification.',
-    roles: ['Registered Nurse (RN)', 'Nurse Practitioner (NP)', 'Pediatric Nurse', 'ICU Nurse'],
+    roles: ['Registered Nurse (RN)', 'Nurse Practitioner (NP)'],
     skills: ['Patient monitoring', 'Bedside manner', 'Multitasking under pressure', 'Care coordination'],
   },
   {
     id: 'pa',
-    name: 'Physician Assistant',
-    shortName: 'Physician Assistant',
+    name: 'Physician Associate',
+    shortName: 'Physician Associate',
     tagline: 'Evaluate, diagnose, and treat patients alongside the medical team.',
     icon: UserPlus,
     image: iconPa,
@@ -102,7 +102,7 @@ export const CAREER_PATHS: CareerPath[] = [
     bg: 'bg-cyan-50 dark:bg-cyan-950/40',
     solid: 'bg-cyan-500',
     summary:
-      'Physician Assistants practice medicine as part of a care team, examining patients, diagnosing illness, and creating treatment plans, often working closely alongside physicians and sometimes independently.',
+      'Physician Associates practice medicine as part of a care team, examining patients, diagnosing illness, and creating treatment plans, often working closely alongside physicians and sometimes independently.',
     dayInLife: [
       'Conducting patient exams and taking histories',
       'Ordering and interpreting tests',
@@ -111,7 +111,7 @@ export const CAREER_PATHS: CareerPath[] = [
     ],
     education:
       '4 years undergrad with clinical hours, then a 2 to 3 year PA program (Master’s level), then the national certification exam (PANCE).',
-    roles: ['Primary Care PA', 'Surgical PA', 'Emergency Medicine PA', 'Specialty PA'],
+    roles: ['Primary Care PA', 'Surgical PA', 'Specialty PA'],
     skills: ['Diagnostic reasoning', 'Procedural skills', 'Team-based care', 'Patient education'],
   },
   {

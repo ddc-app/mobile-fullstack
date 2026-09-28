@@ -59,13 +59,13 @@ function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
 }
 
 const WORDS = [
-  'doctor',
-  'nurse',
-  'nurse practitioner',
-  'physician assistant',
-  'medical assistant',
-  'technician',
-  'health techie',
+  'Doctor',
+  'Nurse',
+  'Nurse Practitioner',
+  'Physician Associate',
+  'Medical Assistant',
+  'Technician',
+  'Health Techie',
 ];
 
 function CyclingWord() {
@@ -512,10 +512,10 @@ const HERO_STEPS = [
 /** The practices students actually shadow at — each logo links to the
  *  practice's own site, because "verified partner" should be checkable. */
 const PARTNERS = [
+  { name: 'Northeast Primary Care', logo: logoNortheastPrimary, url: 'https://northeastprimarycare.com/' },
   { name: 'Digestive Disease Care', logo: logoDdc, url: 'https://digestivediseasecare.com/' },
   { name: 'Northeast Endoscopy', logo: logoNortheastEndoscopy, url: 'https://northeastendoscopyny.com/' },
   { name: 'NHP Surgery Center', logo: logoNhpSurgery, url: 'https://nhpsurgerycenter.com/' },
-  { name: 'Northeast Primary Care', logo: logoNortheastPrimary, url: 'https://northeastprimarycare.com/' },
 ];
 
 // The nine Readiness Academy modules, as students meet them.
@@ -608,12 +608,6 @@ export function Landing() {
               Start here.
             </h1>
 
-            <p
-              className="animate-enter mt-4 text-base font-bold text-blue-600 md:text-lg dark:text-blue-400"
-              style={{ animationDelay: '120ms' }}
-            >
-              Real clinical experiences. Verified partner sites.
-            </p>
 
             <p
               className="font-display animate-enter mt-4 max-w-lg text-xl leading-snug font-bold tracking-tight text-gray-900 md:text-2xl dark:text-white"
@@ -627,7 +621,7 @@ export function Landing() {
               className="animate-enter mt-4 max-w-lg text-base leading-relaxed text-gray-600 dark:text-slate-300"
               style={{ animationDelay: '180ms' }}
             >
-              Equal access. Real opportunity. A first step into healthcare for every student. Turn curiosity into reality and begin building tomorrow, today.
+              Real clinical experiences at verified partner sites, designed to give every student equal access to meaningful healthcare opportunities. Turn curiosity into reality and take the first step toward your future today.
             </p>
 
             <ul
@@ -831,9 +825,6 @@ export function Landing() {
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
               Find Your Fit
             </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-gray-600 dark:text-slate-300">
-              Explore a career. Watch real professionals. Find shadowing opportunities.
-            </p>
           </Reveal>
           {/* Between the two extremes: two per row rather than one, so each
               path gets real width without the section running down the page;
@@ -1105,13 +1096,11 @@ export function Landing() {
             <h2 className="font-display text-3xl leading-snug font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">
               Give them the opportunity to explore before they have to decide.
             </h2>
-            <p className="mt-5 text-lg leading-relaxed text-gray-600 dark:text-slate-300">
-              Shadow360 helps students gain real-world exposure, understand their options, and make
-              more informed decisions about their future in healthcare.
+            <p className="mt-6 text-lg leading-relaxed font-medium text-gray-800 dark:text-slate-100">
+              Shadow360 gives students real-world exposure to healthcare careers, helping them explore their interests, understand their options, and make more informed decisions about their future.
             </p>
-            <p className="mt-4 text-lg leading-relaxed text-gray-600 dark:text-slate-300">
-              Build the next generation of healthcare professionals without managing spreadsheets,
-              emails, training modules, and shadowing logs manually.
+            <p className="font-display mt-8 text-2xl font-extrabold tracking-tight text-blue-600 dark:text-blue-400">
+              Empower students. Simplify the process.
             </p>
           </Reveal>
         </div>
