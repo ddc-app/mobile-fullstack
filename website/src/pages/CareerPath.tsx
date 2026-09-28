@@ -102,24 +102,57 @@ export function CareerPath() {
           </div>
         )}
 
-        <Section label="Overview" tone={path.text}>
-          <p className="leading-relaxed text-gray-700 dark:text-slate-300">{path.summary}</p>
-        </Section>
+        {path.subPaths ? (
+          /* A path covering two role families (RN and NP) splits into one
+             fully-headed block per family, each with its own sections. */
+          path.subPaths.map((sub) => (
+            <div
+              key={sub.title}
+              className="border-t border-gray-100 pt-6 pb-2 first:border-t-0 first:pt-0 dark:border-slate-800"
+            >
+              <h2 className="font-display mb-4 text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                {sub.title}
+              </h2>
+              <Section label="Overview" tone={path.text}>
+                <p className="leading-relaxed text-gray-700 dark:text-slate-300">{sub.summary}</p>
+              </Section>
+              <Section label="A Day in the Life" tone={path.text}>
+                <ul className="flex flex-col gap-2.5">
+                  {sub.dayInLife.map((line) => (
+                    <li key={line} className="flex gap-2.5 text-sm leading-relaxed text-gray-700 dark:text-slate-300">
+                      <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${path.solid}`} />
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+              <Section label="Path to Get There" tone={path.text}>
+                <p className="leading-relaxed text-gray-700 dark:text-slate-300">{sub.education}</p>
+              </Section>
+            </div>
+          ))
+        ) : (
+          <>
+            <Section label="Overview" tone={path.text}>
+              <p className="leading-relaxed text-gray-700 dark:text-slate-300">{path.summary}</p>
+            </Section>
 
-        <Section label="A Day in the Life" tone={path.text}>
-          <ul className="flex flex-col gap-2.5">
-            {path.dayInLife.map((line) => (
-              <li key={line} className="flex gap-2.5 text-sm leading-relaxed text-gray-700 dark:text-slate-300">
-                <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${path.solid}`} />
-                {line}
-              </li>
-            ))}
-          </ul>
-        </Section>
+            <Section label="A Day in the Life" tone={path.text}>
+              <ul className="flex flex-col gap-2.5">
+                {path.dayInLife.map((line) => (
+                  <li key={line} className="flex gap-2.5 text-sm leading-relaxed text-gray-700 dark:text-slate-300">
+                    <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${path.solid}`} />
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </Section>
 
-        <Section label="Path to Get There" tone={path.text}>
-          <p className="leading-relaxed text-gray-700 dark:text-slate-300">{path.education}</p>
-        </Section>
+            <Section label="Path to Get There" tone={path.text}>
+              <p className="leading-relaxed text-gray-700 dark:text-slate-300">{path.education}</p>
+            </Section>
+          </>
+        )}
 
         <Section label="Roles You Might Explore" tone={path.text}>
           <div className="flex flex-wrap gap-2">

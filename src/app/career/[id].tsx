@@ -162,24 +162,54 @@ export default function CareerPathScreen() {
           </View>
         )}
 
-        <Section label="Overview" tone={path.text}>
-          <Text className="leading-relaxed text-gray-700 dark:text-slate-300">{path.summary}</Text>
-        </Section>
+        {path.subPaths ? (
+          /* A path covering two role families (RN and NP) splits into one
+             fully-headed block per family, each with its own sections. */
+          path.subPaths.map((sub) => (
+            <View key={sub.title} className="border-t border-gray-100 pt-6 pb-2 first:border-t-0 first:pt-0 dark:border-slate-800">
+              <Text className="font-display mb-4 text-xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                {sub.title}
+              </Text>
+              <Section label="Overview" tone={path.text}>
+                <Text className="leading-relaxed text-gray-700 dark:text-slate-300">{sub.summary}</Text>
+              </Section>
+              <Section label="A Day in the Life" tone={path.text}>
+                <View className="gap-2.5">
+                  {sub.dayInLife.map((line) => (
+                    <View key={line} className="flex-row items-start gap-2.5">
+                      <View className={`mt-2 h-1.5 w-1.5 rounded-full ${path.solid}`} />
+                      <Text className="flex-1 text-sm leading-relaxed text-gray-700 dark:text-slate-300">{line}</Text>
+                    </View>
+                  ))}
+                </View>
+              </Section>
+              <Section label="Path to Get There" tone={path.text}>
+                <Text className="leading-relaxed text-gray-700 dark:text-slate-300">{sub.education}</Text>
+              </Section>
+            </View>
+          ))
+        ) : (
+          <>
+            <Section label="Overview" tone={path.text}>
+              <Text className="leading-relaxed text-gray-700 dark:text-slate-300">{path.summary}</Text>
+            </Section>
 
-        <Section label="A Day in the Life" tone={path.text}>
-          <View className="gap-2.5">
-            {path.dayInLife.map((line) => (
-              <View key={line} className="flex-row items-start gap-2.5">
-                <View className={`mt-2 h-1.5 w-1.5 rounded-full ${path.solid}`} />
-                <Text className="flex-1 text-sm leading-relaxed text-gray-700 dark:text-slate-300">{line}</Text>
+            <Section label="A Day in the Life" tone={path.text}>
+              <View className="gap-2.5">
+                {path.dayInLife.map((line) => (
+                  <View key={line} className="flex-row items-start gap-2.5">
+                    <View className={`mt-2 h-1.5 w-1.5 rounded-full ${path.solid}`} />
+                    <Text className="flex-1 text-sm leading-relaxed text-gray-700 dark:text-slate-300">{line}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
-        </Section>
+            </Section>
 
-        <Section label="Path to Get There" tone={path.text}>
-          <Text className="leading-relaxed text-gray-700 dark:text-slate-300">{path.education}</Text>
-        </Section>
+            <Section label="Path to Get There" tone={path.text}>
+              <Text className="leading-relaxed text-gray-700 dark:text-slate-300">{path.education}</Text>
+            </Section>
+          </>
+        )}
 
         <Section label="Roles You Might Explore" tone={path.text}>
           <View className="flex-row flex-wrap gap-2">

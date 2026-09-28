@@ -35,6 +35,8 @@ export interface CareerPath {
   dayInLife: string[];
   education: string;
   roles: string[];
+  /** Split page: one block per role family (the nurse path covers two). */
+  subPaths?: { title: string; summary: string; dayInLife: string[]; education: string }[];
   skills: string[];
 }
 
@@ -65,8 +67,8 @@ export const CAREER_PATHS: CareerPath[] = [
   },
   {
     id: 'nurse',
-    name: 'Nurse / Nurse Practitioner',
-    shortName: 'Nurse / Nurse Practitioner',
+    name: 'Nurse & Nurse Practitioner',
+    shortName: 'Nurse & Nurse Practitioner',
     tagline: 'Monitor, treat, educate, and care for patients every step of the way.',
     icon: HeartPulse,
     image: require('../../assets/images/newicons/nurse.png'),
@@ -84,6 +86,34 @@ export const CAREER_PATHS: CareerPath[] = [
     ],
     education:
       '2 to 4 year nursing degree (ADN or BSN), then the RN licensure exam (NCLEX). NPs go on to earn a Master’s or Doctorate (MSN/DNP) plus additional certification.',
+    subPaths: [
+      {
+        title: "Nurse (RN)",
+        summary:
+          "Registered Nurses are the constant presence in patient care: they assess patients, administer medications and treatments, monitor progress, and advocate for patients and their families at every step.",
+        dayInLife: [
+          "Taking vitals and assessing patients throughout the shift",
+          "Administering medications and treatments ordered by the care team",
+          "Educating patients and families on care plans",
+          "Charting patient status and flagging changes to the team",
+        ],
+        education:
+          "2 to 4 year nursing degree (ADN or BSN), then the RN licensure exam (NCLEX-RN).",
+      },
+      {
+        title: "Nurse Practitioner (NP)",
+        summary:
+          "Nurse Practitioners are advanced practice nurses who diagnose conditions, order and interpret tests, prescribe medications, and manage care plans, often with significant independence.",
+        dayInLife: [
+          "Seeing patients in their own visits, taking histories and examining",
+          "Diagnosing conditions and prescribing medications",
+          "Ordering and interpreting labs and imaging",
+          "Collaborating with physicians on complex cases",
+        ],
+        education:
+          "Become an RN first, then earn a Master's or Doctorate (MSN/DNP) and pass a national NP board certification.",
+      },
+    ],
     roles: ['Registered Nurse (RN)', 'Nurse Practitioner (NP)'],
     skills: ['Patient monitoring', 'Bedside manner', 'Multitasking under pressure', 'Care coordination'],
   },
