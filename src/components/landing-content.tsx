@@ -24,13 +24,13 @@ import { CAREER_PATHS } from '@/constants/career-paths';
 // ─── Cycling hero word ───────────────────────────────────────────────────────
 
 const WORDS = [
-  'doctor',
-  'nurse',
-  'nurse practitioner',
-  'physician assistant',
-  'medical assistant',
-  'technician',
-  'health techie',
+  'Doctor',
+  'Nurse',
+  'Nurse Practitioner',
+  'Physician Associate',
+  'Medical Assistant',
+  'Technician',
+  'Health Techie',
 ];
 
 function CyclingWord() {
@@ -97,10 +97,10 @@ const FEATURES = [
 /** The practices students actually shadow at — each logo opens the
  *  practice's own site, because "verified partner" should be checkable. */
 const PARTNERS = [
+  { name: 'Northeast Primary Care', logo: require('../../assets/logos/northeast_primary_care_white_bg.png'), url: 'https://northeastprimarycare.com/' },
   { name: 'Digestive Disease Care', logo: require('../../assets/logos/ddc_logo_final.png.webp'), url: 'https://digestivediseasecare.com/' },
   { name: 'Northeast Endoscopy', logo: require('../../assets/logos/ne.png'), url: 'https://northeastendoscopyny.com/' },
   { name: 'NHP Surgery Center', logo: require('../../assets/logos/nhpelogo.png'), url: 'https://nhpsurgerycenter.com/' },
-  { name: 'Northeast Primary Care', logo: require('../../assets/logos/northeast_primary_care_white_bg.png'), url: 'https://northeastprimarycare.com/' },
 ];
 
 const STEPS = [
@@ -133,12 +133,8 @@ export function LandingContent() {
           </Text>
           {'\n'}Start here.
         </Text>
-        <Text className="mt-3 text-base font-bold text-blue-300">
-          Real clinical experiences. Verified partner sites.
-        </Text>
         <Text className="mt-4 text-base leading-relaxed text-slate-300">
-          Equal access. Real opportunity. A first step into healthcare for every student. Turn
-          curiosity into reality and begin building tomorrow, today.
+          Real clinical experiences at verified partner sites, designed to give every student equal access to meaningful healthcare opportunities. Turn curiosity into reality and take the first step toward your future today.
         </Text>
 
       </View>
@@ -147,9 +143,6 @@ export function LandingContent() {
       <View className="bg-canvas px-6 pt-8 pb-14 dark:bg-slate-900/50">
         <Text className="font-display text-center text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
           Explore Your Path
-        </Text>
-        <Text className="mx-auto mt-3 max-w-xs text-center text-sm text-gray-500 dark:text-slate-400">
-          Six paths into healthcare. Tap one to see what the job actually looks like.
         </Text>
         <View className="mt-8 gap-4">
           {CAREER_PATHS.map((p) => {
@@ -171,7 +164,7 @@ export function LandingContent() {
       {/* Features */}
       <View className="px-6 py-14">
         <Text className="font-display text-center text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-          What we offer
+          Core Features
         </Text>
         <View className="mt-8 gap-4">
           {FEATURES.map(({ icon: Icon, title, text, chip, tint }) => (
@@ -293,13 +286,13 @@ export function LandingContent() {
         <Text className="font-display text-center text-2xl leading-snug font-extrabold tracking-tight text-gray-900 dark:text-white">
           Give them the opportunity to explore before they have to decide.
         </Text>
-        <Text className="mt-4 text-center text-sm leading-relaxed text-gray-600 dark:text-slate-400">
-          Shadow360 helps students gain real-world exposure, understand their options, and make more informed
-          decisions about their future in healthcare.
+        <Text className="mt-5 text-center text-base leading-relaxed font-medium text-gray-800 dark:text-slate-100">
+          Shadow360 gives students real-world exposure to healthcare careers, helping them explore
+          their interests, understand their options, and make more informed decisions about their
+          future.
         </Text>
-        <Text className="mt-3 text-center text-sm leading-relaxed text-gray-600 dark:text-slate-400">
-          Build the next generation of healthcare professionals without managing spreadsheets, emails, training
-          modules, and shadowing logs manually.
+        <Text className="font-display mt-6 text-center text-xl font-extrabold tracking-tight text-blue-600 dark:text-blue-400">
+          Empower students. Simplify the process.
         </Text>
       </View>
 
