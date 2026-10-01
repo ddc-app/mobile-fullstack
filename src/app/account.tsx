@@ -16,7 +16,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader, Btn, Card, Field, PageTitle, SectionLabel } from '@/components/ui';
 import { clearAccount, loadAccount, useAccount } from '@/constants/account-store';
-import { ApiError, changeEmail, changePassword } from '@/lib/api';
+import { setLoggedIn } from '@/constants/auth-store';
+import { ApiError, changeEmail, changePassword, clearToken, deleteAccount } from '@/lib/api';
 import { stripEmojis } from '@/lib/strip-emoji';
 
 interface Msg {
@@ -189,7 +190,80 @@ export default function AccountScreen() {
         <Text className="text-center text-xs text-gray-400 dark:text-slate-500">
           Forgot your current password? Log out and use “Forgot password” on the login screen.
         </Text>
+
+        <DeleteAccountCard />
       </ScrollView>
     </View>
+  );
+}
+
+/** Permanent deletion, password-confirmed and double-gated: the form only
+ *  appears after an explicit first tap, and the final button names the
+ *  consequence. Required by App Store guideline 5.1.1(v). */
+function DeleteAccountCard() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteAccount(pw);
+      clearToken();
+      clearAccount();
+      setLoggedIn(false);
+      router.dismissAll();
+      router.replace('/');
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card className="gap-4 border-red-100! dark:border-red-950!">
+      <SectionLabel className="mb-0">Delete account</SectionLabel>
+      <Text className="text-xs leading-relaxed text-gray-500 dark:text-slate-400">
+        Permanently deletes your account and everything in it: applications, shadowing records,
+        health documents, and your portfolio. This cannot be undone.
+      </Text>
+      {!open ? (
+        <Btn label="Delete my account…" variant="secondary" onPress={() => setOpen(true)} />
+      ) : (
+        <>
+          <Field
+            label="Confirm your password"
+            value={pw}
+            onChangeText={(t) => setPw(stripEmojis(t))}
+            secureTextEntry
+            autoCapitalize="none"
+          />
+          {error && <Text className="text-xs font-semibold text-red-500">{error}</Text>}
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Btn
+                label="Cancel"
+                variant="secondary"
+                onPress={() => {
+                  setOpen(false);
+                  setPw('');
+                  setError(null);
+                }}
+              />
+            </View>
+            <View className="flex-1">
+              <Btn
+                label={busy ? 'Deleting…' : 'Permanently delete'}
+                onPress={busy || !pw ? undefined : submit}
+                className={`bg-red-600! ${busy || !pw ? 'opacity-40' : ''}`}
+              />
+            </View>
+          </View>
+        </>
+      )}
+    </Card>
   );
 }

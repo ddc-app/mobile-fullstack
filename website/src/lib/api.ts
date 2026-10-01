@@ -209,6 +209,11 @@ export function changeEmail(password: string, newEmail: string): Promise<{ detai
   return request('POST', '/auth/change-email', { password, new_email: newEmail });
 }
 
+/** Permanent, password-confirmed account deletion (App Store 5.1.1(v)). */
+export function deleteAccount(password: string): Promise<{ detail: string }> {
+  return request('POST', '/auth/delete-account', { password });
+}
+
 // --- Me ---
 
 export interface Eligibility {

@@ -18,6 +18,8 @@ import {
   ApiError,
   changeEmail,
   changePassword,
+  clearToken,
+  deleteAccount,
   formatPickedDates,
   getMe,
   updateProfile,
@@ -480,8 +482,72 @@ export function AccountSettings() {
         <p className="text-center text-xs text-gray-400 dark:text-slate-500">
           Forgot your current password? Log out and use “Forgot password” on the login screen.
         </p>
+        <DeleteAccountCard />
       </div>
     </div>
+  );
+}
+
+/** Permanent deletion, password-confirmed and double-gated. Mirrors the
+ *  app's card (App Store guideline 5.1.1(v) requires it there; the website
+ *  offers the same right). */
+function DeleteAccountCard() {
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteAccount(pw);
+      clearToken();
+      clearUser();
+      window.location.href = '/';
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card className="border-red-100! dark:border-red-950!">
+      <SectionLabel>Delete account</SectionLabel>
+      <p className="text-xs leading-relaxed text-gray-500 dark:text-slate-400">
+        Permanently deletes your account and everything in it: applications, shadowing records,
+        health documents, and your portfolio. This cannot be undone.
+      </p>
+      {!open ? (
+        <Btn label="Delete my account…" variant="secondary" onClick={() => setOpen(true)} className="mt-4" />
+      ) : (
+        <div className="mt-4 flex flex-col gap-3">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">
+              Confirm your password
+            </span>
+            <input
+              type="password"
+              value={pw}
+              onChange={(e) => setPw(e.target.value)}
+              className="rounded-xl bg-gray-100 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500 dark:bg-slate-800"
+            />
+          </label>
+          {error && <p className="text-xs font-semibold text-red-500">{error}</p>}
+          <div className="flex gap-3">
+            <Btn label="Cancel" variant="secondary" onClick={() => { setOpen(false); setPw(''); setError(null); }} className="flex-1" />
+            <button
+              type="button"
+              disabled={busy || !pw}
+              onClick={submit}
+              className="flex-1 cursor-pointer rounded-xl bg-red-600 py-2.5 text-sm font-bold text-white transition-opacity hover:bg-red-700 disabled:cursor-default disabled:opacity-40"
+            >
+              {busy ? 'Deleting…' : 'Permanently delete'}
+            </button>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }
 
