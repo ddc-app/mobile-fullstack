@@ -8,7 +8,6 @@
     "scheme": "ddcmobile",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.shadow360a.ddcmobile",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
