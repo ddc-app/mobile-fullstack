@@ -36,6 +36,7 @@ import {
   ShiftComplete,
 } from './pages/Schedule';
 import { Testimonials } from './pages/Testimonials';
+import { Ambassadors } from './pages/Ambassadors';
 import { Support } from './pages/Support';
 import { Faq } from './pages/Faq';
 import { ParentFaq } from './pages/ParentFaq';
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="/account" element={<Account />} />
         <Route path="/careers/:id" element={<CareerPath />} />
         <Route path="/testimonials" element={<Testimonials />} />
+        <Route path="/ambassadors" element={<Ambassadors />} />
         <Route path="/support" element={<Support />} />
         <Route path="/faq" element={<Faq />} />
         <Route path="/parent-faq" element={<ParentFaq />} />

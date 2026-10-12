@@ -78,6 +78,7 @@ export default function RootLayout() {
           <Stack.Screen name="health" />
           <Stack.Screen name="consent" />
           <Stack.Screen name="notifications" />
+          <Stack.Screen name="ambassadors" />
           <Stack.Screen name="mentor-connect" />
           <Stack.Screen name="mentor/[id]" />
           <Stack.Screen name="ask-question" />

@@ -1003,6 +1003,34 @@ export function Landing() {
         </div>
       </section>
 
+      {/* Student Ambassadors */}
+      <section className="py-10">
+        <div className="mx-auto max-w-4xl px-6">
+          <Reveal>
+            <Link
+              to="/ambassadors"
+              className="group flex items-center gap-5 rounded-3xl bg-blue-600 p-7 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg"
+            >
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white">
+                <GraduationCap size={26} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-xl font-extrabold tracking-tight text-white">
+                  Meet our student ambassadors
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-blue-50">
+                  Hear directly from students who&apos;ve shadowed through the program.
+                </p>
+              </div>
+              <ArrowRight
+                size={20}
+                className="shrink-0 text-white transition-transform group-hover:translate-x-0.5"
+              />
+            </Link>
+          </Reveal>
+        </div>
+      </section>
+
       {/* Parents: FAQ */}
       <section className="py-10">
         <div className="mx-auto max-w-4xl px-6">

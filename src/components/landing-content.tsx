@@ -7,6 +7,7 @@
 import { useRouter } from 'expo-router';
 import {
   BookOpen,
+  GraduationCap,
   MessageCircle,
   Play,
   Sparkles,
@@ -226,6 +227,27 @@ export function LandingContent() {
           </Text>
           <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</Text>
         </View>
+      </View>
+
+      {/* Student Ambassadors */}
+      <View className="px-6 pb-4">
+        <Pressable
+          onPress={() => router.push('/ambassadors')}
+          className="flex-row items-center gap-4 rounded-3xl bg-blue-600 p-6 active:bg-blue-700"
+        >
+          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-white/15">
+            <GraduationCap size={20} color="#ffffff" />
+          </View>
+          <View className="flex-1">
+            <Text className="font-display font-bold text-white">
+              Meet our student ambassadors
+            </Text>
+            <Text className="mt-1 text-xs leading-relaxed text-blue-50">
+              Hear directly from students who&apos;ve shadowed through the program.
+            </Text>
+          </View>
+          <Text className="text-lg font-bold text-white">›</Text>
+        </Pressable>
       </View>
 
       {/* Parents: FAQ */}
