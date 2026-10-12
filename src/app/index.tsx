@@ -7,14 +7,16 @@
  */
 import { Redirect, useRootNavigationState, useRouter } from 'expo-router';
 import { Moon, Sun } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LandingContent } from '@/components/landing-content';
 import { Logo } from '@/components/ui';
-import { useAccount } from '@/constants/account-store';
-import { useIsLoggedIn } from '@/constants/auth-store';
+import { loadAccount, useAccount } from '@/constants/account-store';
+import { setLoggedIn, useIsLoggedIn } from '@/constants/auth-store';
 import { useIsDark, useToggleTheme } from '@/constants/theme-store';
+import { getToken } from '@/lib/api';
 
 export default function LandingScreen() {
   const router = useRouter();
@@ -30,21 +32,48 @@ export default function LandingScreen() {
   // there's nothing to redirect through until the router is truly ready.
   const navState = useRootNavigationState();
 
+  // The launch screen must NEVER wait forever. The persisted "stay logged in"
+  // flag can outlive the session (a dead refresh token clears the tokens but,
+  // before this fix, not the flag), and /me can fail; in both cases the
+  // spinner below had no way out — the builds 22/23 infinite "loading" hang.
+  // So: reconcile the flag against reality, and fall back to the landing
+  // page whenever the account can't be loaded.
+  const [accountUnavailable, setAccountUnavailable] = useState(false);
+  useEffect(() => {
+    if (!loggedIn || account) return;
+    let stale = false;
+    void loadAccount().then((a) => {
+      if (stale || a) return;
+      if (!getToken()) {
+        setLoggedIn(false); // the flag outlived the tokens: actually logged out
+      } else {
+        setAccountUnavailable(true); // live session but /me failed: show landing
+      }
+    });
+    return () => {
+      stale = true;
+    };
+  }, [loggedIn, account]);
+
   // Already logged in ("stay logged in" was checked last time) — route by
   // role instead of always assuming student. account is null for a moment on
   // a cold start (it loads from /me asynchronously); wait for it rather than
   // sending an admin/mentor into student Home and jumping away a beat later.
   if (navState?.key && loggedIn) {
-    if (!account) {
+    if (account) {
+      if (account.role === 'admin') return <Redirect href="/admin" />;
+      if (account.role === 'mentor') return <Redirect href="/mentor-portal" />;
+      return <Redirect href="/(tabs)/home" />;
+    }
+    if (!accountUnavailable) {
       return (
         <View className="flex-1 items-center justify-center bg-white dark:bg-slate-950">
           <ActivityIndicator size="small" />
         </View>
       );
     }
-    if (account.role === 'admin') return <Redirect href="/admin" />;
-    if (account.role === 'mentor') return <Redirect href="/mentor-portal" />;
-    return <Redirect href="/(tabs)/home" />;
+    // Fall through to the landing page: the student can log in again, and a
+    // transient failure heals on the next launch without logging them out.
   }
 
   return (
