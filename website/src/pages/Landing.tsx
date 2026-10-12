@@ -1019,7 +1019,7 @@ export function Landing() {
                   Meet our student ambassadors
                 </h2>
                 <p className="mt-1 text-sm leading-relaxed text-blue-50">
-                  Hear directly from students who&apos;ve shadowed through the program.
+                  The program&apos;s student liaisons at schools across Long Island.
                 </p>
               </div>
               <ArrowRight

@@ -30,7 +30,7 @@ export default function AmbassadorsScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
       >
         <Text className="text-sm leading-relaxed text-gray-600 dark:text-slate-400">
-          Real students shadowing real clinicians — hear what the program has been like for them.
+          Our ambassadors are the program&apos;s student liaisons. They connect shadow360 with their schools and are a familiar face to ask about the program.
         </Text>
         {AMBASSADORS.map((a) => (
           <Card key={a.name}>

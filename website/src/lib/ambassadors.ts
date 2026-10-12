@@ -1,4 +1,4 @@
-/** Student Ambassadors — real students sharing their shadow360 story.
+/** Student Ambassadors — the program's student liaisons at their schools.
  *  Native mirror: src/constants/ambassadors.ts. */
 export interface Ambassador {
   name: string;

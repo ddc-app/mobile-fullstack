@@ -243,7 +243,7 @@ export function LandingContent() {
               Meet our student ambassadors
             </Text>
             <Text className="mt-1 text-xs leading-relaxed text-blue-50">
-              Hear directly from students who&apos;ve shadowed through the program.
+              The program&apos;s student liaisons at schools across Long Island.
             </Text>
           </View>
           <Text className="text-lg font-bold text-white">›</Text>

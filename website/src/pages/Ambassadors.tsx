@@ -32,7 +32,8 @@ export function Ambassadors() {
           Meet Our Student Ambassadors
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-center text-lg text-gray-500 dark:text-slate-400">
-          Real students shadowing real clinicians — hear what the program has been like for them.
+          Our ambassadors are the program&apos;s student liaisons. They connect shadow360 with their
+          schools and are a familiar face to ask about the program.
         </p>
 
         <div className="mt-10 flex flex-col gap-6">
