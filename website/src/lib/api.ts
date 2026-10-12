@@ -988,6 +988,33 @@ export function getMentors(): Promise<MentorRecord[]> {
   return request<MentorRecord[]>('GET', '/mentors');
 }
 
+/** Create the roster row AND login account in one call. The response carries
+ *  a one-time password which must never be displayed or stored — the typed
+ *  return deliberately omits it; mentors get access via the reset email. */
+export function adminCreateMentor(fields: {
+  full_name: string;
+  role_title: string;
+  email: string;
+}): Promise<MentorRecord> {
+  return request<MentorRecord>('POST', '/admin/mentors', fields);
+}
+
+/** Soft delete: the mentor disappears from rosters but past shifts survive. */
+export function adminDeactivateMentor(id: number): Promise<{ id: number; active: boolean }> {
+  return request('DELETE', `/admin/mentors/${id}`);
+}
+
+/** Sends the mentor a reset-link email — the only path to their password. */
+export function adminSendMentorReset(id: number): Promise<{ detail: string }> {
+  return request('POST', `/admin/mentors/${id}/reset`);
+}
+
+/** Provision a login for a roster mentor that predates accounts. The response
+ *  carries a generated password — ignored for the same reason as above. */
+export function provisionMentorAccount(id: number): Promise<unknown> {
+  return request('POST', `/mentors/${id}/account`);
+}
+
 /** Student-facing mentor card — no contact details, by design. */
 export interface DirectoryMentor {
   id: string; // slug

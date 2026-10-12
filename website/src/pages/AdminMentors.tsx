@@ -1,37 +1,30 @@
 /**
  * Admin > Mentors — view the mentor roster and manage accounts.
  *
- * The roster list is real (GET /mentors, the same endpoint the slot-posting
- * form uses). Creating a mentor, deleting one, and sending a password-reset
- * email are NOT wired to the backend yet — there is no API for any of the
- * three today (confirmed against website/src/lib/api.ts). Those actions are
- * stubbed locally so the admin flow can be reviewed and the UI is ready to
- * wire up the moment the backend adds:
- *   - POST /admin/mentors            (create — returns the new mentor AND a
- *     one-time password in the response. That password must never be
- *     displayed, logged, or stored client-side — ignore it entirely and just
- *     add the mentor to the list. No email goes out on creation.)
- *   - DELETE /admin/mentors/:id      (delete)
- *   - POST /admin/mentors/:id/reset  (sends the mentor a reset-link email so
- *     they pick their own password — this is the ONLY path a mentor's
- *     password reaches them. The admin clicks this right after adding
- *     someone, and any time after.)
- *
- * This mirrors how other not-yet-online admin screens are handled (see
- * AdminApprovals / MentorRequests) — say plainly what isn't real yet rather
- * than silently faking it.
+ * Fully live: the roster is GET /mentors; create is POST /admin/mentors
+ * (the one-time password in its response is never displayed or stored —
+ * mentors only ever get a password through the reset-link email); remove is
+ * DELETE /admin/mentors/:id (soft delete); Reset Password first provisions a
+ * login for pre-account roster mentors (POST /mentors/:id/account), then
+ * POST /admin/mentors/:id/reset emails them the link to set their own.
  */
 import { KeyRound, Mail, Search, Trash2, Users as UsersIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Av, Btn, Card, Field, PageTitle, Tag } from '../components/ui';
-import { ApiError, getMentors, type MentorRecord } from '../lib/api';
+import {
+  ApiError,
+  adminCreateMentor,
+  adminDeactivateMentor,
+  adminSendMentorReset,
+  getMentors,
+  provisionMentorAccount,
+  type MentorRecord,
+} from '../lib/api';
 import { sanitizeName } from '../lib/name-input';
 import { stripEmojis } from '../lib/strip-emoji';
 
-/** Entries added through the local "Add new mentor" form carry `local: true`
- *  so they can be told apart from the real roster fetched from the backend. */
-type Mentor = MentorRecord & { local?: boolean };
+type Mentor = MentorRecord;
 
 function initials(name: string): string {
   const words = name.split(' ').filter(Boolean);
@@ -44,6 +37,8 @@ export function AdminMentors() {
   const [showAdd, setShowAdd] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [resetSentId, setResetSentId] = useState<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -70,36 +65,65 @@ export function AdminMentors() {
     setFormError(null);
   };
 
-  const submitAdd = () => {
+  const submitAdd = async () => {
     const full_name = `${firstName.trim()} ${lastName.trim()}`.trim();
     if (!firstName.trim() || !lastName.trim()) return setFormError('Enter a first and last name.');
     if (!title.trim()) return setFormError('Enter a title (e.g. GI, Cardiology, RN).');
     if (!email.trim() || !email.includes('@')) return setFormError('Enter a valid email.');
 
-    // A real create call returns the new mentor plus a one-time password —
-    // that password is never touched here; it's discarded, and the mentor
-    // only ever gets their password via the Reset Password email below.
-    const id = Date.now(); // local-only stand-in for the backend's real id
-    const entry: Mentor = {
-      id,
-      external_id: `local-${id}`,
-      full_name,
-      role_title: title.trim(),
-      email: email.trim(),
-      default_practice: null,
-      default_location: null,
-      active: true,
-      local: true,
-    };
-    setMentors((list) => [...(list ?? []), entry]);
-    setJustAddedId(id);
-    setShowAdd(false);
-    resetForm();
+    try {
+      // The response also carries a one-time password; the typed client drops
+      // it — the mentor only ever gets a password via the reset email below.
+      const created = await adminCreateMentor({
+        full_name,
+        role_title: title.trim(),
+        email: email.trim(),
+      });
+      setMentors((list) => [...(list ?? []), created]);
+      setJustAddedId(created.id);
+      setShowAdd(false);
+      resetForm();
+    } catch (e) {
+      setFormError(e instanceof ApiError ? e.message : 'Could not create the mentor. Try again.');
+    }
   };
 
-  const confirmDelete = (id: number) => {
-    setMentors((list) => (list ?? []).filter((m) => m.id !== id));
-    setConfirmDeleteId(null);
+  const confirmDelete = async (id: number) => {
+    setActionError(null);
+    setBusyId(id);
+    try {
+      await adminDeactivateMentor(id);
+      setMentors((list) => (list ?? []).map((m) => (m.id === id ? { ...m, active: false } : m)));
+      setConfirmDeleteId(null);
+    } catch (e) {
+      setActionError(e instanceof ApiError ? e.message : 'Could not remove the mentor.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const sendReset = async (id: number) => {
+    setActionError(null);
+    setBusyId(id);
+    try {
+      try {
+        await adminSendMentorReset(id);
+      } catch (e) {
+        // Roster mentors from before login accounts existed need one
+        // provisioned first; do it transparently and retry the email.
+        if (e instanceof ApiError && e.status === 400) {
+          await provisionMentorAccount(id);
+          await adminSendMentorReset(id);
+        } else {
+          throw e;
+        }
+      }
+      setResetSentId(id);
+    } catch (e) {
+      setActionError(e instanceof ApiError ? e.message : 'Could not send the reset email.');
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const visible = useMemo(() => {
@@ -128,17 +152,6 @@ export function AdminMentors() {
           />
         }
       />
-
-      <Card className="mb-6 border-amber-200! bg-amber-50/60! dark:border-amber-900/60! dark:bg-amber-950/20!">
-        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-          Account creation, deletion, and reset emails aren&apos;t wired to the backend yet.
-        </p>
-        <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-          The roster below is real, but adding, removing, or sending a password reset only changes
-          what you see in this browser tab — no account, email, or deletion actually happens until
-          those endpoints exist on the server.
-        </p>
-      </Card>
 
       {justAddedId !== null && (
         <Card className="mb-6 border-blue-100! bg-blue-50! dark:border-blue-900! dark:bg-blue-950/40!">
@@ -213,6 +226,9 @@ export function AdminMentors() {
         )}
       </div>
 
+      {actionError && (
+        <Card className="mb-4 text-sm font-semibold text-red-600 dark:text-red-400">{actionError}</Card>
+      )}
       <Card className="!p-0">
         <p className="border-b border-gray-200 px-5 py-4 text-sm font-bold text-gray-900 dark:border-slate-700 dark:text-slate-100">
           Roster
@@ -245,7 +261,6 @@ export function AdminMentors() {
                 </p>
                 <Tag label={m.role_title} tone="blue" />
                 {!m.active && <Tag label="Inactive" tone="gray" />}
-                {m.local && <Tag label="Local only" tone="amber" />}
               </div>
               <p className="truncate text-xs text-gray-500 dark:text-slate-400">
                 {m.email ?? 'No email on file'}
@@ -257,7 +272,11 @@ export function AdminMentors() {
                 <span className="text-xs font-semibold text-gray-500 dark:text-slate-400">
                   Remove {m.full_name}?
                 </span>
-                <Btn label="Confirm" variant="danger" onClick={() => confirmDelete(m.id)} />
+                <Btn
+                  label={busyId === m.id ? 'Removing…' : 'Confirm'}
+                  variant="danger"
+                  onClick={() => void confirmDelete(m.id)}
+                />
                 <Btn label="Cancel" variant="secondary" onClick={() => setConfirmDeleteId(null)} />
               </div>
             ) : (
@@ -269,11 +288,11 @@ export function AdminMentors() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setResetSentId(m.id)}
-                    disabled={!m.email}
+                    onClick={() => void sendReset(m.id)}
+                    disabled={!m.email || busyId === m.id}
                     className="flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
-                    <KeyRound size={14} /> Reset Password
+                    <KeyRound size={14} /> {busyId === m.id ? 'Sending…' : 'Reset Password'}
                   </button>
                 )}
                 <button
