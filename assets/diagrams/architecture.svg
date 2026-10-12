@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#208AEF"/>
+    </marker>
+  </defs>
+
+  <rect width="1920" height="1080" fill="#f8fafc"/>
+
+  <!-- Title -->
+  <text x="80" y="92" font-size="44" font-weight="800" fill="#0f172a">shadow360 architecture</text>
+  <text x="80" y="132" font-size="22" fill="#64748b">Three codebases, one API. Every business rule enforced server-side.</text>
+
+  <!-- ───────── Clients column ───────── -->
+  <text x="80" y="208" font-size="18" font-weight="700" fill="#94a3b8" letter-spacing="2">CLIENTS</text>
+
+  <rect x="80" y="228" width="420" height="180" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="108" y="274" font-size="28" font-weight="700" fill="#0f172a">iOS app</text>
+  <text x="108" y="308" font-size="20" fill="#334155">React Native + Expo &#183; TypeScript</text>
+  <text x="108" y="336" font-size="20" fill="#334155">Expo Router &#183; NativeWind (Tailwind)</text>
+  <rect x="108" y="356" width="258" height="32" rx="16" fill="#eef2ff"/>
+  <text x="124" y="378" font-size="17" font-weight="600" fill="#4338ca">Expo EAS &#8594; Apple TestFlight</text>
+
+  <rect x="80" y="448" width="420" height="180" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="108" y="494" font-size="28" font-weight="700" fill="#0f172a">Website &#183; shadow360.app</text>
+  <text x="108" y="528" font-size="20" fill="#334155">React + Vite &#183; TypeScript</text>
+  <text x="108" y="556" font-size="20" fill="#334155">Tailwind CSS &#183; React Router</text>
+  <rect x="108" y="576" width="178" height="32" rx="16" fill="#ecfdf5"/>
+  <text x="124" y="598" font-size="17" font-weight="600" fill="#047857">Hosted on Vercel</text>
+
+  <!-- Clients → API arrows -->
+  <line x1="500" y1="318" x2="708" y2="390" stroke="#475569" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="500" y1="538" x2="708" y2="470" stroke="#475569" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="604" y="420" font-size="19" font-weight="600" fill="#475569" text-anchor="middle">HTTPS &#183; JSON</text>
+  <text x="604" y="448" font-size="17" fill="#64748b" text-anchor="middle">JWT on every call</text>
+
+  <!-- ───────── Backend ───────── -->
+  <text x="720" y="208" font-size="18" font-weight="700" fill="#94a3b8" letter-spacing="2">BACKEND &#183; HOSTED ON RENDER</text>
+
+  <rect x="720" y="228" width="500" height="430" rx="16" fill="#ffffff" stroke="#208AEF" stroke-width="3"/>
+  <rect x="720" y="228" width="500" height="64" rx="16" fill="#208AEF"/>
+  <rect x="720" y="276" width="500" height="16" fill="#208AEF"/>
+  <text x="748" y="270" font-size="28" font-weight="800" fill="#ffffff">FastAPI &#183; Python</text>
+
+  <text x="748" y="332" font-size="21" font-weight="700" fill="#0f172a">Custom JWT authentication</text>
+  <text x="748" y="360" font-size="19" fill="#334155">bcrypt &#183; rotating refresh tokens &#183; email verification</text>
+  <text x="748" y="388" font-size="19" fill="#334155">3 roles: student / mentor / admin</text>
+
+  <text x="748" y="430" font-size="21" font-weight="700" fill="#0f172a">Booking engine</text>
+  <text x="748" y="458" font-size="19" fill="#334155">Per-day seat capacity &#183; rolling booking horizon</text>
+  <text x="748" y="486" font-size="19" fill="#334155">Student load caps &#183; eligibility gating</text>
+
+  <text x="748" y="528" font-size="21" font-weight="700" fill="#0f172a">Placement lifecycle</text>
+  <text x="748" y="556" font-size="19" fill="#334155">Application &#8594; approval &#8594; consent packet</text>
+  <text x="748" y="584" font-size="19" fill="#334155">&#8594; attendance &#8594; verified portfolio hours</text>
+
+  <rect x="748" y="608" width="232" height="34" rx="17" fill="#fef3c7"/>
+  <text x="766" y="631" font-size="18" font-weight="700" fill="#92400e">295 automated tests</text>
+
+  <!-- Backend → DB arrow -->
+  <line x1="970" y1="658" x2="970" y2="736" stroke="#475569" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="990" y="704" font-size="19" font-weight="600" fill="#475569">SQLAlchemy ORM</text>
+
+  <!-- ───────── Database ───────── -->
+  <rect x="720" y="740" width="500" height="150" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="748" y="788" font-size="28" font-weight="700" fill="#0f172a">PostgreSQL</text>
+  <text x="748" y="822" font-size="20" fill="#334155">Alembic versioned migrations</text>
+  <text x="748" y="850" font-size="20" fill="#334155">Students &#183; mentors &#183; shifts &#183; bookings &#183; documents</text>
+
+  <!-- ───────── Services column ───────── -->
+  <text x="1440" y="208" font-size="18" font-weight="700" fill="#94a3b8" letter-spacing="2">EXTERNAL SERVICES</text>
+
+  <rect x="1440" y="228" width="400" height="140" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="1466" y="272" font-size="25" font-weight="700" fill="#0f172a">Google Gemini</text>
+  <text x="1466" y="304" font-size="19" fill="#334155">AI career advisor, called server-side</text>
+  <text x="1466" y="332" font-size="19" fill="#334155">only &#8212; minors' data stays with us</text>
+
+  <rect x="1440" y="398" width="400" height="140" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="1466" y="442" font-size="25" font-weight="700" fill="#0f172a">BoldSign</text>
+  <text x="1466" y="474" font-size="19" fill="#334155">Legally binding e-signatures for</text>
+  <text x="1466" y="502" font-size="19" fill="#334155">parental consent &#183; webhook-driven</text>
+
+  <rect x="1440" y="568" width="400" height="140" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="1466" y="612" font-size="25" font-weight="700" fill="#0f172a">Google Drive</text>
+  <text x="1466" y="644" font-size="19" fill="#334155">Storage for student health and</text>
+  <text x="1466" y="672" font-size="19" fill="#334155">compliance documents</text>
+
+  <rect x="1440" y="738" width="400" height="140" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="1466" y="782" font-size="25" font-weight="700" fill="#0f172a">SMTP email</text>
+  <text x="1466" y="814" font-size="19" fill="#334155">Verification &#183; password resets</text>
+  <text x="1466" y="842" font-size="19" fill="#334155">shift reminders &#183; notifications</text>
+
+  <!-- Backend → services arrows -->
+  <line x1="1220" y1="330" x2="1428" y2="300" stroke="#208AEF" stroke-width="3" marker-end="url(#arrowBlue)"/>
+  <line x1="1220" y1="440" x2="1428" y2="462" stroke="#208AEF" stroke-width="3" marker-end="url(#arrowBlue)" marker-start="url(#arrowBlue)"/>
+  <text x="1252" y="430" font-size="17" font-weight="600" fill="#208AEF">webhooks</text>
+  <line x1="1220" y1="540" x2="1428" y2="628" stroke="#208AEF" stroke-width="3" marker-end="url(#arrowBlue)"/>
+  <line x1="1220" y1="620" x2="1428" y2="796" stroke="#208AEF" stroke-width="3" marker-end="url(#arrowBlue)"/>
+
+  <!-- Footer -->
+  <text x="80" y="1008" font-size="20" fill="#64748b">~56,000 lines of code written across the three codebases &#183; ~19,000 Python &#183; ~37,000 TypeScript</text>
+  <text x="80" y="1040" font-size="20" fill="#64748b">The client is never trusted: eligibility, capacity, and consent rules are all re-checked by the API.</text>
+</svg>
