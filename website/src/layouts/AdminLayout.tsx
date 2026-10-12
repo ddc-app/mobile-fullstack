@@ -7,6 +7,7 @@ import {
   Inbox,
   LayoutDashboard,
   PlusCircle,
+  Users,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 
@@ -18,6 +19,7 @@ const NAV = [
   { to: '/admin/applications', icon: ClipboardCheck, label: 'Applications' },
   { to: '/admin/schedule', icon: CalendarDays, label: 'Schedule' },
   { to: '/admin/approvals', icon: Inbox, label: 'Approvals' },
+  { to: '/admin/mentors', icon: Users, label: 'Mentors' },
   { to: '/admin/slots', icon: PlusCircle, label: 'Edit Slots' },
   { to: '/admin/questions', icon: FileText, label: 'Student Questions' },
   { to: '/admin/pipeline', icon: BarChart2, label: 'Talent Pipeline' },

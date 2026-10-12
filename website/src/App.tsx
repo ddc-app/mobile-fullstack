@@ -5,6 +5,7 @@ import { AdminLayout } from './layouts/AdminLayout';
 import { AppLayout } from './layouts/AppLayout';
 import { AdminDashboard, EditSlots, Pipeline, Questions } from './pages/Admin';
 import { AdminApplications, AdminApprovals, AdminSchedule } from './pages/AdminProgram';
+import { AdminMentors } from './pages/AdminMentors';
 import { Account } from './pages/Account';
 import { ApplyForm } from './pages/Apply';
 import { Login, Onboarding, SignUp } from './pages/Auth';
@@ -118,6 +119,7 @@ export default function App() {
           <Route path="applications" element={<AdminApplications />} />
           <Route path="schedule" element={<AdminSchedule />} />
           <Route path="approvals" element={<AdminApprovals />} />
+          <Route path="mentors" element={<AdminMentors />} />
           <Route path="slots" element={<EditSlots />} />
           <Route path="post-slot" element={<Navigate to="/admin/slots" replace />} />
           <Route path="questions" element={<Questions />} />

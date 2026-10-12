@@ -7,11 +7,12 @@
  */
 import { Redirect, useRootNavigationState, useRouter } from 'expo-router';
 import { Moon, Sun } from 'lucide-react-native';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LandingContent } from '@/components/landing-content';
 import { Logo } from '@/components/ui';
+import { useAccount } from '@/constants/account-store';
 import { useIsLoggedIn } from '@/constants/auth-store';
 import { useIsDark, useToggleTheme } from '@/constants/theme-store';
 
@@ -21,6 +22,7 @@ export default function LandingScreen() {
   const dark = useIsDark();
   const toggleTheme = useToggleTheme();
   const loggedIn = useIsLoggedIn();
+  const account = useAccount();
   // <Redirect> alone still races the Root Layout's navigator mounting (it can
   // fire on a remount triggered by, e.g., the native appearance-change event
   // from the theme toggle). Gate it on the navigation state actually existing
@@ -28,8 +30,20 @@ export default function LandingScreen() {
   // there's nothing to redirect through until the router is truly ready.
   const navState = useRootNavigationState();
 
-  // Already logged in ("stay logged in" was checked last time) — skip the pitch.
+  // Already logged in ("stay logged in" was checked last time) — route by
+  // role instead of always assuming student. account is null for a moment on
+  // a cold start (it loads from /me asynchronously); wait for it rather than
+  // sending an admin/mentor into student Home and jumping away a beat later.
   if (navState?.key && loggedIn) {
+    if (!account) {
+      return (
+        <View className="flex-1 items-center justify-center bg-white dark:bg-slate-950">
+          <ActivityIndicator size="small" />
+        </View>
+      );
+    }
+    if (account.role === 'admin') return <Redirect href="/admin" />;
+    if (account.role === 'mentor') return <Redirect href="/mentor-portal" />;
     return <Redirect href="/(tabs)/home" />;
   }
 

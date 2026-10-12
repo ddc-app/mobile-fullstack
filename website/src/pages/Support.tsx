@@ -1,4 +1,5 @@
-import { ArrowLeft, BookOpen, LifeBuoy, Mail, MessageCircleQuestion, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, Copy, LifeBuoy, Mail, MessageCircleQuestion, ShieldAlert } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { PublicFooter, PublicHeader } from '../components/PublicNav';
@@ -56,6 +57,40 @@ const ROUTES = [
   },
 ];
 
+/** `mailto:` only works if the browser has a default mail app registered —
+ *  common to have none (webmail-only users), in which case the link silently
+ *  does nothing. This is the fallback: copy the address so it can be pasted
+ *  into Gmail/Outlook web instead. */
+function CopyEmailButton({ className = '' }: { className?: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(SUPPORT_EMAIL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable — the plain-text address alongside this
+      // button is still there to select and copy by hand.
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-700 transition-colors hover:border-gray-300 dark:border-slate-700 dark:text-slate-200 ${className}`}
+    >
+      {copied ? (
+        <Check size={15} className="text-emerald-600 dark:text-emerald-400" />
+      ) : (
+        <Copy size={15} />
+      )}
+      {copied ? 'Copied' : 'Copy email'}
+    </button>
+  );
+}
+
 export function Support() {
   const signedIn = !!getToken();
 
@@ -100,15 +135,23 @@ export function Support() {
                   {text}
                 </p>
               </div>
-              <a
-                href={supportMailto(topic)}
-                className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-blue-700"
-              >
-                <Mail size={15} /> {cta}
-              </a>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <a
+                  href={supportMailto(topic)}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-blue-700"
+                >
+                  <Mail size={15} /> {cta}
+                </a>
+                <CopyEmailButton />
+              </div>
             </div>
           ))}
         </div>
+        <p className="mt-1 text-xs text-gray-400 dark:text-slate-500">
+          A button above should open your email app. If nothing happens, your browser has no
+          default mail app set up — use &ldquo;Copy email&rdquo; and paste it into Gmail or
+          Outlook web instead.
+        </p>
 
         {/* Self-serve first: the FAQ answers most of what arrives by email, and
             the advisor is instant where support is not. */}
@@ -158,15 +201,18 @@ export function Support() {
           </p>
         </div>
 
-        <p className="mt-8 text-sm text-gray-500 dark:text-slate-400">
-          Prefer to write your own?{' '}
-          <a
-            href={`mailto:${SUPPORT_EMAIL}`}
-            className="font-bold text-blue-600 hover:underline dark:text-blue-400"
-          >
-            {SUPPORT_EMAIL}
-          </a>
-        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-3 text-sm text-gray-500 dark:text-slate-400">
+          <p>
+            Prefer to write your own?{' '}
+            <a
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="font-bold text-blue-600 hover:underline dark:text-blue-400"
+            >
+              {SUPPORT_EMAIL}
+            </a>
+          </p>
+          <CopyEmailButton />
+        </div>
       </div>
 
       <PublicFooter />

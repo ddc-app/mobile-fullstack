@@ -91,6 +91,7 @@ export default function RootLayout() {
           <Stack.Screen name="shift-complete" />
           <Stack.Screen name="request-letter" />
           <Stack.Screen name="admin" />
+          <Stack.Screen name="mentor-portal" />
         </Stack>
         <Sidebar active={pathname} />
       </SidebarProvider>

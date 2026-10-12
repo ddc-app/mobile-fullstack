@@ -693,6 +693,63 @@ export function getMentorDirectory(): Promise<DirectoryMentor[]> {
   return request<DirectoryMentor[]>('GET', '/mentors/directory');
 }
 
+// ── Mentor portal (the logged-in mentor's own data) ─────────────────────────
+// Mirrors website/src/lib/api.ts's mentor-portal section. Mobile currently
+// only has the "My Shifts" home screen — these types/functions are the ones
+// that screen needs, not the full set the website portal uses.
+
+export interface MentorMe {
+  external_id: string;
+  full_name: string;
+  role_title: string;
+  email: string | null;
+  default_practice: string | null;
+  default_location: string | null;
+}
+
+export interface MentorShift {
+  slug: string;
+  title: string;
+  status: string; // published | draft
+  day: string | null;
+  block: string | null;
+  date: string | null;
+  shift_date: string | null;
+  location: string | null;
+  spots_total: number;
+  seats_held: number;
+}
+
+export interface MentorApplicant {
+  application_id: number;
+  status: string;
+  applied_at: string;
+  student_name: string;
+  student_school: string | null;
+  student_grade: number | null;
+  certified: boolean;
+  answers: { q: string; a: string }[];
+  shift_slug: string;
+  shift_title: string;
+  shift_date: string | null;
+  requested_dates: string[];
+  reflection: string | null;
+  hours_earned: number | null;
+  hours_verified: boolean;
+}
+
+export function getMentorMe(): Promise<MentorMe> {
+  return request<MentorMe>('GET', '/mentor/me');
+}
+
+export function getMentorShifts(): Promise<MentorShift[]> {
+  return request<MentorShift[]>('GET', '/mentor/shifts');
+}
+
+export function getMentorApplicants(): Promise<MentorApplicant[]> {
+  return request<MentorApplicant[]>('GET', '/mentor/applicants');
+}
+
 export interface Question {
   id: number;
   text: string;
