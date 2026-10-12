@@ -134,6 +134,7 @@ export default function ProfileScreen() {
         <View className="gap-2.5 pb-4">
           <Btn label="Health Requirements" variant="ghost" onPress={() => router.push('/health')} />
           <Btn label="Agreements" variant="ghost" onPress={() => router.push('/consent')} />
+          <Btn label="Help & Support" variant="ghost" onPress={() => router.push('/support')} />
         </View>
       </ScrollView>
     </View>

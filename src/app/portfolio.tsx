@@ -1,5 +1,8 @@
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import { CheckCircle, Download, Share2, Star } from 'lucide-react-native';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Av, BackHeader, Card, ProgressBar, SectionLabel, Tag } from '@/components/ui';
@@ -8,6 +11,7 @@ import { useAccount } from '@/constants/account-store';
 import { useAssessmentResult } from '@/constants/assessment';
 import { formatPickedDates } from '@/constants/dates';
 import { liveShiftById, useApplications, useApplicationsLoad } from '@/constants/program';
+import { portfolioHtml, portfolioShareText, type PortfolioData } from '@/lib/portfolio-pdf';
 
 export default function PortfolioScreen() {
   const insets = useSafeAreaInsets();
@@ -30,6 +34,75 @@ export default function PortfolioScreen() {
     { label: 'Shifts', v: String(completed.length) },
     { label: 'Modules', v: `${doneModules.length}/${modules.length}` },
   ];
+
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  const portfolioData = (): PortfolioData => ({
+    name: account?.name ?? 'shadow360 student',
+    subtitle:
+      [account?.grade, account?.school].filter(Boolean).join(' · ') || (account?.email ?? ''),
+    statusLine: certified
+      ? 'Shadow360 Ready · Certified'
+      : `Readiness Academy · ${academyPct}% complete`,
+    verifiedHours,
+    shiftCount: completed.length,
+    modulesDone: doneModules.length,
+    modulesTotal: modules.length,
+    shifts: completed.map((a) => {
+      const shift = liveShiftById(a.shiftId);
+      const when = a.requestedDates?.length ? formatPickedDates(a.requestedDates) : shift.date;
+      return {
+        title: shift.title,
+        hours: a.hours ?? 0,
+        verified: !!a.hoursVerified,
+        details: [shift.practice, shift.location, when, shift.mentor && `with ${shift.mentor}`]
+          .filter(Boolean)
+          .join(' · '),
+        feedback: a.mentorFeedback ?? undefined,
+        mentor: shift.mentor ?? undefined,
+      };
+    }),
+    modules: doneModules.map((m) => m.title),
+    reflection: latestReflection?.reflection
+      ? {
+          text: latestReflection.reflection,
+          shiftTitle: liveShiftById(latestReflection.shiftId).title,
+        }
+      : undefined,
+    academyPct,
+  });
+
+  const sharePortfolio = async () => {
+    try {
+      await Share.share({ message: portfolioShareText(portfolioData()) });
+    } catch {
+      // The student dismissed the sheet — nothing to report.
+    }
+  };
+
+  const downloadPdf = async () => {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      const { uri } = await Print.printToFileAsync({ html: portfolioHtml(portfolioData()) });
+      if (await Sharing.isAvailableAsync()) {
+        // The iOS/Android share sheet is how a file gets saved on mobile —
+        // "Save to Files", AirDrop, mail, whatever the student picks.
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/pdf',
+          dialogTitle: 'Save your portfolio',
+          UTI: 'com.adobe.pdf',
+        });
+      } else {
+        await Print.printAsync({ uri });
+      }
+    } catch {
+      Alert.alert('Could not create the PDF', 'Please try again.');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   return (
     <View className="flex-1 bg-canvas dark:bg-slate-950" style={{ paddingTop: insets.top }}>
       <BackHeader title="Portfolio" />
@@ -155,20 +228,29 @@ export default function PortfolioScreen() {
             Downloads as a single-page PDF ·
           </Text>
           <Share2 size={12} color="#9ca3af" />
-          <Text className="text-xs text-gray-400 dark:text-slate-500">Share link coming soon</Text>
+          <Text className="text-xs text-gray-400 dark:text-slate-500">Share a summary</Text>
         </View>
       </ScrollView>
       <View
         className="flex-row gap-3 border-t border-gray-200 px-5 pt-3 dark:border-slate-700"
         style={{ paddingBottom: insets.bottom + 16 }}
       >
-        <Pressable className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-[1.5px] border-gray-200 py-3.5 dark:border-slate-700">
+        <Pressable
+          onPress={sharePortfolio}
+          className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-[1.5px] border-gray-200 py-3.5 dark:border-slate-700"
+        >
           <Share2 size={15} color="#374151" />
           <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">Share</Text>
         </Pressable>
-        <Pressable className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5">
+        <Pressable
+          onPress={downloadPdf}
+          disabled={pdfBusy}
+          className={`flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 ${pdfBusy ? 'opacity-60' : ''}`}
+        >
           <Download size={15} color="#ffffff" />
-          <Text className="text-sm font-bold text-white">Download PDF</Text>
+          <Text className="text-sm font-bold text-white">
+            {pdfBusy ? 'Preparing…' : 'Download PDF'}
+          </Text>
         </Pressable>
       </View>
     </View>

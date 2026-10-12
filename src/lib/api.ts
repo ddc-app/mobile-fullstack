@@ -219,6 +219,20 @@ export async function serverLogout(): Promise<void> {
   clearToken();
 }
 
+export type SupportTopic = 'Technical' | 'Application' | 'Account';
+
+/** Help & Support form — public, no login required. `company` is the bot
+ *  honeypot: the form hides it, so a real person always submits it empty. */
+export function submitSupportRequest(payload: {
+  name: string;
+  email: string;
+  topic: SupportTopic;
+  message: string;
+  company?: string;
+}): Promise<{ detail: string }> {
+  return request('POST', '/support', { company: '', ...payload });
+}
+
 export function forgotPassword(email: string): Promise<{ detail: string }> {
   return request('POST', '/auth/forgot', { email });
 }
@@ -770,6 +784,11 @@ export function askQuestion(mentorSlug: string, text: string): Promise<Question>
 
 export function getMyQuestions(): Promise<Question[]> {
   return request<Question[]>('GET', '/me/questions');
+}
+
+/** The signed-in mentor's inbox (mentor accounts only). */
+export function getMentorInbox(): Promise<Question[]> {
+  return request<Question[]>('GET', '/mentor/questions');
 }
 
 // ── AI Advisor ──────────────────────────────────────────────────────────────

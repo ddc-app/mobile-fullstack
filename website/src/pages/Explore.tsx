@@ -120,13 +120,9 @@ function ShiftCard({ shift }: { shift: UiShift }) {
   const window = shift.bookingOpenThrough
     ? `Booking open through ${formatPickedDate(shift.bookingOpenThrough, { noWeekday: true })}`
     : formatWindow(shift.availableFrom, shift.availableUntil);
-  // Full for two DIFFERENT reasons, and they read differently to a student:
-  // the roster cap is a small-cohort ceiling that never reopens for this
-  // offering; per-day capacity can free up tomorrow. Don't infer roster-full
-  // from spots_remaining/nextDate — the server already zeroes those out
-  // either way, so only students_enrolled vs students_max tells them apart.
-  const rosterFull = shift.isFull && shift.studentsEnrolled >= shift.studentsMax;
-  const dateFull = shift.isFull && !rosterFull;
+  // The whole-offering roster cap is retired: full means no bookable date
+  // left in the window, and a day freeing up reopens the shift on its own.
+  const dateFull = shift.isFull;
   return (
     <Link to={`/app/opportunity/${shift.id}`} className="block h-full">
       <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
@@ -160,11 +156,7 @@ function ShiftCard({ shift }: { shift: UiShift }) {
             {shift.spotsPerDay ? ' per day' : ''}
           </span>
         </div>
-        {rosterFull ? (
-          <p className="mt-2 text-xs font-bold text-gray-500 dark:text-slate-400">
-            Full — {shift.studentsMax} students already enrolled
-          </p>
-        ) : shift.spotsPerDay ? (
+        {shift.spotsPerDay ? (
           <p className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">
             {dateFull ? 'Fully booked' : shift.nextDate ? `Next open: ${formatPickedDate(shift.nextDate)}` : null}
           </p>
@@ -483,7 +475,6 @@ export function OpportunityDetail() {
   // A site shift can't be submitted until the application names at least
   // `bounds.min` dates — below that the apply button would just eat a 422.
   const needsMoreDates = site != null && pickedDates.length < bounds.min;
-  const rosterFull = detail.is_full && detail.students_enrolled >= detail.students_max;
 
   const autoRequirements = [
     { label: 'Completed Shadow360 modules', done: reqs.modules_complete, to: '/app/learn' },
@@ -720,16 +711,10 @@ export function OpportunityDetail() {
         ) : detail.is_full ? (
           <div className="rounded-2xl bg-gray-50 p-4 text-center dark:bg-slate-800/50">
             <p className="text-sm font-semibold text-gray-700 dark:text-slate-300">
-              {rosterFull
-                ? `Full — ${detail.students_max} students already enrolled`
-                : site
-                  ? 'Every date on this shift is taken'
-                  : 'This shift is full'}
+              {site ? 'Every date on this shift is taken' : 'This shift is full'}
             </p>
             <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
-              {rosterFull
-                ? "This opportunity's roster is closed for good — check other shifts."
-                : 'New shifts open all the time — keep an eye on Explore.'}
+              New shifts open all the time — keep an eye on Explore.
             </p>
             <Btn label="Back to Explore" variant="secondary" to="/app/explore" className="mt-3" />
           </div>

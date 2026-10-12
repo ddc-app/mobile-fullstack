@@ -25,6 +25,7 @@ import {
   updateProfile,
 } from '../lib/api';
 import { useMyApps } from '../lib/myApps';
+import { portfolioHtml, portfolioShareText, type PortfolioData } from '../lib/portfolio-pdf';
 import { clearUser, useUser } from '../lib/user';
 import { sanitizeName } from '../lib/name-input';
 import { stripEmojis } from '../lib/strip-emoji';
@@ -561,6 +562,67 @@ export function Portfolio() {
 
   const completed = useMyApps().filter((a) => a.completedAt);
   const latestReflection = [...completed].reverse().find((a) => a.reflection);
+  const [shared, setShared] = useState(false);
+
+  const portfolioData = (): PortfolioData => ({
+    name: user?.name ?? 'shadow360 student',
+    subtitle: [user?.grade, user?.school].filter(Boolean).join(' · ') || (user?.email ?? ''),
+    statusLine: certified
+      ? 'Shadow360 Ready · Certified'
+      : `Readiness Academy · ${academyPct}% complete`,
+    verifiedHours: completed
+      .filter((a) => a.hoursVerified)
+      .reduce((sum, a) => sum + (a.hours ?? 0), 0),
+    shiftCount: completed.length,
+    modulesDone: doneModules.length,
+    modulesTotal: modules.length,
+    shifts: completed.map((a) => ({
+      title: a.shift.title,
+      hours: a.hours ?? 0,
+      verified: !!a.hoursVerified,
+      details: [
+        a.shift.practice,
+        a.shift.location,
+        a.shift.requestedDates.length ? formatPickedDates(a.shift.requestedDates) : a.shift.date,
+        a.shift.mentor && `with ${a.shift.mentor}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      feedback: a.mentorFeedback ?? undefined,
+      mentor: a.shift.mentor ?? undefined,
+    })),
+    modules: doneModules.map((m) => m.title),
+    reflection: latestReflection?.reflection
+      ? { text: latestReflection.reflection, shiftTitle: latestReflection.shift.title }
+      : undefined,
+    academyPct,
+  });
+
+  /** The browser's print dialog IS the PDF: a fresh window holding only the
+   *  printable portfolio, so the app chrome never ends up in the file. */
+  const downloadPdf = () => {
+    const w = window.open('', '_blank');
+    if (!w) return; // popup blocked — nothing sensible to do silently
+    w.document.write(portfolioHtml(portfolioData()));
+    w.document.close();
+    w.focus();
+    setTimeout(() => w.print(), 300);
+  };
+
+  const share = async () => {
+    const text = portfolioShareText(portfolioData());
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'My shadow360 portfolio', text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setShared(true);
+      setTimeout(() => setShared(false), 2000);
+    } catch {
+      // Share sheet dismissed, or clipboard blocked — the button stays usable.
+    }
+  };
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -569,8 +631,13 @@ export function Portfolio() {
         sub="A shareable record of everything you've done."
         right={
           <div className="flex gap-3">
-            <Btn label="Share" variant="secondary" className="!gap-2" />
-            <Btn label="Download PDF" />
+            <Btn
+              label={shared ? 'Copied!' : 'Share'}
+              variant="secondary"
+              className="!gap-2"
+              onClick={share}
+            />
+            <Btn label="Download PDF" onClick={downloadPdf} />
           </div>
         }
       />
@@ -678,8 +745,8 @@ export function Portfolio() {
         </div>
       </Card>
       <p className="mt-4 flex items-center justify-center gap-2 text-xs text-gray-400 dark:text-slate-500">
-        <Download size={12} /> Downloads as a single-page PDF · <Share2 size={12} /> Share link
-        coming soon
+        <Download size={12} /> Downloads as a single-page PDF · <Share2 size={12} /> Share a
+        summary
       </p>
     </div>
   );

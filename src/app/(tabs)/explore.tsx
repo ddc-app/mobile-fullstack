@@ -114,18 +114,12 @@ function ShiftCard({ shift }: { shift: LiveShift }) {
             </Text>
           </View>
         </View>
-        {shift.studentsEnrolled >= shift.studentsMax ? (
-          // The whole-offering roster cap — separate from per-day seats and
-          // permanent for this offering, unlike a date filling up.
-          <Text className="mt-2 text-xs font-bold text-gray-500 dark:text-slate-400">
-            Full — {shift.studentsMax} students already enrolled
+        {shift.spotsPerDay && (
+          // The roster cap is retired: full means no bookable date left, and a
+          // day freeing up reopens the shift on its own.
+          <Text className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">
+            {shift.nextDate ? `Next open: ${formatPickedDate(shift.nextDate)}` : 'Fully booked'}
           </Text>
-        ) : (
-          shift.spotsPerDay && (
-            <Text className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400">
-              {shift.nextDate ? `Next open: ${formatPickedDate(shift.nextDate)}` : 'Fully booked'}
-            </Text>
-          )
         )}
       </Card>
     </Pressable>

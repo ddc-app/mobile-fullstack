@@ -1,39 +1,24 @@
-import { ArrowLeft, BookOpen, Check, Copy, LifeBuoy, Mail, MessageCircleQuestion, ShieldAlert } from 'lucide-react';
-import { useState } from 'react';
+import {
+  ArrowLeft,
+  BookOpen,
+  CheckCircle,
+  LifeBuoy,
+  MessageCircleQuestion,
+  Send,
+  ShieldAlert,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { PublicFooter, PublicHeader } from '../components/PublicNav';
-import { getToken } from '../lib/api';
+import { ApiError, getToken, submitSupportRequest, type SupportTopic } from '../lib/api';
 
-/** Where support mail goes. One address for now — routing by topic can come
- *  later, but a wrong-inbox email still reaches a human, whereas a support
- *  page that doesn't exist reaches nobody. */
+/** Where support submissions land. Shown as plain text only — mailto: links
+ *  silently do nothing for webmail-only users, which is exactly the "button
+ *  that doesn't work" complaint the form replaced. */
 export const SUPPORT_EMAIL = 'developer@shadow360.app';
 
-/** A mailto with the subject already set, so the inbox is sortable without
- *  asking students to format anything. The body is a template rather than a
- *  form: a real form needs a backend endpoint, and a broken form is worse than
- *  an email link. */
-export function supportMailto(topic: string, extra = ''): string {
-  const body = [
-    'What happened:',
-    '',
-    '',
-    'What I expected instead:',
-    '',
-    '',
-    extra,
-    '---',
-    'Please do not include medical details in this email.',
-  ]
-    .filter((line) => line !== null)
-    .join('\n');
-  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-    `[${topic}] shadow360`,
-  )}&body=${encodeURIComponent(body)}`;
-}
-
-const ROUTES = [
+const ROUTES: { icon: typeof ShieldAlert; title: string; text: string; topic: SupportTopic; cta: string }[] = [
   {
     icon: ShieldAlert,
     title: 'Something is broken',
@@ -57,42 +42,158 @@ const ROUTES = [
   },
 ];
 
-/** `mailto:` only works if the browser has a default mail app registered —
- *  common to have none (webmail-only users), in which case the link silently
- *  does nothing. This is the fallback: copy the address so it can be pasted
- *  into Gmail/Outlook web instead. */
-function CopyEmailButton({ className = '' }: { className?: string }) {
-  const [copied, setCopied] = useState(false);
+const inputClass =
+  'w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-colors focus:border-blue-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100';
 
-  const copy = async () => {
+function SupportForm({
+  topic,
+  setTopic,
+}: {
+  topic: SupportTopic;
+  setTopic: (t: SupportTopic) => void;
+}) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [company, setCompany] = useState(''); // honeypot — hidden from people
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
     try {
-      await navigator.clipboard.writeText(SUPPORT_EMAIL);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard API unavailable — the plain-text address alongside this
-      // button is still there to select and copy by hand.
+      const res = await submitSupportRequest({
+        name: name.trim(),
+        email: email.trim(),
+        topic,
+        message: message.trim(),
+        company,
+      });
+      setSent(res.detail);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Could not send — check your connection and try again.',
+      );
+    } finally {
+      setBusy(false);
     }
   };
 
+  if (sent) {
+    return (
+      <div className="flex flex-col items-center gap-2 rounded-3xl border border-emerald-200 bg-emerald-50/60 p-8 text-center dark:border-emerald-900/50 dark:bg-emerald-950/20">
+        <CheckCircle size={40} className="text-emerald-600 dark:text-emerald-400" />
+        <p className="font-display font-bold text-gray-900 dark:text-white">Message sent</p>
+        <p className="max-w-md text-sm leading-relaxed text-gray-600 dark:text-slate-400">
+          {sent} We reply to the email address you gave us.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <button
-      type="button"
-      onClick={copy}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-700 transition-colors hover:border-gray-300 dark:border-slate-700 dark:text-slate-200 ${className}`}
-    >
-      {copied ? (
-        <Check size={15} className="text-emerald-600 dark:text-emerald-400" />
-      ) : (
-        <Copy size={15} />
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+            Your name
+          </span>
+          <input
+            type="text"
+            required
+            maxLength={255}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={inputClass}
+            placeholder="First and last name"
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+            Your email
+          </span>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={inputClass}
+            placeholder="So we can reply to you"
+          />
+        </label>
+      </div>
+
+      <label className="block">
+        <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+          What is this about?
+        </span>
+        <select
+          value={topic}
+          onChange={(e) => setTopic(e.target.value as SupportTopic)}
+          className={inputClass}
+        >
+          <option value="Technical">Something is broken</option>
+          <option value="Application">A question about my application</option>
+          <option value="Account">Account and sign-in</option>
+        </select>
+      </label>
+
+      <label className="block">
+        <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+          What happened?
+        </span>
+        <textarea
+          required
+          maxLength={4000}
+          rows={6}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          className={inputClass}
+          placeholder="Tell us what you were trying to do, and what happened instead. Please keep medical details out of this message."
+        />
+      </label>
+
+      {/* Honeypot: invisible to people, filled only by bots. */}
+      <input
+        type="text"
+        value={company}
+        onChange={(e) => setCompany(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute -left-[9999px] h-0 w-0 opacity-0"
+      />
+
+      {error && (
+        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-300">
+          {error}
+        </p>
       )}
-      {copied ? 'Copied' : 'Copy email'}
-    </button>
+
+      <button
+        type="submit"
+        disabled={busy}
+        className="inline-flex items-center justify-center gap-2 self-start rounded-2xl bg-blue-600 px-6 py-3 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-blue-700 disabled:translate-y-0 disabled:opacity-60"
+      >
+        <Send size={15} /> {busy ? 'Sending…' : 'Send message'}
+      </button>
+    </form>
   );
 }
 
 export function Support() {
   const signedIn = !!getToken();
+  const [topic, setTopic] = useState<SupportTopic>('Technical');
+  const formRef = useRef<HTMLDivElement>(null);
+
+  const openForm = (t: SupportTopic) => {
+    setTopic(t);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <div className="relative isolate bg-white dark:bg-slate-950">
@@ -121,9 +222,9 @@ export function Support() {
         </p>
 
         <div className="mt-10 flex flex-col gap-3">
-          {ROUTES.map(({ icon: Icon, title, text, topic, cta }) => (
+          {ROUTES.map(({ icon: Icon, title, text, topic: t, cta }) => (
             <div
-              key={topic}
+              key={t}
               className="flex flex-col gap-3 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900"
             >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
@@ -135,29 +236,37 @@ export function Support() {
                   {text}
                 </p>
               </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
-                <a
-                  href={supportMailto(topic)}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-blue-700"
-                >
-                  <Mail size={15} /> {cta}
-                </a>
-                <CopyEmailButton />
-              </div>
+              <button
+                type="button"
+                onClick={() => openForm(t)}
+                className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-blue-700"
+              >
+                <Send size={15} /> {cta}
+              </button>
             </div>
           ))}
         </div>
-        <p className="mt-1 text-xs text-gray-400 dark:text-slate-500">
-          A button above should open your email app. If nothing happens, your browser has no
-          default mail app set up — use &ldquo;Copy email&rdquo; and paste it into Gmail or
-          Outlook web instead.
-        </p>
+
+        <div
+          ref={formRef}
+          className="mt-10 scroll-mt-24 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm md:p-8 dark:border-slate-800 dark:bg-slate-900"
+        >
+          <p className="font-display text-lg font-bold text-gray-900 dark:text-white">
+            Send us a message
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-gray-500 dark:text-slate-400">
+            No email app needed — this goes straight to the support team.
+          </p>
+          <div className="mt-5">
+            <SupportForm topic={topic} setTopic={setTopic} />
+          </div>
+        </div>
 
         {/* Self-serve first: the FAQ answers most of what arrives by email, and
             the advisor is instant where support is not. */}
         <div className="mt-10 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <p className="font-display font-bold text-gray-900 dark:text-white">
-            Faster than email
+            Faster than a message
           </p>
           <p className="mt-1 text-sm leading-relaxed text-gray-500 dark:text-slate-400">
             Questions about how the program works (eligibility, the Readiness Academy, what
@@ -189,7 +298,7 @@ export function Support() {
           <p className="mt-1 text-sm leading-relaxed text-amber-800/90 dark:text-amber-200/80">
             If someone is hurt or in danger, call 911 or talk to a trusted adult right away. We
             can&apos;t respond quickly enough to help. And please keep medical details out of your
-            email: health records belong in{' '}
+            message: health records belong in{' '}
             {signedIn ? (
               <Link to="/app/health" className="font-semibold underline">
                 Health records
@@ -201,18 +310,10 @@ export function Support() {
           </p>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center gap-3 text-sm text-gray-500 dark:text-slate-400">
-          <p>
-            Prefer to write your own?{' '}
-            <a
-              href={`mailto:${SUPPORT_EMAIL}`}
-              className="font-bold text-blue-600 hover:underline dark:text-blue-400"
-            >
-              {SUPPORT_EMAIL}
-            </a>
-          </p>
-          <CopyEmailButton />
-        </div>
+        <p className="mt-8 text-sm text-gray-500 dark:text-slate-400">
+          Prefer your own email app? Write to{' '}
+          <span className="font-bold text-gray-700 dark:text-slate-200">{SUPPORT_EMAIL}</span>
+        </p>
       </div>
 
       <PublicFooter />

@@ -104,10 +104,6 @@ export default function OpportunityDetailScreen() {
   // intro/standard are single-visit, longitudinal needs a run of 3-5 dates.
   const { min: minVisits, max: maxVisits } = visitBoundsFor(tierId);
   const isLongitudinal = tierId === 'longitudinal';
-  // A roster-full shift (whole-offering headcount cap) never opens again for
-  // THIS offering, unlike a per-day-full one which might open tomorrow — the
-  // student needs to know which kind of "full" they're looking at.
-  const rosterFull = detail.students_enrolled >= detail.students_max;
   // Booking releases on a rolling basis, so show the date a student can
   // actually book through rather than the offering's far-off end.
   const window = detail.booking_open_through
@@ -416,38 +412,20 @@ export default function OpportunityDetailScreen() {
               <Btn label={applyLabel} onPress={goApply} />
             )
           ) : detail.is_full ? (
-            rosterFull ? (
-              <View className="items-center gap-1.5 rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
-                <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
-                  Full — {detail.students_max} students already enrolled
-                </Text>
-                <Text className="text-center text-xs text-gray-500 dark:text-slate-400">
-                  This opportunity has reached its student cap for good — new shifts open all the
-                  time, so keep an eye on Explore.
-                </Text>
-                <Btn
-                  label="Back to Explore"
-                  variant="secondary"
-                  onPress={() => router.push('/(tabs)/explore')}
-                  className="mt-1 w-full"
-                />
-              </View>
-            ) : (
-              <View className="items-center gap-1.5 rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
-                <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
-                  {site ? 'Every date on this shift is taken' : 'This shift is full'}
-                </Text>
-                <Text className="text-center text-xs text-gray-500 dark:text-slate-400">
-                  New shifts open all the time — keep an eye on Explore.
-                </Text>
-                <Btn
-                  label="Back to Explore"
-                  variant="secondary"
-                  onPress={() => router.push('/(tabs)/explore')}
-                  className="mt-1 w-full"
-                />
-              </View>
-            )
+            <View className="items-center gap-1.5 rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
+              <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
+                {site ? 'Every date on this shift is taken' : 'This shift is full'}
+              </Text>
+              <Text className="text-center text-xs text-gray-500 dark:text-slate-400">
+                New shifts open all the time — keep an eye on Explore.
+              </Text>
+              <Btn
+                label="Back to Explore"
+                variant="secondary"
+                onPress={() => router.push('/(tabs)/explore')}
+                className="mt-1 w-full"
+              />
+            </View>
           ) : (
             <View className="items-center gap-1.5 rounded-2xl bg-gray-50 p-4 dark:bg-slate-800/50">
               <Text className="text-sm font-bold text-gray-900 dark:text-slate-100">

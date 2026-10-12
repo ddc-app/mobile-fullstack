@@ -1,14 +1,4 @@
-import {
-  CalendarRange,
-  BadgeCheck,
-  Bell,
-  CalendarDays,
-  FileEdit,
-  LogOut,
-  MessageCircle,
-  UserRound,
-  Users,
-} from 'lucide-react';
+import { Bell, LogOut, MessageCircle, UserRound } from 'lucide-react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -18,12 +8,9 @@ import { useNotifications } from '../lib/program';
 import { clearRole } from '../lib/session';
 import { clearUser, useUser } from '../lib/user';
 
+// Trimmed to the three live mentor pages; the rest return with the full
+// mentor portal (routes in App.tsx are trimmed to match).
 const NAV = [
-  { to: '/mentor', icon: CalendarDays, label: 'My Shifts', end: true },
-  { to: '/mentor/applicants', icon: Users, label: 'Applicants' },
-  { to: '/mentor/schedule', icon: CalendarRange, label: 'Schedule' },
-  { to: '/mentor/students', icon: BadgeCheck, label: 'My Students' },
-  { to: '/mentor/requests', icon: FileEdit, label: 'Requests' },
   { to: '/mentor/questions', icon: MessageCircle, label: 'Questions' },
   { to: '/mentor/notifications', icon: Bell, label: 'Notifications' },
   { to: '/mentor/profile', icon: UserRound, label: 'My Profile' },
@@ -48,11 +35,10 @@ export function MentorLayout() {
           </span>
         </div>
         <nav className="mt-8 flex flex-1 flex-col gap-1">
-          {NAV.map(({ to, icon: Icon, label, end }) => (
+          {NAV.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
               to={to}
-              end={end}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200 ${
                   isActive

@@ -21,15 +21,7 @@ import { Agreements } from './pages/Agreements';
 import { ConsentFormDoc, HipaaFormDoc } from './pages/Forms';
 import { Privacy, Terms } from './pages/Legal';
 import { MentorLayout } from './layouts/MentorLayout';
-import {
-  MentorApplicants,
-  MentorMyProfile,
-  MentorQuestions,
-  MentorRequests,
-  MentorShifts,
-  MentorSchedule,
-  MentorStudents,
-} from './pages/Mentor';
+import { MentorMyProfile, MentorQuestions } from './pages/Mentor';
 import { AskQuestion, MentorProfile, Mentors } from './pages/Mentors';
 import { MentorNotifications, StudentNotifications } from './pages/Notifications';
 import { ForgotPassword, ResetPassword, VerifyEmail } from './pages/EmailFlows';
@@ -102,16 +94,15 @@ export default function App() {
           <Route path="*" element={<ShellNotFound to="/app" label="Back to Home" />} />
         </Route>
 
+        {/* Trimmed to the three mentor-facing pages (owner's call): profile,
+            questions, notifications. Shifts/applicants/schedule/students/
+            requests come back when the mentor portal proper ships. */}
         <Route path="/mentor" element={<MentorLayout />}>
-          <Route index element={<MentorShifts />} />
-          <Route path="applicants" element={<MentorApplicants />} />
-          <Route path="schedule" element={<MentorSchedule />} />
-          <Route path="students" element={<MentorStudents />} />
-          <Route path="requests" element={<MentorRequests />} />
+          <Route index element={<Navigate to="/mentor/questions" replace />} />
           <Route path="questions" element={<MentorQuestions />} />
           <Route path="notifications" element={<MentorNotifications />} />
           <Route path="profile" element={<MentorMyProfile />} />
-          <Route path="*" element={<ShellNotFound to="/mentor" label="Back to My Shifts" />} />
+          <Route path="*" element={<ShellNotFound to="/mentor/questions" label="Back to Questions" />} />
         </Route>
 
         <Route path="/admin" element={<AdminLayout />}>

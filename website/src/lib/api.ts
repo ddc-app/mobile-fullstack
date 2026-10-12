@@ -179,6 +179,20 @@ export function resendVerification(): Promise<{ detail: string }> {
   return request('POST', '/auth/resend-verification');
 }
 
+export type SupportTopic = 'Technical' | 'Application' | 'Account';
+
+/** Help & Support form — public, no login required. `company` is the bot
+ *  honeypot: the form hides it, so a real person always submits it empty. */
+export function submitSupportRequest(payload: {
+  name: string;
+  email: string;
+  topic: SupportTopic;
+  message: string;
+  company?: string;
+}): Promise<{ detail: string }> {
+  return request('POST', '/support', { company: '', ...payload });
+}
+
 /** Always resolves with the same message — never reveals whether the email exists. */
 export function forgotPassword(email: string): Promise<{ detail: string }> {
   return request('POST', '/auth/forgot', { email });
