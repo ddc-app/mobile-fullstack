@@ -9,7 +9,6 @@ import {
   BookOpen,
   GraduationCap,
   MessageCircle,
-  Play,
   Sparkles,
   Star,
   Stethoscope,
@@ -19,7 +18,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Linking, Pressable, Text, View } from 'react-native';
 
-import { Logo } from '@/components/ui';
+import { Logo, StoryVideo } from '@/components/ui';
 import { CAREER_PATHS } from '@/constants/career-paths';
 
 // ─── Cycling hero word ───────────────────────────────────────────────────────
@@ -218,14 +217,11 @@ export function LandingContent() {
           Maya T., Class of 2024
         </Text>
 
-        <View className="mt-8 aspect-video items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
-          <View className="h-12 w-12 items-center justify-center rounded-full bg-blue-600">
-            <Play size={18} color="#ffffff" fill="#ffffff" />
-          </View>
-          <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
+        <View className="mt-8">
+          <StoryVideo url="https://shadow360.app/videos/ananeah-dhanamjay.mp4" />
+          <Text className="mt-3 text-center text-sm font-bold text-gray-700 dark:text-slate-300">
             Why I chose shadow360: a student&apos;s story
           </Text>
-          <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</Text>
         </View>
       </View>
 

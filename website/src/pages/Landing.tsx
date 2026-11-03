@@ -983,22 +983,18 @@ export function Landing() {
             </Link>
           </Reveal>
 
-          {/* Student story video — same placeholder the app carries until the
-              recorded content lands. */}
+          {/* Student story video — Ananeah Dhanamjay, "Why I chose shadow360". */}
           <Reveal>
-            <div className="mt-8 flex aspect-video flex-col items-center justify-center gap-2 rounded-3xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden>
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              </span>
-              <p className="text-sm font-bold text-gray-700 dark:text-slate-300">
-                Why I chose shadow360: a student&apos;s story
-              </p>
-              <p className="text-xs font-medium text-gray-400 dark:text-slate-500">
-                Video coming soon
-              </p>
-            </div>
+            <video
+              src="/videos/ananeah-dhanamjay.mp4"
+              controls
+              playsInline
+              preload="metadata"
+              className="mt-8 aspect-video w-full rounded-3xl border border-gray-200 bg-black object-contain dark:border-slate-800"
+            />
+            <p className="mt-3 text-center text-sm font-bold text-gray-700 dark:text-slate-300">
+              Why I chose shadow360: a student&apos;s story
+            </p>
           </Reveal>
         </div>
       </section>

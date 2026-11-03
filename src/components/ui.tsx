@@ -18,6 +18,7 @@
  */
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { ArrowLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
@@ -255,6 +256,20 @@ export function Btn({
     >
       <Text className={`text-sm font-bold ${v.text}`}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** A single streamed testimonial clip with native playback controls. */
+export function StoryVideo({ url, className = '' }: { url: string; className?: string }) {
+  const player = useVideoPlayer(url);
+  return (
+    <VideoView
+      player={player}
+      nativeControls
+      style={{ width: '100%', aspectRatio: 16 / 9 }}
+      contentFit="contain"
+      className={`overflow-hidden rounded-2xl bg-black ${className}`}
+    />
   );
 }
 

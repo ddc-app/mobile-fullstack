@@ -52,15 +52,25 @@ export function Ambassadors() {
                   {a.year && <p className="text-sm text-gray-500 dark:text-slate-400">{a.year}</p>}
                 </div>
               </div>
-              <div className="mt-5 flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900/60">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600">
-                  <Play size={16} className="text-white" fill="currentColor" />
-                </span>
-                <p className="text-sm font-bold text-gray-700 dark:text-slate-300">
-                  {a.name.split(' ')[0]}&apos;s story
-                </p>
-                <p className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</p>
-              </div>
+              {a.video ? (
+                <video
+                  src={a.video}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="mt-5 aspect-video w-full rounded-2xl border border-gray-200 bg-black object-contain dark:border-slate-800"
+                />
+              ) : (
+                <div className="mt-5 flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900/60">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600">
+                    <Play size={16} className="text-white" fill="currentColor" />
+                  </span>
+                  <p className="text-sm font-bold text-gray-700 dark:text-slate-300">
+                    {a.name.split(' ')[0]}&apos;s story
+                  </p>
+                  <p className="text-xs font-medium text-gray-400 dark:text-slate-500">Video coming soon</p>
+                </div>
+              )}
             </div>
           ))}
         </div>

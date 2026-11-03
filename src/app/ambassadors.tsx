@@ -6,7 +6,7 @@ import { Play } from 'lucide-react-native';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Av, BackHeader, Card } from '@/components/ui';
+import { Av, BackHeader, Card, StoryVideo } from '@/components/ui';
 import { AMBASSADORS } from '@/constants/ambassadors';
 
 function initialsOf(name: string): string {
@@ -46,17 +46,23 @@ export default function AmbassadorsScreen() {
                 ) : null}
               </View>
             </View>
-            <View className="mt-4 aspect-video items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900/60">
-              <View className="h-11 w-11 items-center justify-center rounded-full bg-blue-600">
-                <Play size={16} color="#ffffff" fill="#ffffff" />
+            {a.video ? (
+              <View className="mt-4">
+                <StoryVideo url={a.video} />
               </View>
-              <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
-                {a.name.split(' ')[0]}&apos;s story
-              </Text>
-              <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">
-                Video coming soon
-              </Text>
-            </View>
+            ) : (
+              <View className="mt-4 aspect-video items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900/60">
+                <View className="h-11 w-11 items-center justify-center rounded-full bg-blue-600">
+                  <Play size={16} color="#ffffff" fill="#ffffff" />
+                </View>
+                <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
+                  {a.name.split(' ')[0]}&apos;s story
+                </Text>
+                <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">
+                  Video coming soon
+                </Text>
+              </View>
+            )}
           </Card>
         ))}
       </ScrollView>
