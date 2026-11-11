@@ -43,9 +43,17 @@ export function Ambassadors() {
               className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="flex items-center gap-4">
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-blue-600 text-lg font-bold text-white">
-                  {initialsOf(a.name)}
-                </span>
+                {a.photo ? (
+                  <img
+                    src={a.photo}
+                    alt={a.name}
+                    className="h-16 w-16 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-blue-600 text-lg font-bold text-white">
+                    {initialsOf(a.name)}
+                  </span>
+                )}
                 <div className="min-w-0">
                   <p className="font-display font-bold text-gray-900 dark:text-white">{a.name}</p>
                   <p className="text-sm text-gray-500 dark:text-slate-400">{a.school}</p>

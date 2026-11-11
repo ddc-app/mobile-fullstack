@@ -35,7 +35,7 @@ export default function AmbassadorsScreen() {
         {AMBASSADORS.map((a) => (
           <Card key={a.name}>
             <View className="flex-row items-center gap-4">
-              <Av size="xl" initials={initialsOf(a.name)} />
+              <Av size="xl" initials={initialsOf(a.name)} photo={a.photo} />
               <View className="flex-1">
                 <Text className="font-display font-bold text-gray-900 dark:text-slate-100">
                   {a.name}

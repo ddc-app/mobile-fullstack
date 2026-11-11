@@ -203,13 +203,19 @@ export function Av({
   initials,
   color = 'bg-blue-600',
   size = 'md',
+  photo,
 }: {
   initials: string;
   color?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Profile photo (require(...) source). Takes precedence over initials. */
+  photo?: number;
 }) {
   const box = { sm: 'h-9 w-9', md: 'h-11 w-11', lg: 'h-14 w-14', xl: 'h-20 w-20' }[size];
   const type = { sm: 'text-xs', md: 'text-sm', lg: 'text-base', xl: 'text-xl' }[size];
+  if (photo) {
+    return <Image source={photo} className={`rounded-full ${box}`} />;
+  }
   return (
     <View className={`items-center justify-center rounded-full ${color} ${box}`}>
       <Text className={`font-bold text-white ${type}`}>{initials}</Text>

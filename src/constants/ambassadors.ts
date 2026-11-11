@@ -7,6 +7,8 @@ export interface Ambassador {
   year?: string;
   /** Streamed from shadow360.app/videos. Omit while coming soon. */
   video?: string;
+  /** Profile photo. Omit to fall back to initials. */
+  photo?: number;
 }
 
 export const AMBASSADORS: Ambassador[] = [
@@ -15,8 +17,13 @@ export const AMBASSADORS: Ambassador[] = [
     school: 'Syosset High School',
     year: '11th Grade',
     video: 'https://shadow360.app/videos/ananeah-dhanamjay.mp4',
+    photo: require('../../assets/images/ambassadors/ananeah-dhanamjay.jpg'),
   },
-  { name: 'Atharv Modi', school: 'The Stony Brook School' },
+  {
+    name: 'Atharv Modi',
+    school: 'The Stony Brook School',
+    photo: require('../../assets/images/ambassadors/atharv-modi.jpg'),
+  },
   { name: 'Mehreen Hunjan', school: 'Jericho High School' },
   { name: 'Som Bablani', school: 'Stony Brook University', year: '1st Year, Pre-Med' },
 ];
