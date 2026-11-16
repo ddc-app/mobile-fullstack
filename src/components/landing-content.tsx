@@ -6,6 +6,7 @@
  */
 import { useRouter } from 'expo-router';
 import {
+  ArrowRight,
   BookOpen,
   GraduationCap,
   MessageCircle,
@@ -216,6 +217,15 @@ export function LandingContent() {
         <Text className="mt-4 text-center text-sm font-bold text-gray-400 dark:text-slate-500">
           Maya T., Class of 2024
         </Text>
+        <Pressable
+          onPress={() => router.push('/testimonials')}
+          className="mt-3 flex-row items-center justify-center gap-1.5"
+        >
+          <Text className="text-sm font-bold text-blue-600 dark:text-blue-400">
+            Read more student stories
+          </Text>
+          <ArrowRight size={15} color="#2563eb" />
+        </Pressable>
 
         <View className="mt-8">
           <StoryVideo url="https://shadow360.app/videos/ananeah-dhanamjay.mp4" />
