@@ -24,6 +24,15 @@ export const AMBASSADORS: Ambassador[] = [
     school: 'The Stony Brook School',
     photo: require('../../assets/images/ambassadors/atharv-modi.jpg'),
   },
-  { name: 'Mehreen Hunjan', school: 'Jericho High School' },
-  { name: 'Som Bablani', school: 'Stony Brook University', year: '1st Year, Pre-Med' },
+  {
+    name: 'Mehreen Hunjan',
+    school: 'Jericho High School',
+    photo: require('../../assets/images/ambassadors/mehreen-hunjan.jpg'),
+  },
+  {
+    name: 'Som Bablani',
+    school: 'Stony Brook University',
+    year: '1st Year, Pre-Med',
+    photo: require('../../assets/images/ambassadors/som-bablani.jpg'),
+  },
 ];
