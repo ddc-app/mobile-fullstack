@@ -25,8 +25,13 @@ export const AMBASSADORS: Ambassador[] = [
     photo: require('../../assets/images/ambassadors/atharv-modi.jpg'),
   },
   {
-    name: 'Mehreen Hunjan',
+    name: 'Aryan Verma',
     school: 'Jericho High School',
+    photo: require('../../assets/images/ambassadors/aryan-verma.jpg'),
+  },
+  {
+    name: 'Mehreen Hunjan',
+    school: 'Half Hollow Hills High School East',
     photo: require('../../assets/images/ambassadors/mehreen-hunjan.jpg'),
   },
   {
@@ -34,5 +39,10 @@ export const AMBASSADORS: Ambassador[] = [
     school: 'Stony Brook University',
     year: '1st Year, Pre-Med',
     photo: require('../../assets/images/ambassadors/som-bablani.jpg'),
+  },
+  {
+    name: 'Srihith Chennareddy',
+    school: 'Bellevue High School',
+    photo: require('../../assets/images/ambassadors/srihith-chennareddy.jpg'),
   },
 ];

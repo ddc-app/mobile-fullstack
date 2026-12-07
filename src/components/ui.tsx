@@ -207,12 +207,12 @@ export function Av({
 }: {
   initials: string;
   color?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   /** Profile photo (require(...) source). Takes precedence over initials. */
   photo?: number;
 }) {
-  const box = { sm: 'h-9 w-9', md: 'h-11 w-11', lg: 'h-14 w-14', xl: 'h-20 w-20' }[size];
-  const type = { sm: 'text-xs', md: 'text-sm', lg: 'text-base', xl: 'text-xl' }[size];
+  const box = { sm: 'h-9 w-9', md: 'h-11 w-11', lg: 'h-14 w-14', xl: 'h-20 w-20', '2xl': 'h-28 w-28' }[size];
+  const type = { sm: 'text-xs', md: 'text-sm', lg: 'text-base', xl: 'text-xl', '2xl': 'text-3xl' }[size];
   if (photo) {
     return <Image source={photo} className={`rounded-full ${box}`} />;
   }

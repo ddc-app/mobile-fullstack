@@ -1,7 +1,9 @@
 import ananeahPhoto from '../assets/ambassadors/ananeah-dhanamjay.jpg';
+import aryanPhoto from '../assets/ambassadors/aryan-verma.jpg';
 import atharvPhoto from '../assets/ambassadors/atharv-modi.jpg';
 import mehreenPhoto from '../assets/ambassadors/mehreen-hunjan.jpg';
 import somPhoto from '../assets/ambassadors/som-bablani.jpg';
+import srihithPhoto from '../assets/ambassadors/srihith-chennareddy.jpg';
 
 /** Student Ambassadors — the program's student liaisons at their schools.
  *  Native mirror: src/constants/ambassadors.ts. */
@@ -25,6 +27,8 @@ export const AMBASSADORS: Ambassador[] = [
     photo: ananeahPhoto,
   },
   { name: 'Atharv Modi', school: 'The Stony Brook School', photo: atharvPhoto },
-  { name: 'Mehreen Hunjan', school: 'Jericho High School', photo: mehreenPhoto },
+  { name: 'Aryan Verma', school: 'Jericho High School', photo: aryanPhoto },
+  { name: 'Mehreen Hunjan', school: 'Half Hollow Hills High School East', photo: mehreenPhoto },
   { name: 'Som Bablani', school: 'Stony Brook University', year: '1st Year, Pre-Med', photo: somPhoto },
+  { name: 'Srihith Chennareddy', school: 'Bellevue High School', photo: srihithPhoto },
 ];

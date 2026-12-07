@@ -2,7 +2,6 @@
  * Student Ambassadors — native mirror of website/src/pages/Ambassadors.tsx.
  * Reached from the landing page's "Meet our student ambassadors" banner.
  */
-import { Play } from 'lucide-react-native';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -35,7 +34,7 @@ export default function AmbassadorsScreen() {
         {AMBASSADORS.map((a) => (
           <Card key={a.name}>
             <View className="flex-row items-center gap-4">
-              <Av size="xl" initials={initialsOf(a.name)} photo={a.photo} />
+              <Av size="2xl" initials={initialsOf(a.name)} photo={a.photo} />
               <View className="flex-1">
                 <Text className="font-display font-bold text-gray-900 dark:text-slate-100">
                   {a.name}
@@ -50,19 +49,7 @@ export default function AmbassadorsScreen() {
               <View className="mt-4">
                 <StoryVideo url={a.video} />
               </View>
-            ) : (
-              <View className="mt-4 aspect-video items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900/60">
-                <View className="h-11 w-11 items-center justify-center rounded-full bg-blue-600">
-                  <Play size={16} color="#ffffff" fill="#ffffff" />
-                </View>
-                <Text className="text-sm font-bold text-gray-700 dark:text-slate-300">
-                  {a.name.split(' ')[0]}&apos;s story
-                </Text>
-                <Text className="text-xs font-medium text-gray-400 dark:text-slate-500">
-                  Video coming soon
-                </Text>
-              </View>
-            )}
+            ) : null}
           </Card>
         ))}
       </ScrollView>

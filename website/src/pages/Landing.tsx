@@ -972,7 +972,7 @@ export function Landing() {
                 be an ER physician after this shift.
               </blockquote>
               <p className="mt-4 text-sm font-bold text-gray-500 dark:text-slate-400">
-                Maya T., Class of 2024
+                Maya T., Class of 2027
               </p>
             </div>
             <Link
@@ -983,17 +983,17 @@ export function Landing() {
             </Link>
           </Reveal>
 
-          {/* Student story video — Ananeah Dhanamjay, "Why I chose shadow360". */}
+          {/* Student story video — Khush, "Why I found shadow360". */}
           <Reveal>
             <video
-              src="/videos/ananeah-dhanamjay.mp4"
+              src="/videos/khush.mp4"
               controls
               playsInline
               preload="metadata"
               className="mt-8 aspect-video w-full rounded-3xl border border-gray-200 bg-black object-contain dark:border-slate-800"
             />
             <p className="mt-3 text-center text-sm font-bold text-gray-700 dark:text-slate-300">
-              Why I chose shadow360: a student&apos;s story
+              Why I found shadow360: a student&apos;s story
             </p>
           </Reveal>
         </div>

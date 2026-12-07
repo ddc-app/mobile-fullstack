@@ -215,7 +215,7 @@ export function LandingContent() {
           after this shift.
         </Text>
         <Text className="mt-4 text-center text-sm font-bold text-gray-400 dark:text-slate-500">
-          Maya T., Class of 2024
+          Maya T., Class of 2027
         </Text>
         <Pressable
           onPress={() => router.push('/testimonials')}
@@ -228,9 +228,9 @@ export function LandingContent() {
         </Pressable>
 
         <View className="mt-8">
-          <StoryVideo url="https://shadow360.app/videos/ananeah-dhanamjay.mp4" />
+          <StoryVideo url="https://shadow360.app/videos/khush.mp4" />
           <Text className="mt-3 text-center text-sm font-bold text-gray-700 dark:text-slate-300">
-            Why I chose shadow360: a student&apos;s story
+            Why I found shadow360: a student&apos;s story
           </Text>
         </View>
       </View>
