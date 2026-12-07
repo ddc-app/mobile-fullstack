@@ -34,5 +34,11 @@
   },
   "enabledPlugins": {
     "expo@claude-plugins-official": true
-  }
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "includeCoAuthoredBy": false
 }
