@@ -82,7 +82,7 @@ function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
 
 // Real counts only — matches the website's trust section.
 const STATS = [
-  { value: 8, suffix: '', label: 'Partner locations' },
+  { value: 12, suffix: '', label: 'Partner locations' },
   { value: 24, suffix: '', label: 'Open opportunities' },
   { value: 9, suffix: '', label: 'Readiness modules' },
   { value: 41, suffix: '', label: 'Clinicians hosting' },

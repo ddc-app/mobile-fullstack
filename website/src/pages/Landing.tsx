@@ -563,7 +563,7 @@ const SAMPLE_OPPORTUNITIES = [
 /** Real counts, checked against the database — a section headed "built for
  *  trust" cannot lead with invented numbers. */
 const TRUST_STATS = [
-  { icon: Building2, value: 8, suffix: '', label: 'Partner locations' },
+  { icon: Building2, value: 12, suffix: '', label: 'Partner locations' },
   { icon: Stethoscope, value: 24, suffix: '', label: 'Open opportunities' },
   { icon: BookOpen, value: 9, suffix: '', label: 'Readiness modules' },
   { icon: Users, value: 41, suffix: '', label: 'Clinicians hosting' },
