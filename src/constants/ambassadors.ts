@@ -12,12 +12,18 @@ export interface Ambassador {
 }
 
 export const AMBASSADORS: Ambassador[] = [
+  // Ananeah stays first by request; keep the rest roughly alphabetical.
   {
     name: 'Ananeah Dhanamjay',
     school: 'Syosset High School',
     year: '11th Grade',
     video: 'https://shadow360.app/videos/ananeah-dhanamjay.mp4',
     photo: require('../../assets/images/ambassadors/ananeah-dhanamjay.jpg'),
+  },
+  {
+    name: 'Akash Rao',
+    school: 'Smithtown High School East',
+    photo: require('../../assets/images/ambassadors/akash-rao.jpg'),
   },
   {
     name: 'Atharv Modi',
@@ -28,6 +34,11 @@ export const AMBASSADORS: Ambassador[] = [
     name: 'Aryan Verma',
     school: 'Jericho High School',
     photo: require('../../assets/images/ambassadors/aryan-verma.jpg'),
+  },
+  {
+    name: 'Jaden Chung',
+    school: 'Smithtown High School East',
+    photo: require('../../assets/images/ambassadors/jaden-chung.jpg'),
   },
   {
     name: 'Mehreen Hunjan',
