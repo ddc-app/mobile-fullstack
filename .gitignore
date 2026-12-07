@@ -189,3 +189,6 @@ vite.config.ts.timestamp-*
 # Raw day-in-the-life camera files — the compressed web versions live in
 # website/public/videos; keep the 40MB originals out of the repo.
 assets/videos/
+
+# Claude Code local settings (machine-specific)
+.claude/
