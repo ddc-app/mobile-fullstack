@@ -192,3 +192,6 @@ assets/videos/
 
 # Claude Code local settings (machine-specific)
 .claude/
+
+# Claude Code entry file (kept local)
+CLAUDE.md
