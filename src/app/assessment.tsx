@@ -155,7 +155,7 @@ export default function AssessmentScreen() {
   submitRef.current = submit;
 
   /** "Try again" from the error card. When the failure was the SUBMIT (the
-   *  attempt is still in hand), retry the submit with the in-memory answers —
+   *  attempt is still in hand), retry it with the in-memory answers —
    *  nothing is lost. Only a failed load goes back through startAttempt. The
    *  error card stays up while the retry runs; success swaps in the results. */
   const retry = () => {
