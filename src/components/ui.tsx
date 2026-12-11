@@ -16,11 +16,12 @@
  * mode). Screens are being moved across one at a time; ui-kit goes away once the
  * last one is converted.
  */
+import { useEvent } from 'expo';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { ArrowLeft } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { ArrowLeft, Pause, Play, RotateCcw, RotateCw } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useIsDark } from '@/constants/theme-store';
@@ -214,7 +215,10 @@ export function Av({
   const box = { sm: 'h-9 w-9', md: 'h-11 w-11', lg: 'h-14 w-14', xl: 'h-20 w-20', '2xl': 'h-28 w-28' }[size];
   const type = { sm: 'text-xs', md: 'text-sm', lg: 'text-base', xl: 'text-xl', '2xl': 'text-3xl' }[size];
   if (photo) {
-    return <Image source={photo} className={`rounded-full ${box}`} />;
+    // Explicit pixel style: NativeWind className sizing does not reach
+    // expo-image's Image, so a className-only Image renders at 0x0.
+    const px = { sm: 36, md: 44, lg: 56, xl: 80, '2xl': 112 }[size];
+    return <Image source={photo} style={{ width: px, height: px, borderRadius: px / 2 }} />;
   }
   return (
     <View className={`items-center justify-center rounded-full ${color} ${box}`}>
@@ -266,16 +270,102 @@ export function Btn({
 }
 
 /** A single streamed testimonial clip with native playback controls. */
+function fmtTime(secs: number): string {
+  if (!Number.isFinite(secs) || secs < 0) secs = 0;
+  const m = Math.floor(secs / 60);
+  const s = Math.floor(secs % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+/** Inline video player with its own controls (play/pause, a draggable
+ *  scrubber, and 10-second skips). iOS native inline controls offer only
+ *  play/pause, which is why these are custom. */
 export function StoryVideo({ url, className = '' }: { url: string; className?: string }) {
-  const player = useVideoPlayer(url);
+  const player = useVideoPlayer(url, (p) => {
+    p.timeUpdateEventInterval = 0.25;
+  });
+  const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
+  const { currentTime } = useEvent(player, 'timeUpdate', {
+    currentTime: 0,
+    currentLiveTimestamp: null,
+    currentOffsetFromLive: null,
+    bufferedPosition: 0,
+  });
+  const [trackW, setTrackW] = useState(0);
+
+  const duration = player.duration;
+  const pct = duration > 0 ? Math.min(Math.max(currentTime / duration, 0), 1) * 100 : 0;
+
+  const togglePlay = () => (isPlaying ? player.pause() : player.play());
+  const seekToX = (x: number) => {
+    if (duration > 0 && trackW > 0) {
+      player.currentTime = Math.min(Math.max(x / trackW, 0), 1) * duration;
+    }
+  };
+
   return (
-    <VideoView
-      player={player}
-      nativeControls
-      style={{ width: '100%', aspectRatio: 16 / 9 }}
-      contentFit="contain"
-      className={`overflow-hidden rounded-2xl bg-black ${className}`}
-    />
+    <View className={`overflow-hidden rounded-2xl bg-black ${className}`}>
+      <View>
+        <VideoView
+          player={player}
+          nativeControls={false}
+          style={{ width: '100%', aspectRatio: 16 / 9 }}
+          contentFit="contain"
+        />
+        <Pressable
+          onPress={togglePlay}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+          accessibilityRole="button"
+          accessibilityLabel={isPlaying ? 'Pause video' : 'Play video'}
+        >
+          {!isPlaying && (
+            <View className="flex-1 items-center justify-center">
+              <View className="h-16 w-16 items-center justify-center rounded-full bg-white/90">
+                <Play size={28} color="#111827" fill="#111827" style={{ marginLeft: 3 }} />
+              </View>
+            </View>
+          )}
+        </Pressable>
+      </View>
+      <View className="gap-1 px-3 pb-2.5 pt-1.5">
+        <View
+          className="h-7 justify-center"
+          onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}
+          onStartShouldSetResponder={() => true}
+          onMoveShouldSetResponder={() => true}
+          onResponderGrant={(e) => seekToX(e.nativeEvent.locationX)}
+          onResponderMove={(e) => seekToX(e.nativeEvent.locationX)}
+        >
+          <View className="h-1.5 w-full overflow-hidden rounded-full bg-white/25">
+            <View className="h-1.5 rounded-full bg-white" style={{ width: `${pct}%` }} />
+          </View>
+          <View
+            className="absolute h-3.5 w-3.5 rounded-full bg-white"
+            style={{ left: `${pct}%`, marginLeft: -7 }}
+          />
+        </View>
+        <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center gap-6">
+            <Pressable hitSlop={10} onPress={() => player.seekBy(-10)} accessibilityLabel="Back 10 seconds">
+              <RotateCcw size={20} color="#ffffff" />
+            </Pressable>
+            <Pressable hitSlop={10} onPress={togglePlay} accessibilityLabel={isPlaying ? 'Pause' : 'Play'}>
+              {isPlaying ? (
+                <Pause size={24} color="#ffffff" fill="#ffffff" />
+              ) : (
+                <Play size={24} color="#ffffff" fill="#ffffff" />
+              )}
+            </Pressable>
+            <Pressable hitSlop={10} onPress={() => player.seekBy(10)} accessibilityLabel="Forward 10 seconds">
+              <RotateCw size={20} color="#ffffff" />
+            </Pressable>
+          </View>
+          <Text className="text-xs font-semibold text-white/80">
+            {fmtTime(currentTime)} / {fmtTime(duration)}
+          </Text>
+        </View>
+      </View>
+    </View>
   );
 }
 

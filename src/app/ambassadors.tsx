@@ -33,20 +33,20 @@ export default function AmbassadorsScreen() {
         </Text>
         {AMBASSADORS.map((a) => (
           <Card key={a.name}>
-            <View className="flex-row items-center gap-4">
+            <View className="items-center gap-3 py-2">
               <Av size="2xl" initials={initialsOf(a.name)} photo={a.photo} />
-              <View className="flex-1">
-                <Text className="font-display font-bold text-gray-900 dark:text-slate-100">
+              <View className="items-center">
+                <Text className="font-display text-lg font-bold text-gray-900 dark:text-slate-100">
                   {a.name}
                 </Text>
-                <Text className="text-sm text-gray-500 dark:text-slate-400">{a.school}</Text>
-                {a.year ? (
-                  <Text className="text-sm text-gray-500 dark:text-slate-400">{a.year}</Text>
-                ) : null}
+                <Text className="mt-0.5 text-center text-sm text-gray-500 dark:text-slate-400">
+                  {a.school}
+                  {a.year ? ` · ${a.year}` : ''}
+                </Text>
               </View>
             </View>
             {a.video ? (
-              <View className="mt-4">
+              <View className="mt-3">
                 <StoryVideo url={a.video} />
               </View>
             ) : null}
